@@ -1,0 +1,73 @@
+/* 웹 배포(PWA·광고 자리) 공통 보조 스타일 — 게임 원본 style.css는 건드리지 않습니다. */
+:root {
+  --ad-h: 56px;
+  --ad-total: calc(var(--ad-h) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 하단 광고 자리: ads.js가 켤 때만(#adSlot hidden 해제 + html.ads-live) 보입니다 */
+#adSlot.ad-slot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--ad-total);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a1322;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+  color: #cfe3ff;
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+#adSlot .ad-ph {
+  width: 100%;
+  height: var(--ad-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: .02em;
+  opacity: .85;
+}
+#adSlot .ad-ph b {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 4px;
+}
+#adSlot ins.adsbygoogle {
+  display: block;
+  width: 100%;
+  height: var(--ad-h);
+}
+
+/* 광고 자리가 보이는 동안 게임 영역이 겹치지 않게 아래 공간을 비워 둡니다 */
+html.ads-live body[data-game="popomong"] #startScreen,
+html.ads-live body[data-game="popomong"] #game { bottom: var(--ad-total); }
+html.ads-live body[data-game="elemental-slime"] #app { bottom: var(--ad-total); }
+
+/* 시작 화면 개인정보처리방침 링크 (작고 비침습적인 보조 링크) */
+.pwa-legal {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: inherit;
+  opacity: .68;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 6px;
+}
+.pwa-legal:active { opacity: 1; }
+body[data-game="elemental-slime"] .pwa-legal { color: #cbd7ff; opacity: .8; }
+
+/* 작은 화면(360×640 등)에서도 시작 화면 안에 링크가 들어오도록 여백을 줄임 */
+@media (max-height: 700px) {
+  .pwa-legal { margin-top: 0; padding: 1px 6px; line-height: 1.2; }
+}

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#8FD4FF">
+<title>원소 슬라임 디펜스</title>
+<link rel="stylesheet" href="style.css">
+<!-- ── 웹 배포(PWA · 검색 · 공유 · 광고) 추가 메타 — 게임 원본에는 없는 웹 전용 블록 ── -->
+<meta name="description" content="원소 슬라임 디펜스 — 불·물·풀·번개·얼음 원소 슬라임을 소환·합성해 진화시키고, 원소 시너지와 EX 융합으로 웨이브를 막아내는 머지 디펜스. 3가지 맵, 솔로·협동 모드, 3개 탄(150웨이브). 무료로 바로 플레이!">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://limbyoungheung.github.io/elemental-slime/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="원소 슬라임 디펜스">
+<meta property="og:title" content="원소 슬라임 디펜스 — 합성·진화·원소 시너지 디펜스">
+<meta property="og:description" content="원소 슬라임을 소환·합성해 진화시키고, 원소 시너지와 EX 융합으로 50웨이브를 막아내는 머지 디펜스. 무료로 바로 플레이!">
+<meta property="og:url" content="https://limbyoungheung.github.io/elemental-slime/">
+<meta property="og:image" content="https://limbyoungheung.github.io/elemental-slime/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="원소 슬라임 디펜스 — 합성·진화·원소 시너지 디펜스">
+<meta name="twitter:description" content="원소 슬라임을 합성·진화시켜 50웨이브를 막아내는 머지 디펜스. 무료로 바로 플레이!">
+<meta name="twitter:image" content="https://limbyoungheung.github.io/elemental-slime/og-image.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="원소슬라임">
+<meta name="google-adsense-account" content="ca-pub-8891008381559704">
+<link rel="stylesheet" href="pwa.css">
+</head>
+<body data-game="elemental-slime">
+
+<!-- 인라인 아이콘 심볼 -->
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 7.5l3 9 3-9M8.2 12h7.6"/></symbol>
+  <symbol id="i-gravel" viewBox="0 0 24 24"><path d="M5 15.5l1.8-7L13 5.5l5 3.8 1 7.2-6 2.5-6.5-1z"/><path d="M6.8 8.5l4.2 2.7 7 1.3M11 11.2l-2.2 7.6"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7.5 4.5h9l4 5.5-8.5 10L3.5 10z"/><path d="M3.5 10h17M7.5 4.5l4.5 15.5 4.5-15.5"/></symbol>
+  <symbol id="i-soul" viewBox="0 0 24 24"><path d="M12 3l6.5 4v8L12 21l-6.5-6V7z"/><path d="M12 8.2l2.6 1.7v3.4L12 15.8l-2.6-2.5V9.9z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 20.2s-7.6-4.6-7.6-10.2A4.2 4.2 0 0 1 12 7.9a4.2 4.2 0 0 1 7.6 2.1c0 5.6-7.6 10.2-7.6 10.2z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8.5h14l-1 10.5H6z"/><path d="M9 8.5a3 3 0 0 1 6 0"/></symbol>
+  <symbol id="i-mission" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8 12.2l2.8 2.8L16 9.2"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 4.5h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5a3 3 0 0 0 3 3M16.5 6h3v1.5a3 3 0 0 1-3 3M12 14v3.5M8.5 19.5h7M10 17.5h4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></symbol>
+  <symbol id="i-rush" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M13 5l7 7-7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7.5 5l11 7-11 7z"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M4 13.5h16M12 9c-1.2-3.2-5-3-5-1s3.2 1 5 1c1.8 0 5 .6 5-1s-3.8-2.2-5 1z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4.5 17.5l-1.2-9.2 5.2 4L12 5.5l3.5 6.8 5.2-4-1.2 9.2z"/><path d="M4.8 20.5h14.4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5c2.6-1 5.2-.8 7 .6v12c-1.8-1.4-4.4-1.6-7-.6z"/><path d="M19 5.5c-2.6-1-5.2-.8-7 .6v12c1.8-1.4 4.4-1.6 7-.6z"/><path d="M8 9.2h1.8M8 12.2h1.8M14.2 9.2H16M14.2 12.2H16"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M3.5 12h6M9.5 12l-2.6-2.8M9.5 12l-2.6 2.8M20.5 12h-6M14.5 12l2.6-2.8M14.5 12l2.6 2.8"/><path d="M12 8.5v7"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 10v4l9 3.5v-11z"/><path d="M8 14.5v3.5M13 9.2a4 4 0 0 1 0 5.6M16.2 6.6a8 8 0 0 1 0 10.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+</svg>
+
+<div id="app">
+
+  <!-- 상단 HUD (v4 컴팩트) -->
+  <header class="hud">
+    <div class="hud-row">
+      <div class="wave-chip" aria-label="탄 · 웨이브">
+        <b id="stageNum">1</b><span class="lbl">탄</span>
+        <b id="waveNum">1</b><span class="lbl">W</span>
+      </div>
+      <div class="lives" id="livesBox" aria-label="기지 체력">
+        <svg class="ic"><use href="#i-heart"/></svg>
+        <b id="livesVal">10</b>
+        <span class="lives-max">/ <span id="livesMax">10</span></span>
+      </div>
+      <span class="grow"></span>
+      <button class="hud-btn mode-btn" id="btnMode" aria-label="게임 모드 전환: 솔로 ↔ 협동" title="모드: 솔로 ↔ 협동 (AI 파트너)">
+        <b id="modeTxt">솔로</b>
+        <span class="mode-lbl">모드</span>
+      </button>
+      <button class="hud-btn ev-btn codex-btn" id="btnEvent" aria-label="EX 조합 · 원소 도감" title="EX 조합 · 원소 도감">
+        <svg class="ic"><use href="#i-book"/></svg>
+        <i class="dot" id="eventDot" hidden></i>
+      </button>
+      <button class="hud-btn" id="btnAch" aria-label="도전과제" title="도전과제">
+        <svg class="ic ach-ic"><use href="#i-trophy"/></svg>
+        <i class="dot" id="achDot" hidden></i>
+      </button>
+      <button class="hud-btn" id="btnSpeed" aria-label="배속 전환 (출시 시 RV·패스 혜택, 지금은 무료 체험)" title="배속 ×1 / ×2 · 출시 시 RV·패스 혜택">
+        <svg class="ic"><use href="#i-speed"/></svg>
+        <span id="speedTxt">×1</span>
+        <i class="rv-pill" id="speedRv">RV</i>
+      </button>
+      <button class="hud-btn icon-only" id="btnSound" aria-label="효과음 켜기/끄기" title="효과음">
+        <svg class="ic ic-on"><use href="#i-sound"/></svg>
+        <svg class="ic ic-off"><use href="#i-mute"/></svg>
+      </button>
+    </div>
+    <div class="hud-row">
+      <div class="cur cur-gold" title="골드">
+        <svg class="ic"><use href="#i-coin"/></svg><b id="goldVal">30</b>
+      </div>
+      <div class="cur cur-gravel" title="마나석">
+        <svg class="ic"><use href="#i-gravel"/></svg><b id="gravelVal">0</b>
+      </div>
+      <div class="cur cur-gem" title="황금 젬">
+        <svg class="ic"><use href="#i-gem"/></svg><b id="gemVal">0</b>
+      </div>
+      <div class="cur cur-soul" title="정령핵 — 보스 격파로 얻고 EX 융합에 사용">
+        <svg class="ic"><use href="#i-soul"/></svg><b id="soulVal">0</b>
+      </div>
+      <span class="grow"></span>
+      <button class="tab-btn" id="btnUpgrade"><svg class="ic"><use href="#i-up"/></svg><span>강화</span></button>
+      <button class="tab-btn" id="btnMissions"><svg class="ic"><use href="#i-mission"/></svg><span>미션</span><i class="dot" id="missionDot" hidden></i></button>
+      <button class="tab-btn" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span>상점</span></button>
+    </div>
+  </header>
+
+  <!-- 게임 무대 -->
+  <main id="stage">
+    <!-- v4: 원소 시너지 배지 패널 -->
+    <div id="synergyBar" class="synergy-bar" role="group" aria-label="원소 시너지"></div>
+
+    <div id="canvasWrap">
+      <canvas id="game" aria-label="원소 슬라임 디펜스 게임 화면"></canvas>
+
+      <!-- v5: 탄 진행률 바 (보스/다음 탄까지) -->
+      <div id="waveProg" class="wave-prog" aria-hidden="true">
+        <div class="wp-track"><i id="waveProgFill"></i><span class="wp-tick" style="left:10%"></span><span class="wp-tick" style="left:20%"></span><span class="wp-tick" style="left:50%"></span></div>
+        <b id="waveProgLabel" class="wp-label">1탄 · 1/50W</b>
+      </div>
+
+      <!-- v5: 시너지 티어 발동 배너 -->
+      <div id="synBanner" class="syn-banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- 선택한 타일 정보 -->
+      <div id="tileInfo" class="tile-info" hidden></div>
+
+      <!-- EX 융합 1탭 표시 (조건 충족 시 발광) -->
+      <button id="btnMythic" class="mythic-fuse" hidden aria-label="EX 융합">
+        <span class="mf-main"><svg class="ic"><use href="#i-crown"/></svg>EX 융합!</span>
+        <span class="mf-sub" id="mythicSub">이그니르 + 네레이드</span>
+      </button>
+
+      <!-- 협동 모드: AI 파트너 독 -->
+      <aside id="coopDock" class="coop-dock" hidden aria-label="AI 파트너 루나AI">
+        <div class="cd-emote" id="coopEmote" hidden></div>
+        <div class="cd-head"><span class="cd-dot"></span><span class="cd-name">파트너 · 루나AI</span></div>
+        <div class="cd-grid" id="coopGrid"></div>
+        <div class="cd-foot"><span id="coopLv">Lv.1</span><span id="coopLimit">몬스터 0/15</span></div>
+      </aside>
+
+      <!-- 시작 화면 -->
+      <section id="titleScreen" class="stage-overlay show" aria-label="시작 화면">
+        <div class="hero-row" id="heroRow" aria-hidden="true"></div>
+        <h1 class="game-title">원소 슬라임</h1>
+        <p class="game-sub">합성 · 진화 · 원소 시너지 디펜스</p>
+        <div class="stage-row" id="stageRow" role="group" aria-label="탄 선택"></div>
+        <div class="map-row" id="mapRow" role="group" aria-label="맵 선택">
+          <button class="map-pill" id="mapClassic" data-map="classic"><span class="mp-title">클래식</span><span class="mp-sub">사각 루프</span></button>
+          <button class="map-pill" id="mapSerpent" data-map="serpent"><span class="mp-title">뱀길 S자</span><span class="mp-sub">3차선 지그재그</span></button>
+          <button class="map-pill" id="mapMaze" data-map="maze"><span class="mp-title">미로 계단</span><span class="mp-sub">4차선 미로</span></button>
+        </div>
+        <div class="mode-row" id="modeRow" role="group" aria-label="게임 모드 선택">
+          <button class="mode-pill on" id="modeSolo" data-mode="solo">
+            <span class="mp-title">솔로</span><span class="mp-sub">4×6 · 1인 플레이</span>
+          </button>
+          <button class="mode-pill" id="modeCoop" data-mode="coop">
+            <span class="mp-title">협동</span><span class="mp-sub">AI 파트너 · 보상 +30%</span>
+          </button>
+        </div>
+        <p id="stageBonusNote" class="stage-bonus" hidden></p>
+        <button id="btnStart" class="btn-start">1탄 시작</button>
+        <div class="title-meta">
+          <span>최고 웨이브 <b id="bestTitle">0</b></span>
+          <span>클리어 탄 <b id="stageTitle">0</b></span>
+          <span>마나석 <b id="gravelTitle">0</b></span>
+          <span>황금 젬 <b id="gemsTitle">0</b></span>
+        </div>
+        <ul class="title-rules title-guide" id="titleGuide" aria-label="게임 방법 요약">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-merge"/></svg><span>소환·합성으로 <b>희귀·영웅·전설</b> 진화</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span>같은 원소를 모으면 <b>시너지</b> 발동</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span><b>5·10W 보스</b> · 50W 최종 대왕</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-soul"/></svg><span><b>[EX]</b> 융합 = 전설 2 + 골드 500 + 정령핵</span></li>
+        </ul>
+        <a class="pwa-legal" href="privacy.html">개인정보처리방침</a>
+      </section>
+    </div>
+  </main>
+
+  <!-- 하단 조작 버튼 -->
+  <footer class="controls" id="controls">
+    <button id="btnSummon" class="btn-summon">
+      <span class="summon-main">슬라임 소환</span>
+      <span class="summon-cost"><svg class="ic"><use href="#i-coin"/></svg><b id="summonCostTxt">12</b></span>
+    </button>
+    <button id="btnAutoMerge" class="btn-side" aria-label="자동 합성: 같은 원소·등급 슬라임을 한 번에 합성">
+      <span class="side-ic"><svg class="ic"><use href="#i-merge"/></svg></span>
+      <span class="side-main">자동 합성</span>
+    </button>
+    <button id="btnWheel" class="btn-side" aria-label="운빨 룰렛 뽑기">
+      <span class="side-ic"><svg class="ic"><use href="#i-wheel"/></svg></span>
+      <span class="side-main">운빨 뽑기</span>
+      <span class="side-sub" id="wheelSub">골드 60</span>
+    </button>
+    <button id="btnSignal" class="btn-side signal-btn" aria-label="AI 파트너에게 신호 보내기" hidden>
+      <span class="side-ic"><svg class="ic"><use href="#i-signal"/></svg></span>
+      <span class="side-main">신호</span>
+      <span class="side-sub" id="signalSub">불 필요!</span>
+    </button>
+    <button id="btnRvBoost" class="btn-side" aria-label="RV 보상: 질주 부스트 · 긴급 소환">
+      <span class="side-ic"><svg class="ic"><use href="#i-rush"/></svg></span>
+      <span class="side-main">RV 보상</span>
+      <i class="dot" id="rvDot" hidden></i>
+    </button>
+  </footer>
+</div>
+
+<!-- 모달 -->
+<div id="overlay" class="overlay hidden" aria-hidden="true">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="game.js"></script>
+<!-- 웹 배포: 하단 광고 자리(기본 꺼짐 · ads.js CONFIG 또는 주소에 ?ads=1 을 붙이면 켜짐) -->
+<div id="adSlot" class="ad-slot" hidden aria-label="광고"></div>
+<script src="ads.js" defer></script>
+<script src="pwa.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "id": "/elemental-slime/",
+  "name": "원소 슬라임 디펜스",
+  "short_name": "원소슬라임",
+  "description": "불·물·풀·번개·얼음 원소 슬라임을 소환·합성해 진화시키고, 원소 시너지와 EX 융합으로 50웨이브를 막아내는 디펜스 게임. 3가지 맵, 솔로·협동 모드, 3개 탄(150웨이브).",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#0B1220",
+  "theme_color": "#8FD4FF",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

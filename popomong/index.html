@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#14283a">
+<title>포포몽</title>
+<link rel="stylesheet" href="style.css">
+<!-- ── 웹 배포(PWA · 검색 · 공유 · 광고) 추가 메타 — 게임 원본에는 없는 웹 전용 블록 ── -->
+<meta name="description" content="포포몽(PopoMong) — 24종 동물 친구들을 모아 진화시키고 던전을 탐험하는 탑다운 수집 RPG. 별빛 인장을 찾아 1~3장 스토리를 누비고, 투기장 1:1·파티 팀전과 자동 사냥까지. 무료로 바로 플레이!">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://limbyoungheung.github.io/popomong/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="포포몽">
+<meta property="og:title" content="포포몽 — 24종 동물 친구들과 던전 모험">
+<meta property="og:description" content="귀염뽀짝 동물 친구 24종을 모아 진화시키고, 별빛 인장을 찾아 던전을 누비는 탑다운 수집 RPG. 무료로 바로 플레이!">
+<meta property="og:url" content="https://limbyoungheung.github.io/popomong/">
+<meta property="og:image" content="https://limbyoungheung.github.io/popomong/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="포포몽 — 24종 동물 친구들과 던전 모험">
+<meta name="twitter:description" content="귀염뽀짝 동물 친구 24종을 모아 진화시키는 탑다운 수집 RPG. 무료로 바로 플레이!">
+<meta name="twitter:image" content="https://limbyoungheung.github.io/popomong/og-image.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="포포몽">
+<meta name="google-adsense-account" content="ca-pub-8891008381559704">
+<link rel="stylesheet" href="pwa.css">
+</head>
+<body data-game="popomong">
+
+<!-- ───────────── 시작 화면 ───────────── -->
+<section id="startScreen" aria-label="시작 화면">
+  <div class="start-sky" aria-hidden="true">
+    <i class="star s1"></i><i class="star s2"></i><i class="star s3"></i><i class="star s4"></i>
+    <i class="star s5"></i><i class="star s6"></i><i class="star s7"></i><i class="star s8"></i>
+    <i class="hill h1"></i><i class="hill h2"></i>
+  </div>
+  <div class="start-inner">
+    <div class="start-kicker">탐험 · 수집 · 진화 · 대전</div>
+    <h1 class="logo">
+      <span class="logo-top">PopoMong · 24종 동물 친구들과 던전 모험</span>
+      <span class="logo-main">포포몽</span>
+    </h1>
+    <div class="start-art">
+      <span class="art-halo"></span>
+      <img id="startMascot" src="assets/platypus-05.webp" alt="아기 오리너구리" draggable="false">
+    </div>
+    <p class="start-sub">귀염뽀짝 친구들과 던전을 누비고,<br>우정 구슬로 친구를 모아 진화시키자!</p>
+    <div class="start-btns">
+      <button id="btnContinue" class="btn-big continue" hidden>이어하기</button>
+      <button id="btnNew" class="btn-big primary">모험 시작</button>
+    </div>
+    <div class="start-keys">이동 <b>십자 패드</b>·방향키 &nbsp;|&nbsp; 확인 <b>A</b>·Enter &nbsp;|&nbsp; 메뉴 <b>B</b>·Esc</div>
+    <a class="pwa-legal" href="privacy.html">개인정보처리방침</a>
+  </div>
+</section>
+
+<!-- ───────────── 게임 화면 ───────────── -->
+<div id="game" hidden>
+
+  <header id="hud">
+    <div class="hud-zone"><span id="zoneIcon">🏡</span><b id="zoneName">민트 마을</b></div>
+    <div class="hud-partner">
+      <canvas id="miniCv" width="72" height="72" aria-hidden="true"></canvas>
+      <div class="hud-pinfo">
+        <div class="hud-pname"><span id="miniName">아기 오리너구리</span><b id="miniLv">Lv.1</b></div>
+        <div class="minihp"><i id="miniHpFill"></i></div>
+      </div>
+    </div>
+    <div class="hud-cur">
+      <span class="cur gold" aria-label="별가루"><i>✦</i><b id="goldVal">300</b></span>
+      <span class="cur orb" aria-label="우정 구슬"><i></i><b id="ballVal">5</b></span>
+    </div>
+    <button id="btnMenu" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv" aria-label="모험 무대"></canvas>
+
+    <!-- 월드 오버레이 -->
+    <button id="questChip" type="button" hidden aria-label="퀘스트 목록 열기"><span id="questChipText"></span><em>›</em></button>
+    <div id="hintChip" hidden><b>A</b><span id="hintText">살펴보기</span></div>
+    <div id="zoneTitle" hidden><span id="zoneTitleIcon"></span><b id="zoneTitleName"></b><small id="zoneTitleSub"></small></div>
+    <div id="dialogBox" hidden>
+      <div class="dlg-speaker" id="dlgSpeaker">이름</div>
+      <div class="dlg-text" id="dlgText"></div>
+      <div class="dlg-next" aria-hidden="true">▼</div>
+    </div>
+
+    <!-- 배틀 오버레이 -->
+    <div id="battleOverlay" hidden>
+      <div class="bcard enemy" id="enemyCard">
+        <div class="brow">
+          <b id="eName">??</b><span id="eLv" class="lv">Lv.1</span><span id="eType" class="tchip">물</span>
+        </div>
+        <div class="brow jobrow"><span id="eJob" class="jobchip">⚔️ 검사</span></div>
+        <div class="hpbar"><i id="eHpFill"></i></div>
+        <div class="brow2"><span id="eHpText">0/0</span><span id="eStatus" class="status" hidden></span></div>
+      </div>
+      <div class="bcard player" id="playerCard">
+        <div class="brow">
+          <b id="pName">??</b><span id="pLv" class="lv">Lv.1</span><span id="pType" class="tchip">물</span>
+        </div>
+        <div class="brow jobrow"><span id="pJob" class="jobchip">⚔️ 검사</span></div>
+        <div class="hpbar"><i id="pHpFill"></i></div>
+        <div class="brow2"><span id="pHpText">0/0</span><span id="pStatus" class="status" hidden></span></div>
+        <div class="expbar"><i id="pExpFill"></i></div>
+      </div>
+      <div id="battleMsg"><span id="bMsgText"></span><span class="adv" aria-hidden="true">▼</span></div>
+    </div>
+
+    <div id="banner" hidden><b id="bannerMain"></b><small id="bannerSub"></small></div>
+    <div id="travelFade"></div>
+    <div id="flashLayer"></div>
+  </main>
+
+  <!-- 배틀 커맨드 패널 -->
+  <div id="battlePanel" hidden>
+    <div class="bpanel" id="panelMain">
+      <button class="cmd move" data-cmd="moves"><i>⚔️</i><span>기술</span></button>
+      <button class="cmd bag" data-cmd="bag"><i>🎒</i><span>가방</span></button>
+      <button class="cmd party" data-cmd="party"><i>🐾</i><span>파티</span></button>
+      <button class="cmd run" data-cmd="run"><i>🏃</i><span>도망</span></button>
+    </div>
+    <div class="bpanel sub" id="panelMoves" hidden>
+      <div class="sub-grid" id="moveBtns"></div>
+      <button class="back-btn" data-sub="back">↩ 뒤로</button>
+    </div>
+    <div class="bpanel sub" id="panelBag" hidden>
+      <div class="sub-list" id="bagBtns"></div>
+      <button class="back-btn" data-sub="back">↩ 뒤로</button>
+    </div>
+    <div class="bpanel sub" id="panelParty" hidden>
+      <div class="sub-list" id="partyBtns"></div>
+      <button class="back-btn" data-sub="back" id="partyBack">↩ 뒤로</button>
+    </div>
+  </div>
+
+  <!-- 하단 조작부 -->
+  <footer id="controls">
+    <div id="dpad" role="group" aria-label="이동 십자 패드">
+      <button class="dp up" data-dir="up" aria-label="위로">▲</button>
+      <button class="dp left" data-dir="left" aria-label="왼쪽">◀</button>
+      <div class="dp-core" aria-hidden="true"></div>
+      <button class="dp right" data-dir="right" aria-label="오른쪽">▶</button>
+      <button class="dp down" data-dir="down" aria-label="아래로">▼</button>
+    </div>
+    <div class="rightpad">
+      <div class="toggles">
+        <button id="btnTransform" class="tbtn" aria-pressed="false" aria-label="교감 변신 토글"><span>✨</span><b>변신</b></button>
+        <button id="btnAuto" class="tbtn auto" aria-pressed="false" aria-label="자동 사냥 토글"><span>🤖</span><b>AUTO</b></button>
+      </div>
+      <div class="abtns">
+        <button id="btnB" class="abtn b" aria-label="메뉴 / 뒤로"><b>B</b><small>메뉴</small></button>
+        <button id="btnA" class="abtn a" aria-label="확인 / 대화"><b>A</b><small>확인</small></button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ───────────── 모달 (메뉴·상점) ───────────── -->
+<div id="modal" hidden>
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="sheet-head">
+      <h2 id="modalTitle">메뉴</h2>
+      <button id="modalClose" aria-label="닫기">✕</button>
+    </div>
+    <div id="modalTabs" class="tabs"></div>
+    <div id="modalCur" class="curstrip"></div>
+    <div id="modalBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="game.js"></script>
+<!-- 웹 배포: 하단 광고 자리(기본 꺼짐 · ads.js CONFIG 또는 주소에 ?ads=1 을 붙이면 켜짐) -->
+<div id="adSlot" class="ad-slot" hidden aria-label="광고"></div>
+<script src="ads.js" defer></script>
+<script src="pwa.js" defer></script>
+</body>
+</html>
