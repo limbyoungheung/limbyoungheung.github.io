@@ -446,7 +446,8 @@ const EFFECT_BY_ID = {}; EFFECTS.forEach(e => EFFECT_BY_ID[e.id] = e);
 /* ───────────── 8-B. v1.1.0 오픈필드 동행 펫 · 펫 합성(믹스) 데이터 ───────────── */
 const FIELD = {
   MAX_FOLLOW: 3,
-  PET_AGGRO: 7.4 * TILE,      // 플레이어 주변(화면 시야) 안의 야생 몬스터에게 동행 펫이 먼저 달려감
+  PET_AGGRO: 4.6 * TILE,      // 플레이어 주변 이 반경 안의 야생 몬스터에게 동행 펫이 먼저 달려감 (AUTO 홀드 판정)
+  PET_HUNT: 8.0 * TILE,       // v2.0: 동행 펫 실시간 사냥 탐지 반경(화면 시야 안 몬스터에게 달려감)
   PET_SPEED: 250,
   PET_ATTACK_CD: 0.72,
   PET_ATTACK_RANGE: 42,
@@ -6484,16 +6485,16 @@ function updatePet(pet, i, dt, inWorld) {
   }
   pet.atkCd = Math.max(0, pet.atkCd - dt);
   let tgt = pet.target != null ? field.mons.find(m => m.id === pet.target && m.hp > 0) : null;
-  if (tgt && Math.hypot(tgt.px - p.px, tgt.py - p.py) > FIELD.PET_AGGRO * 1.6) tgt = null;
+  if (tgt && Math.hypot(tgt.px - p.px, tgt.py - p.py) > FIELD.PET_HUNT) tgt = null;
   if (inWorld && !tgt) {
-    let best = FIELD.PET_AGGRO, cand = null;
+    let best = FIELD.PET_HUNT, cand = null;
     for (const m of field.mons) {
       if (m.hp <= 0 || m.spawnT > 0) continue;
       const d = Math.hypot(m.px - p.px, m.py - p.py);
       if (d < best) { best = d; cand = m; }
     }
     if (cand && field.pets.some(q => q !== pet && q.target === cand.id)) {
-      let best2 = FIELD.PET_AGGRO, alt = null;
+      let best2 = FIELD.PET_HUNT, alt = null;
       for (const m of field.mons) {
         if (m.hp <= 0 || m.spawnT > 0 || m === cand) continue;
         if (field.pets.some(q => q !== pet && q.target === m.id)) continue;
