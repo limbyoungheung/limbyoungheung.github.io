@@ -425,3 +425,79 @@ body.in-battle #questChip, body.in-battle #hintChip { display: none !important; 
   #btnMenu { width: 44px; height: 44px; }
 }
 .mcur.shard { color: #6a4dc9; }
+
+/* ───────────── v1.1.0 오픈필드 동행 펫 · 펫 합성소 ───────────── */
+.tabs { gap: 3px; padding: 0 8px 8px; }
+.tab { font-size: 11.5px; padding: 0 2px; }
+.follow-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.follow-chip {
+  flex: 1 1 30%; min-width: 0; min-height: 44px; padding: 5px 8px; border-radius: 12px;
+  border: 2px solid #d8c7ae; background: #fff; color: #5a4735; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px;
+}
+.follow-chip b { font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.follow-chip small { font-size: 9.5px; color: #8a7762; font-weight: 700; }
+.follow-chip.on { background: #e6ffe9; border-color: #57c9a8; color: #0e3a2f; box-shadow: inset 0 -3px 0 #9fe0c8; }
+.follow-chip.on small { color: #2f8a6a; }
+.follow-chip:active { transform: translateY(2px); }
+
+.mix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mix-card {
+  display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 52px; padding: 4px 6px;
+  border-radius: 13px; border: 2px solid #e6d7bf; background: #fff; text-align: left; cursor: pointer; color: #3f3227;
+}
+.mix-card canvas { flex: none; background: #f6efe2; border-radius: 10px; }
+.mix-card .minfo { min-width: 0; flex: 1; }
+.mix-card .mname { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mix-card .msub { font-size: 9.5px; color: #7a6855; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mix-card.on { border-color: #b79cff; background: #f6f1ff; box-shadow: inset 0 -3px 0 #cbb8ff; }
+.mix-card .msel {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; background: #8e63e8; color: #fff;
+  font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+}
+.mixbadge { font-size: 8.5px; font-weight: 800; color: #fff; border-radius: 999px; padding: 1px 5px; margin-left: 3px; }
+.mix-preview { background: #fff; border: 2px solid #b79cff; border-radius: 14px; padding: 9px 10px; margin: 8px 0 4px; }
+.mix-preview .rs, .mix-result .rs { font-size: 10.5px; color: #6b5a4a; line-height: 1.45; }
+.mix-preview .rn, .mix-result .rn { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; color: #3f3227; }
+.pv-row { display: flex; align-items: center; gap: 6px; }
+.pv-side { flex: 1; min-width: 0; background: #f6f1ff; border-radius: 10px; padding: 5px 7px; }
+.pv-side b { display: block; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-side small { font-size: 9.5px; color: #7a6855; }
+.mix-plus { flex: none; font-family: 'Jua', sans-serif; font-size: 18px; color: #8e63e8; }
+.pv-arrow { text-align: center; color: #b79cff; font-size: 13px; line-height: 1.1; }
+.pv-res { background: #faf6ff; border-radius: 10px; padding: 6px 8px; }
+.mix-stage { position: relative; height: 128px; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
+.mix-stage .mpet { width: 66px; height: 66px; background: #f6efe2; border-radius: 16px; }
+.mix-stage.combine .mpet.a, .mix-stage.burst .mpet.a, .mix-stage.result .mpet.a { animation: mixInA .44s cubic-bezier(.5, -.2, .6, 1.3) forwards; }
+.mix-stage.combine .mpet.b, .mix-stage.burst .mpet.b, .mix-stage.result .mpet.b { animation: mixInB .44s cubic-bezier(.5, -.2, .6, 1.3) forwards; }
+.mix-stage.burst .mpet, .mix-stage.result .mpet, .mix-stage.burst .mix-plus, .mix-stage.result .mix-plus { opacity: 0; }
+.mix-stage .mix-plus { font-size: 24px; }
+@keyframes mixInA { from { transform: translateX(0) rotate(0) scale(1); } to { transform: translateX(42px) rotate(-10deg) scale(.6); } }
+@keyframes mixInB { from { transform: translateX(0) rotate(0) scale(1); } to { transform: translateX(-42px) rotate(10deg) scale(.6); } }
+.mix-burst {
+  position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffe58a 35%, rgba(183, 156, 255, .65) 60%, rgba(183, 156, 255, 0) 72%);
+  animation: mixBurst .5s ease-out forwards;
+}
+@keyframes mixBurst { 0% { transform: scale(.5); opacity: 1; } 60% { transform: scale(6); opacity: .95; } 100% { transform: scale(11); opacity: 0; } }
+.mix-result { background: #fff; border: 2px solid #ffd166; border-radius: 16px; padding: 9px 10px; margin-top: 4px; box-shadow: 0 4px 0 #e6c670; animation: mixPop .35s ease-out; }
+@keyframes mixPop { 0% { transform: scale(.92); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
+.mix-res-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.mix-tag { font-size: 10px; font-weight: 800; color: #fff; border-radius: 999px; padding: 2px 8px; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.mix-prefix { font-family: 'Jua', sans-serif; font-size: 14px; color: #8e63e8; }
+.mix-tier { margin-left: auto; font-size: 10px; font-weight: 800; color: #a06a10; background: #fff4d6; border-radius: 999px; padding: 2px 8px; }
+.mix-res-main { display: flex; align-items: center; gap: 8px; }
+.mix-res-thumb { flex: none; background: #f6efe2; border-radius: 14px; }
+.mix-result .rnfo { min-width: 0; }
+.mix-result .rn { font-size: 16px; font-weight: 400; margin-bottom: 2px; }
+.mix-rec-line { margin-top: 6px; font-size: 10px; color: #6b5a4a; background: #f4ecdd; border-radius: 9px; padding: 5px 8px; line-height: 1.4; }
+.mix-recipe { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; background: #fff; border: 1.5px solid #e6d7bf; border-radius: 11px; padding: 5px 8px; margin-bottom: 5px; font-size: 11px; }
+.mix-recipe .rx { color: #6b5a4a; font-weight: 700; }
+.mix-recipe b { color: #3f3227; }
+.mix-recipe small { margin-left: auto; font-size: 9.5px; color: #8a7762; }
+.syn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.syn-chip { display: flex; align-items: center; gap: 5px; background: #f4ecdd; border-radius: 10px; padding: 4px 6px; opacity: .62; min-width: 0; }
+.syn-chip.on { opacity: 1; background: #f6f1ff; box-shadow: inset 0 0 0 1.5px #cbb8ff; }
+.syn-chip i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.syn-chip b { font-size: 10.5px; white-space: nowrap; }
+.syn-chip small { font-size: 8.5px; color: #6b5a4a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

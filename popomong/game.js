@@ -435,6 +435,42 @@ const EFFECTS = [
 const COSTUME_BY_ID = {}; COSTUMES.forEach(c => COSTUME_BY_ID[c.id] = c);
 const EFFECT_BY_ID = {}; EFFECTS.forEach(e => EFFECT_BY_ID[e.id] = e);
 
+/* ───────────── 8-B. v1.1.0 오픈필드 동행 펫 · 펫 합성(믹스) 데이터 ───────────── */
+const FIELD = {
+  MAX_FOLLOW: 3,
+  PET_AGGRO: 4.6 * TILE,      // 플레이어 주변 이 반경 안의 야생 몬스터에게 동행 펫이 먼저 달려감
+  PET_SPEED: 250,
+  PET_ATTACK_CD: 0.72,
+  PET_ATTACK_RANGE: 42,
+  MON_AGGRO: 3.4 * TILE,      // 몬스터가 동행 펫/플레이어를 감지하는 반경
+  MON_SPEED: 46,
+  MON_CHASE_SPEED: 86,
+  MON_ATTACK_RANGE: 30,
+  MON_ATTACK_CD: 1.5,
+  CORE_MAGNET: 3.2 * TILE,    // 이 반경 안이면 코어가 자석처럼 플레이어에게 끌려옴
+  CORE_PICK: 22,
+  CORE_GRACE: 0.9,            // 떨어지고 잠깐 반짝인 뒤 자석 흡수
+  RESPAWN: 2.4,
+};
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+const RARITY_AURA = { common: 'rgba(255,255,255,0.55)', uncommon: '#6fd6ff', rare: '#c58bff', legend: '#ffd166' };
+const MIX_TYPE_SYNERGY = {
+  'electric|water': { id: 'storm',   title: '폭풍의', aura: '#e8b400', colors: ['#ffd84a', '#9fd8ff', '#ffffff'], bonus: { hp: 4, atk: 3, def: 1 }, move: 'thunder' },
+  'rock|water':     { id: 'deep',    title: '심해',   aura: '#2f8fd8', colors: ['#2f8fd8', '#8fe3ff', '#ffffff'], bonus: { hp: 8, atk: 1, def: 2 }, move: 'tideCrash' },
+  'fire|grass':     { id: 'dawn',    title: '새벽',   aura: '#e8703a', colors: ['#ffa66b', '#ffe58a', '#ffffff'], bonus: { hp: 5, atk: 2, def: 1 }, move: 'appleDrop' },
+  'fire|rock':      { id: 'volcano', title: '화산의', aura: '#e04a20', colors: ['#ff6b3d', '#ffd166', '#ffffff'], bonus: { hp: 6, atk: 3, def: 0 }, move: 'fireDash' },
+  'electric|grass': { id: 'bloom',   title: '뇌전의', aura: '#7aa014', colors: ['#c8f04a', '#fff6b0', '#ffffff'], bonus: { hp: 4, atk: 2, def: 1 }, move: 'ionBeam' },
+  'fire|water':     { id: 'steam',   title: '증기의', aura: '#5a9fc0', colors: ['#bfe8ff', '#ff9a7a', '#ffffff'], bonus: { hp: 4, atk: 2, def: 2 }, move: 'bubble' },
+  'grass|water':    { id: 'lotus',   title: '연꽃의', aura: '#2f9d7e', colors: ['#6fd6a0', '#8fe3ff', '#ffffff'], bonus: { hp: 6, atk: 1, def: 2 }, move: 'vineWhip' },
+  'electric|fire':  { id: 'plasma',  title: '번개불', aura: '#d06a1a', colors: ['#ff9a4a', '#ffe14d', '#ffffff'], bonus: { hp: 2, atk: 4, def: 0 }, move: 'goldenBolt' },
+  'electric|rock':  { id: 'magnet',  title: '자석의', aura: '#8a6a2a', colors: ['#b08a5a', '#ffe14d', '#ffffff'], bonus: { hp: 5, atk: 2, def: 2 }, move: 'stonePillar' },
+  'grass|rock':     { id: 'forest',  title: '숲의',   aura: '#2f8a4c', colors: ['#58b76a', '#b08a5a', '#ffffff'], bonus: { hp: 7, atk: 1, def: 2 }, move: 'vineWhip' },
+};
+const MIX_SAME_SYNERGY = { id: 'golden', title: '황금', aura: '#b98206', colors: ['#ffd166', '#fff1b8', '#ffffff'], bonus: { hp: 6, atk: 2, def: 2 }, move: null };
+const MIX_MUTATION = { id: 'starlight', title: '별빛', aura: '#8e63e8', colors: ['#b79cff', '#7fe8d4', '#fff6b0'], bonus: { hp: 4, atk: 2, def: 2 }, move: 'starMagic' };
+const MIX_MUTATION_CHANCE = 0.12;
+const MIX_CORE_CHANCE = { common: 0.46, uncommon: 0.52, rare: 0.62, legend: 0.8 };
+
 /* ───────────── 9. 맵 ───────────── */
 const MAPS = {
   town: {
@@ -460,6 +496,7 @@ const MAPS = {
       { type: 'spring', id: 'spring', x: 3, y: 2, w: 2, h: 2, name: '회복의 샘' },
       { type: 'shop', id: 'shop', x: 13, y: 2, w: 3, h: 2, name: '잡화 상점' },
       { type: 'arena', id: 'arena', x: 12, y: 11, w: 4, h: 2, name: '투기장' },
+      { type: 'mixlab', id: 'mixlab', x: 1, y: 11, w: 3, h: 2, name: '펫 합성소' },
       { type: 'npc', id: 'mayor', x: 8, y: 6, name: '촌장 할아버지', variant: 'mayor', lines: ['별빛 인장 이야기를 들으러 왔구나!'] },
       { type: 'npc', id: 'arenaStaff', x: 16, y: 10, name: '투기장 진행자', variant: 'arenaStaff', lines: ['투기장은 언제나 열려 있어요!'] },
       { type: 'npc', id: 'guide', x: 5, y: 5, name: '안내원 할머니', variant: 'grandma', lines: [
@@ -920,7 +957,8 @@ const game = {
   owned: { costume: {}, effect: {} },
   equip: { costume: null, effect: null },
   hiddenUnlocked: {},
-  stats: { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0 },
+  stats: { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0 },
+  cores: {}, mixRecipes: {}, followTeam: [], mixCount: 0,
   dialog: null, lastSave: 0, mapCache: null,
 };
 function newGame() {
@@ -938,7 +976,8 @@ function newGame() {
   game.owned = { costume: {}, effect: {} };
   game.equip = { costume: null, effect: null };
   game.hiddenUnlocked = {};
-  game.stats = { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0 };
+  game.stats = { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0 };
+  game.cores = {}; game.mixRecipes = {}; game.followTeam = []; game.mixCount = 0;
   game.lastSave = 0;
   dexMarkSeen(game.party[0].species);
   dexMarkCaught(game.party[0].species);
@@ -953,6 +992,7 @@ function serializeGame() {
     seals: game.seals, flags: game.flags, dex: game.dex, sound: game.sound, playTime: game.playTime,
     arena: game.arena, story: game.story, owned: game.owned, equip: game.equip,
     hiddenUnlocked: game.hiddenUnlocked, stats: game.stats,
+    cores: game.cores, mixRecipes: game.mixRecipes, followTeam: game.followTeam, mixCount: game.mixCount || 0,
   };
 }
 function saveGame(manual) {
@@ -984,11 +1024,16 @@ function loadGame() {
     game.owned = d.owned || { costume: {}, effect: {} };
     game.equip = d.equip || { costume: null, effect: null };
     game.hiddenUnlocked = d.hiddenUnlocked || {};
-    game.stats = Object.assign({ catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0 }, d.stats || {});
+    game.stats = Object.assign({ catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0 }, d.stats || {});
+    // v1.1.0 마이그레이션: 기존 세이브에는 없던 필드를 기본값으로 채움
+    game.cores = (d.cores && typeof d.cores === 'object' && !Array.isArray(d.cores)) ? d.cores : {};
+    game.mixRecipes = (d.mixRecipes && typeof d.mixRecipes === 'object') ? d.mixRecipes : {};
+    game.mixCount = d.mixCount || 0;
+    game.followTeam = Array.isArray(d.followTeam) ? d.followTeam.filter(u => game.party.some(c => c.uid === u)) : [];
     // uid 시퀀스 복구
     let mx = 0; game.party.concat(game.box).forEach(c => { if (c.uid > mx) mx = c.uid; }); UID_SEQ = mx + 1;
     // hp 보정
-    game.party.concat(game.box).forEach(c => { if (!c.bonus) c.bonus = { hp: 0, atk: 0, def: 0 }; if (SPECIES[c.species]) c.name = SPECIES[c.species].name; const mxh = bossMaxHp(c); if (c.hp > mxh) c.hp = mxh; if (c.hp < 0) c.hp = 1; });
+    game.party.concat(game.box).forEach(c => { if (!c.bonus) c.bonus = { hp: 0, atk: 0, def: 0 }; if (SPECIES[c.species]) c.name = displayNameOf(c); const mxh = bossMaxHp(c); if (c.hp > mxh) c.hp = mxh; if (c.hp < 0) c.hp = 1; });
     placePlayerInZone(game.zone, d.px ?? 9, d.py ?? 7, d.dir || 'down');
     return true;
   } catch (e) { return false; }
@@ -1922,29 +1967,36 @@ function drawObject(ctx, o, key, t) {
     ctx.restore();
     return;
   }
-  if (o.type === 'shop' || o.type === 'arena') {
+  if (o.type === 'shop' || o.type === 'arena' || o.type === 'mixlab') {
     const isArena = o.type === 'arena';
+    const isMix = o.type === 'mixlab';
     ctx.save();
     // 건물 몸체
     cEll(ctx, px + w / 2, py + h, w * 0.44, 10, 'rgba(30,24,44,0.2)', { outline: false, shade: false });
-    ctx.fillStyle = isArena ? '#efe2cf' : '#fff5e6'; ctx.strokeStyle = OL; ctx.lineWidth = 3;
+    ctx.fillStyle = isArena ? '#efe2cf' : isMix ? '#f4eeff' : '#fff5e6'; ctx.strokeStyle = OL; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.roundRect(px + 6, py + 24, w - 12, h - 14, 8); ctx.fill(); ctx.stroke();
     // 지붕
-    ctx.fillStyle = isArena ? '#ff9a7a' : '#57c9a8';
+    ctx.fillStyle = isArena ? '#ff9a7a' : isMix ? '#b79cff' : '#57c9a8';
     ctx.beginPath(); ctx.moveTo(px - 2, py + 26); ctx.lineTo(px + 12, py - 4); ctx.lineTo(px + w - 12, py - 4); ctx.lineTo(px + w + 2, py + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath(); ctx.moveTo(px + 12, py + 2); ctx.lineTo(px + w - 12, py + 2); ctx.lineTo(px + w - 18, py + 10); ctx.lineTo(px + 18, py + 10); ctx.closePath(); ctx.fill();
     // 문
     const dx = px + w / 2 - 15, dy = py + h - 34;
-    ctx.fillStyle = isArena ? '#b06a4a' : '#c98a5a'; ctx.beginPath(); ctx.roundRect(dx, dy, 30, 34, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isArena ? '#b06a4a' : isMix ? '#7a5fd0' : '#c98a5a'; ctx.beginPath(); ctx.roundRect(dx, dy, 30, 34, 5); ctx.fill(); ctx.stroke();
     cEll(ctx, dx + 23, dy + 18, 2.4, 2.4, '#ffd166', { outline: false, shade: false });
     // 창문
-    ctx.fillStyle = '#bfeaff'; ctx.beginPath(); ctx.roundRect(px + 16, py + 34, 22, 20, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isMix ? '#e6dcff' : '#bfeaff'; ctx.beginPath(); ctx.roundRect(px + 16, py + 34, 22, 20, 4); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.roundRect(px + w - 38, py + 34, 22, 20, 4); ctx.fill(); ctx.stroke();
     // 간판
     ctx.fillStyle = '#fff8ea'; ctx.beginPath(); ctx.roundRect(px + w / 2 - 34, py + 26, 68, 20, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = OL; ctx.font = '12px Jua, Pretendard'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(isArena ? '🏆 투기장' : '잡화 상점', px + w / 2, py + 37);
+    ctx.fillText(isArena ? '🏆 투기장' : isMix ? '🔮 합성소' : '잡화 상점', px + w / 2, py + 37);
+    if (isMix) {
+      // 반짝이는 합성 오라
+      const glow = 0.55 + Math.sin(t * 3.2) * 0.25;
+      ctx.save(); ctx.globalAlpha = glow * 0.5; cEll(ctx, px + w / 2, py - 2, 26, 10, 'rgba(183,156,255,0.45)', { outline: false, shade: false }); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.3; ctx.fillStyle = '#fff6b0'; ctx.font = 'bold 13px Jua'; ctx.fillText('✦', px + w / 2, py - 18); ctx.restore();
+    }
     if (isArena) {
       // 깃발
       [[px + 12, py - 8], [px + w - 12, py - 8]].forEach((p, i) => {
@@ -2405,6 +2457,10 @@ function spawnParts(x, y, colors, n, kind, power) {
 function spawnFloater(x, y, text, color, dur) {
   fx.floaters.push({ x, y, text, color: color || '#fff', t: 0, dur: dur || 0.95 });
 }
+function spawnRing(x, y, color, max) {
+  fx.parts.push({ x, y, vx: 0, vy: 0, life: 0, max: max || 0.32, color: color || '#fff', size: 1, kind: 'ring', rot: 0, vr: 0, grav: 0 });
+  if (fx.parts.length > 260) fx.parts.splice(0, fx.parts.length - 260);
+}
 function spawnLootBurst(x, y, drops, target) {
   // drops: [{label, color, kind}] — 자석처럼 target으로 빨려 들어가는 드롭 이펙트
   const tx = target ? target.x : (view.w * 0.29), ty = target ? target.y : (view.h * 0.62);
@@ -2455,6 +2511,11 @@ function drawFx(ctx, t) {
       ctx.beginPath(); ctx.arc(0, 0, p.size * pop, 0, TAU); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(-p.size * 0.3 * pop, -p.size * 0.3 * pop, p.size * 0.28, 0, TAU); ctx.fill();
       ctx.restore(); continue;
+    }
+    if (p.kind === 'ring') {
+      const rr = 8 + (p.life / p.max) * 40;
+      ctx.save(); ctx.globalAlpha = clamp(1 - p.life / p.max, 0, 1) * 0.9; ctx.strokeStyle = p.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, TAU); ctx.stroke(); ctx.restore(); continue;
     }
     const a = clamp(1 - p.life / p.max, 0, 1);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
@@ -2643,7 +2704,7 @@ function isGateOpen(o, key) { return !!game.flags['gate:' + key + ':' + o.group]
 function objSolid(o, key) {
   switch (o.type) {
     case 'npc': case 'sign': case 'chest': case 'shrub': case 'heal': case 'shrine': case 'portal':
-    case 'spring': case 'shop': case 'arena': return true;
+    case 'spring': case 'shop': case 'arena': case 'mixlab': return true;
     case 'crack': return !game.flags['broken:' + key + ':' + o.id];
     case 'gate': return !isGateOpen(o, key);
     case 'barrier': return !game.seals[o.requiresSeal];
@@ -2688,7 +2749,7 @@ function placePlayerInZone(zone, tx, ty, dir) {
     moving: false, t: 0, fx: 0, fy: 0, toPx: 0, toPy: 0, nx: tx, ny: ty, walkT: 0, x0: tx, y0: ty,
   };
   game.player = p;
-  game.partner = { px: p.px, py: p.py, dir: p.dir, trail: initTrail(p.px, p.py, p.dir), bob: 0 };
+  resetFieldForMap(p, dir || 'down');
   game.pathQueue.length = 0;
   game.encCount = 0;
   // 카메라 즉시 스냅
@@ -2818,21 +2879,17 @@ function activatePlate(o, rt) {
   updateQuestChip();
 }
 function updatePartner(dt) {
-  const p = game.player, pt = game.partner; if (!p || !pt) return;
-  const tr = pt.trail;
+  // v1.1.0: 최대 3마리 동행 펫(팔로우 + 실시간 필드 전투)을 한꺼번에 갱신
+  const p = game.player; if (!p || !curMap) return;
+  if (!field.pets) field.pets = [];
+  const want = followTargets();
+  if (field.pets.length !== want.length || field.pets.some((q, i) => q.uid !== want[i])) syncFieldPets(false);
+  const tr = field.trail;
   const last = tr[0];
-  if (!last || Math.hypot(last[0] - p.px, last[1] - p.py) > 5) tr.unshift([p.px, p.py]);
-  if (tr.length > 40) tr.length = 40;
-  const GAP = 9; // 45px 뒤따라옴
-  let tgt = tr[Math.min(GAP, tr.length - 1)] || [p.px, p.py];
-  const dx = tgt[0] - pt.px, dy = tgt[1] - pt.py;
-  const d = Math.hypot(dx, dy);
-  if (d > 2) {
-    const sp = Math.min(d, (p.moving ? 290 : 200) * dt);
-    pt.px += dx / d * sp; pt.py += dy / d * sp;
-    if (Math.abs(dx) > Math.abs(dy)) pt.dir = dx > 0 ? 'right' : 'left'; else pt.dir = dy > 0 ? 'down' : 'up';
-    pt.bob = Math.abs(Math.sin(worldT * 11)) * 2.2;
-  } else pt.bob *= 0.85;
+  if (!last || Math.hypot(last[0] - p.px, last[1] - p.py) > 5) { tr.unshift([p.px, p.py]); if (tr.length > 64) tr.length = 64; }
+  const inWorld = game.state === 'world';
+  for (let i = 0; i < field.pets.length; i++) updatePet(field.pets[i], i, dt, inWorld);
+  game.partner = field.pets[0] || null;
   const zf = zoneMeta(game.zone, game.abyssFloor);
   musicSet(game.state === 'battle' ? 'battle' : zf.music);
 }
@@ -2875,6 +2932,7 @@ function updateWorld(dt) {
     if (game._autosaveT > 30) { game._autosaveT = 0; saveGame(false); }
   }
   updatePartner(dt);
+  updateField(dt);
   // 카메라
   const w = view.w, h = view.h;
   cam.x = clamp(p.px - w / 2, 0, Math.max(0, curMap.pxW - w));
@@ -2909,6 +2967,7 @@ function hintLabel(o) {
     case 'npc': return '대화';
     case 'shop': return '잡화 상점';
     case 'arena': return '투기장';
+    case 'mixlab': return '펫 합성소';
     case 'spring': return '회복의 샘';
     case 'heal': return o.name || '회복 수정';
     case 'chest': return objState(o, curMap.key).chestOpen ? '빈 상자' : '상자 열기';
@@ -2999,6 +3058,7 @@ function objInteract(o) {
     case 'sign': return openDialog('표지판', o.lines);
     case 'shop': return openShopModal();
     case 'arena': sfx('ok'); return openMenu('arena');
+    case 'mixlab': sfx('ok'); return openMenu('mix');
     case 'spring': return useHealSpot(o, true);
     case 'heal': return useHealSpot(o, false);
     case 'chest': return openChest(o);
@@ -3259,6 +3319,8 @@ function autoHuntTick() {
     }
   }
   if (game.state !== 'world' || travelLock) return;
+  // v1.1.0: 필드 교전(동행 펫이 몬스터와 싸우는 중)이면 그 싸움이 끝날 때까지 AUTO 이동을 잠시 멈춘다 — 함께 싸우기
+  if (field.pets.some(q => q.target != null && q.state === 'chase')) return;
   const targets = [];
   for (let y = 0; y < curMap.h; y++) for (let x = 0; x < curMap.w; x++) {
     if (ENCOUNTER_TILES[curMap.tiles[y][x]] && canWalk(x, y)) targets.push({ x, y, kind: 'tile' });
@@ -3316,7 +3378,7 @@ async function travelTo(target) {
     moving: false, t: 0, fx: 0, fy: 0, toPx: 0, toPy: 0, nx: tx, ny: ty, walkT: 0, x0: tx, y0: ty,
   };
   game.player = p;
-  game.partner = { px: p.px, py: p.py, dir, trail: initTrail(p.px, p.py, dir), bob: 0 };
+  resetFieldForMap(p, dir);
   game.encCount = 0;
   cam.x = clamp(p.px - view.w / 2, 0, Math.max(0, rt.pxW - view.w));
   cam.y = clamp(p.py - view.h / 2, 0, Math.max(0, rt.pxH - view.h));
@@ -3987,12 +4049,12 @@ async function learnMoveFlow(c, mvId) {
 async function evolveFlow(c) {
   const sp = SPECIES[c.species]; const evo = sp.evolve; if (!evo) return;
   const oldName = sp.name, to = evo.to; const oldMax = bossMaxHp(c);
-  c.species = to; c.name = SPECIES[to].name; dexMarkCaught(to);
+  c.species = to; applyCritterName(c); dexMarkCaught(to);
   const newMax = bossMaxHp(c);
   c.hp = Math.min(newMax, c.hp + Math.max(0, newMax - oldMax));
   game.stats.evolutions++;
   sfx('evolve'); flashScreen();
-  showBanner('✨ 진화!', `${oldName} → ${SPECIES[to].name}`);
+  showBanner('✨ 진화!', `${oldName} → ${c.name}`);
   spawnParts(view.w * 0.29, view.h * 0.65, ['#fff6b0', '#ffd166', '#b79cff', '#8be17a'], 30, 'star', 1.5);
   await sleep(1200);
   await say(`${oldName}은(는) ${SPECIES[to].name}(으)로 진화했다!`, 920);
@@ -4678,20 +4740,18 @@ function renderWorld(ctx, w, h, t) {
     }
     draws.push({ y: (o.y + (o.h || 1)) * TILE, kind: 'obj', o });
   }
+  for (const m of field.mons) draws.push({ y: m.py + 14, kind: 'fmon', m });
+  for (const c of field.cores) draws.push({ y: c.py + 8, kind: 'core', c });
+  for (const pet of field.pets) draws.push({ y: pet.py + 12, kind: 'fpet', pet });
   draws.push({ y: p.py + 15, kind: 'player' });
-  draws.push({ y: pt.py + 12, kind: 'partner' });
   draws.sort((a, b) => a.y - b.y);
   const eff = equipEffect();
   for (const d of draws) {
-    if (d.kind === 'obj') { drawObject(ctx, d.o, rt.key, t); if (d.o.type === 'npc') { /* marker below */ } }
-    else if (d.kind === 'partner') {
-      if (eff) drawWorldEffect(ctx, pt.px, pt.py + 2, eff, t + 0.7);
-      const lead = game.party[0]; if (lead) {
-        const bob = Math.sin(t * 2.4) * 1.4 - pt.bob;
-        drawCritter(ctx, lead.species, pt.px, pt.py - 4 + bob, 38, { t, shadow: true });
-        drawCostume(ctx, equipCostume(), pt.px, pt.py - 17 + bob, 0.62, pt.dir, t, true);
-      }
-    } else {
+    if (d.kind === 'obj') { drawObject(ctx, d.o, rt.key, t); }
+    else if (d.kind === 'fmon') drawFieldMonster(ctx, d.m, t);
+    else if (d.kind === 'core') drawFieldCore(ctx, d.c, t);
+    else if (d.kind === 'fpet') drawFieldPet(ctx, d.pet, t);
+    else {
       if (eff) drawWorldEffect(ctx, p.px, p.py, eff, t);
       if (game.transform && game.party[0]) {
         const lead = game.party[0], ty = TYPES[SPECIES[lead.species].type];
@@ -4764,7 +4824,7 @@ function drawMiniPortrait(c) {
 
 /* ───────────── 32. 모달 (메뉴 탭 · 상점 · 퀘스트) ───────────── */
 const TABS = [
-  { id: 'party', label: '파티' }, { id: 'bag', label: '가방' }, { id: 'dex', label: '도감' },
+  { id: 'party', label: '파티' }, { id: 'mix', label: '합성' }, { id: 'bag', label: '가방' }, { id: 'dex', label: '도감' },
   { id: 'arena', label: '대전' }, { id: 'shop', label: '상점' }, { id: 'save', label: '저장' },
 ];
 let modalTab = 'party';
@@ -4775,6 +4835,7 @@ function openMenu(tab) {
   if (game.state === 'dialog') { game.dialog = null; $('dialogBox').hidden = true; }
   game.state = 'menu'; game.pathQueue.length = 0; game.tapAutoInteract = false;
   modalMode = 'menu'; modalTab = tab || 'party';
+  mixResetState();
   $('modal').hidden = false; $('modalTabs').hidden = false;
   $('hintChip').hidden = true;
   renderMenu();
@@ -4791,6 +4852,7 @@ function openShopModal() {
 function closeModal() {
   if ($('modal').hidden) return;
   $('modal').hidden = true;
+  if (mixBusy || mixAnimPhase) mixResetState();
   if (game.state === 'menu' || game.state === 'shop' || game.state === 'menu') { game.state = 'world'; }
   sfx('cancel');
   updateHUD(); updateHint(); updateQuestChip();
@@ -4814,10 +4876,11 @@ function renderMenu() {
   if (modalMode === 'quest') return renderQuestModal();
   $('modalTabs').hidden = false;
   buildTabs(); updateModalCur();
-  const titles = { party: '🐾 파티 · 직업', bag: '🎒 가방', dex: '📖 정령 도감 24종', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
+  const titles = { party: '🐾 파티 · 직업', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 조합 레시피', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
   $('modalTitle').textContent = titles[modalTab] || '메뉴';
   const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
   if (modalTab === 'party') renderPartyTab(body);
+  else if (modalTab === 'mix') renderMixTab(body);
   else if (modalTab === 'bag') renderBagTab(body);
   else if (modalTab === 'dex') renderDexTab(body);
   else if (modalTab === 'arena') renderArenaTab(body);
@@ -4874,6 +4937,20 @@ function renderPartyTab(body) {
   body.appendChild(makeEl('div', 'note', `파티 ${game.party.length}/6 · 합계 전투력 <b>${totalPower}</b> · 대표 파트너가 배틀 선두와 월드 동반자!`));
   const t0 = makeEl('div', 'sec-title', '내 파티 <small>최대 6마리</small>'); body.appendChild(t0);
   game.party.forEach((c, i) => body.appendChild(makeMonRow(c, { party: true, idx: i })));
+  // v1.1.0: 오픈필드 동행 펫 (최대 3마리)
+  body.appendChild(makeEl('div', 'sec-title', `🐾 필드 동행 펫 <small>최대 ${FIELD.MAX_FOLLOW}마리 · 오픈필드에서 함께 싸워요</small>`));
+  const fuids = followTargets();
+  const fgrid = makeEl('div', 'follow-grid');
+  game.party.forEach(c => {
+    const on = fuids.includes(c.uid);
+    const b = makeEl('button', 'follow-chip' + (on ? ' on' : ''));
+    b.dataset.follow = c.uid;
+    b.innerHTML = `<b>${c.name}</b><small>Lv.${c.level}${on ? ' · 동행 중' : ''}</small>`;
+    b.onclick = () => toggleFollow(c.uid);
+    fgrid.appendChild(b);
+  });
+  body.appendChild(fgrid);
+  body.appendChild(makeEl('div', 'note', '동행 펫은 맵에서 졸졸 따라다니며 가까운 야생 몬스터를 먼저 달려가 공격해요. 맵을 돌아다니기만 해도 코어·별가루·경험치가 쌓여요!'));
   // 숨은 직업 전직 UI
   const t1 = makeEl('div', 'sec-title', `🎭 직업 · 히든 전직 <small>대표 파트너: ${lead.name}</small>`); body.appendChild(t1);
   const curJob = jobOf(lead), origJob = JOBS[SPECIES[lead.species].job];
@@ -4961,6 +5038,8 @@ function renderDexTab(body) {
     grid.appendChild(card);
   }
   body.appendChild(grid);
+  // v1.1.0: 조합 레시피 기록
+  body.appendChild(mixRecipeBook());
 }
 function renderSaveTab(body) {
   const meta = zoneMeta(game.zone, game.abyssFloor);
@@ -5269,7 +5348,7 @@ function bindInput() {
 function validateAllMaps() {
   const issues = [];
   const starts = { town: [9, 7], meadow: [1, 10], cave1: [3, 12], cave2: [2, 12], cave3: [2, 12], ruins: [1, 9] };
-  const solidTypes = ['npc', 'sign', 'chest', 'shrub', 'heal', 'shrine', 'portal', 'spring', 'shop', 'arena'];
+  const solidTypes = ['npc', 'sign', 'chest', 'shrub', 'heal', 'shrine', 'portal', 'spring', 'shop', 'arena', 'mixlab'];
   for (const id of Object.keys(MAPS)) {
     const m = MAPS[id];
     if (m.rows.length !== m.h) issues.push(`${id}: row count ${m.rows.length} != h ${m.h}`);
@@ -5339,6 +5418,837 @@ function drawRosterSheet(canvas, W, H) {
     ctx.fillText(`${ty.emoji} ${ty.name} · ${job.icon} ${job.name} · ${it.boss ? '수호자' : rar.name}`, cx0 + cellW / 2, cy0 + cellH * 0.90);
   });
 }
+/* ───────────── 35. v1.1.0 펫 합성소(합성) 시스템 ───────────── */
+let mixSel = [];
+let mixBusy = false;
+let mixAnimPhase = null;   // null | 'combine' | 'burst' | 'result'
+let mixLast = null;
+let mixT1 = null, mixT2 = null;
+
+function mixResetState() {
+  clearTimeout(mixT1); clearTimeout(mixT2);
+  mixSel = []; mixBusy = false; mixAnimPhase = null; mixLast = null;
+}
+function coresTotal() { return Object.keys(game.cores || {}).reduce((a, k) => a + (game.cores[k] || 0), 0); }
+function displayNameOf(c) {
+  const sp = SPECIES[c.species]; if (!sp) return c.name || '';
+  if (c.mix && c.mix.title) return (c.mix.mutation ? '별빛 ' : '') + c.mix.title + ' ' + sp.name;
+  return (c.mix && c.mix.mutation) ? '별빛 ' + sp.name : sp.name;
+}
+function applyCritterName(c) { c.name = displayNameOf(c); return c.name; }
+function partyCritter(uid) { return game.party.find(c => c.uid === uid) || null; }
+function findCritter(uid) { return game.party.find(c => c.uid === uid) || game.box.find(c => c.uid === uid) || null; }
+function allCritters() { return game.party.concat(game.box); }
+
+function mixSynergyFor(typeA, typeB) {
+  if (typeA === typeB) return MIX_SAME_SYNERGY;
+  const k = [typeA, typeB].sort().join('|');
+  return MIX_TYPE_SYNERGY[k] || MIX_SAME_SYNERGY;
+}
+function mixPlan(uidA, uidB) {
+  const a = findCritter(uidA), b = findCritter(uidB);
+  if (!a || !b) return { ok: false, reason: '합성할 펫을 찾을 수 없어요' };
+  if (a.uid === b.uid) return { ok: false, reason: '서로 다른 펫 2마리를 골라 주세요' };
+  const spA = SPECIES[a.species], spB = SPECIES[b.species];
+  if (!spA || !spB) return { ok: false, reason: '알 수 없는 펫이에요' };
+  if (spA.boss || spB.boss) return { ok: false, reason: '수호자는 합성할 수 없어요' };
+  const rA = Math.max(0, RARITY_ORDER.indexOf(spA.rarity)), rB = Math.max(0, RARITY_ORDER.indexOf(spB.rarity));
+  const sameRank = rA === rB;
+  let resParent = a;
+  if (rB > rA || (rB === rA && b.level > a.level)) resParent = b;
+  const spR = SPECIES[resParent.species];
+  const syn = mixSynergyFor(spA.type, spB.type);
+  const bA = a.bonus || { hp: 0, atk: 0, def: 0 }, bB = b.bonus || { hp: 0, atk: 0, def: 0 };
+  const baseBonus = {
+    hp: Math.floor((bA.hp + bB.hp) / 2) + syn.bonus.hp,
+    atk: Math.floor((bA.atk + bB.atk) / 2) + syn.bonus.atk,
+    def: Math.floor((bA.def + bB.def) / 2) + syn.bonus.def,
+  };
+  const mutChance = clamp(MIX_MUTATION_CHANCE + (sameRank ? 0.03 : 0), 0, 0.5);
+  const recipeKey = a.species < b.species ? a.species + '+' + b.species : b.species + '+' + a.species;
+  const rec = (game.mixRecipes || {})[recipeKey];
+  const moves = [];
+  if (syn.move && MOVES[syn.move]) moves.push(syn.move);
+  return {
+    ok: true, a, b, spA, spB, spR, syn, sameRank, rankUp: sameRank, resParent,
+    species: resParent.species, resParentInParty: game.party.some(c => c.uid === resParent.uid),
+    level: Math.min(60, Math.max(a.level, b.level) + 1), baseBonus, mutChance,
+    rarityFromIdx: Math.max(rA, rB), rarityIdx: Math.min(3, Math.max(rA, rB) + (sameRank ? 1 : 0)),
+    recipeKey, recorded: !!rec, recipeCount: rec ? rec.count : 0, moves, prefixId: syn.id, title: syn.title,
+    sameType: spA.type === spB.type, typeA: spA.type, typeB: spB.type,
+  };
+}
+function mixPreview(uidA, uidB, opts = {}) {
+  const P = mixPlan(uidA, uidB); if (!P.ok) return P;
+  let mut = false;
+  if (opts.forceMutation !== undefined) mut = !!opts.forceMutation;
+  else if (opts.roll) mut = Math.random() < P.mutChance;
+  const bonus = {
+    hp: P.baseBonus.hp + (P.rankUp ? 2 : 0) + (mut ? MIX_MUTATION.bonus.hp : 0),
+    atk: P.baseBonus.atk + (P.rankUp ? 1 : 0) + (mut ? MIX_MUTATION.bonus.atk : 0),
+    def: P.baseBonus.def + (P.rankUp ? 1 : 0) + (mut ? MIX_MUTATION.bonus.def : 0),
+  };
+  const title = P.title || '';
+  const name = (mut ? '별빛 ' : '') + (title ? title + ' ' : '') + P.spR.name;
+  const moves = P.moves.slice();
+  if (mut && MIX_MUTATION.move && !moves.includes(MIX_MUTATION.move)) moves.push(MIX_MUTATION.move);
+  const tier = ((P.a.mix && P.a.mix.tier) || 0) + ((P.b.mix && P.b.mix.tier) || 0) + 1;
+  const pvC = { species: P.species, level: P.level, bonus: Object.assign({}, bonus), mix: { tier } };
+  return Object.assign({}, P, {
+    mutation: mut, bonus, name, title, colors: mut ? MIX_MUTATION.colors : P.syn.colors, aura: mut ? MIX_MUTATION.aura : P.syn.aura,
+    moves, tier, powerBefore: critterPower(P.a) + critterPower(P.b), powerStrong: Math.max(critterPower(P.a), critterPower(P.b)), powerAfter: critterPower(pvC),
+    rarityFromName: RARITY[RARITY_ORDER[P.rarityFromIdx]].name, rarityName: RARITY[RARITY_ORDER[P.rarityIdx]].name,
+  });
+}
+function doMix(uidA, uidB, opts = {}) {
+  const useForce = opts.forceMutation !== undefined;
+  const pv = mixPreview(uidA, uidB, { roll: !useForce && opts.roll !== false, forceMutation: opts.forceMutation });
+  if (!pv.ok) return pv;
+  const a = pv.a, b = pv.b;
+  const src = a.species === pv.species ? a : b;
+  const res = createCritter(pv.species, pv.level, { jobOverride: src.jobOverride || null });
+  res.bonus = { hp: pv.bonus.hp, atk: pv.bonus.atk, def: pv.bonus.def };
+  res.mix = { tier: pv.tier, rankUp: pv.rankUp, prefixId: pv.prefixId, title: pv.title, aura: pv.aura, colors: pv.colors,
+    mutation: !!pv.mutation, recipeKey: pv.recipeKey, fusedFrom: [a.species, b.species], at: Date.now() };
+  res.name = pv.name;
+  pv.moves.forEach(mv => addMoveSilent(res, mv));
+  res.hp = bossMaxHp(res);
+  const rm = (uid) => { let i = game.party.findIndex(c => c.uid === uid); if (i >= 0) { game.party.splice(i, 1); return 'party'; } i = game.box.findIndex(c => c.uid === uid); if (i >= 0) { game.box.splice(i, 1); return 'box'; } return null; };
+  rm(a.uid); rm(b.uid);
+  let slot;
+  if (pv.resParentInParty) { game.party.unshift(res); slot = 'party'; } else { game.box.push(res); slot = 'box'; }
+  game.followTeam = (game.followTeam || []).filter(u => u !== a.uid && u !== b.uid);
+  const rec = (game.mixRecipes && game.mixRecipes[pv.recipeKey]) || { key: pv.recipeKey, speciesA: a.species, speciesB: b.species, count: 0, bestPower: 0 };
+  rec.count++; rec.nameA = pv.spA.name; rec.nameB = pv.spB.name; rec.resultSpecies = pv.species; rec.resultName = pv.name;
+  rec.prefix = pv.title; rec.mutation = !!pv.mutation; rec.rankUp = pv.rankUp; rec.lastPower = critterPower(res);
+  rec.bestPower = Math.max(rec.bestPower || 0, rec.lastPower); rec.at = Date.now();
+  game.mixRecipes[pv.recipeKey] = rec;
+  game.stats.mixes = (game.stats.mixes || 0) + 1;
+  game.mixCount = (game.mixCount || 0) + 1;
+  dexMarkCaught(pv.species);
+  syncFieldPets(false);
+  checkDexMilestones(); checkHiddenUnlocks();
+  updateHUD(); updateQuestChip();
+  autoSave();
+  return { ok: true, preview: pv, result: res, recipe: rec, slot };
+}
+
+/* ───────────── 36. v1.1.0 오픈필드: 동행 펫 · 야생 몬스터 · 영혼석 코어 ───────────── */
+const field = { mons: [], cores: [], pets: [], trail: [[0, 0]], zoneKey: null, spawnT: 2, uidSeq: 1, coreSeq: 1 };
+
+function followTargets() {
+  const t = (game.followTeam || []).filter(uid => game.party.some(c => c.uid === uid));
+  const base = t.length ? t : game.party.slice(0, FIELD.MAX_FOLLOW).map(c => c.uid);
+  return base.slice(0, FIELD.MAX_FOLLOW);
+}
+function syncFieldPets() {
+  const p = game.player; if (!p) return;
+  const want = followTargets();
+  const prev = field.pets || [];
+  const next = [];
+  want.forEach((uid, i) => {
+    let pet = prev.find(q => q.uid === uid);
+    if (!pet) {
+      const off = i === 0 ? [0, 6] : i === 1 ? [-22, 14] : [22, 14];
+      pet = { uid, slot: i, px: p.px + off[0], py: p.py + off[1], dir: p.dir || 'down', bob: 0, state: 'follow', target: null,
+        atkCd: 0.25 + i * 0.14, lunge: 0, hitT: 0, downT: 0, regenT: 0, kx: 0, ky: 0 };
+    }
+    pet.slot = i;
+    next.push(pet);
+  });
+  field.pets = next;
+  game.partner = next[0] || null;
+}
+function resetFieldForMap(p, dir) {
+  if (!p) return;
+  field.trail = initTrail(p.px, p.py, dir || 'down');
+  field.pets = []; field.cores = []; field.mons = [];
+  syncFieldPets();
+  field.zoneKey = curMap ? curMap.key : null;
+  field.spawnT = FIELD.RESPAWN;
+  spawnInitialMonsters();
+}
+function fieldMonCap() {
+  if (!curMap || game.zone === 'town') return 0;
+  return clamp(Math.round((curMap.w * curMap.h) / 95), 3, 7);
+}
+function fieldWalkable(px, py) {
+  const rt = curMap; if (!rt) return false;
+  if (px < 12 || py < 12 || px > rt.pxW - 12 || py > rt.pxH - 12) return false;
+  const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+  if (tx < 0 || ty < 0 || tx >= rt.w || ty >= rt.h) return false;
+  if (rt.solid[ty * rt.w + tx]) return false;
+  if (rt.tiles[ty][tx] === 'm') return false;
+  return true;
+}
+function fieldPickSpawn(minDist) {
+  const rt = curMap, p = game.player; if (!rt || !p) return null;
+  const cands = [];
+  for (let y = 0; y < rt.h; y++) for (let x = 0; x < rt.w; x++) {
+    if (!canWalk(x, y)) continue;
+    if (rt.tiles[y][x] === 'm') continue;
+    if (rt.objects.some(o => (o.type === 'exit' || o.type === 'stairs' || o.type === 'shrine' || o.type === 'portal' || o.type === 'clue' || o.type === 'plate' || o.type === 'chest') && o.x === x && o.y === y)) continue;
+    if (Math.hypot(x - p.x, y - p.y) < minDist) continue;
+    cands.push([x, y]);
+  }
+  if (!cands.length) return null;
+  return cands[Math.floor(Math.random() * cands.length)];
+}
+function fieldPickWild() {
+  if (game.zone === 'abyss') {
+    const f = game.abyssFloor || 1;
+    return { s: ABYSS_SPECIES[Math.floor(Math.random() * ABYSS_SPECIES.length)], level: 13 + f * 2 + Math.floor(Math.random() * 3) };
+  }
+  return pickFromTable(game.zone);
+}
+function makeFieldMonster(species, level, tx, ty, opts = {}) {
+  const sp = SPECIES[species]; if (!sp) return null;
+  const lv = clamp(level | 0 || 1, 1, 60);
+  const rar = sp.rarity || 'common';
+  const hpMult = rar === 'legend' ? 1.0 : rar === 'rare' ? 0.9 : 0.8;
+  const hp = Math.max(14, Math.round((sp.base.hp * (1 + 0.11 * (lv - 1)) + 6) * hpMult));
+  const m = {
+    id: field.uidSeq++, species, level: lv, name: sp.name, type: sp.type, rarity: rar,
+    px: tx * TILE + TILE / 2, py: ty * TILE + TILE / 2, x: tx, y: ty, homeX: tx, homeY: ty,
+    tx: tx, ty: ty, dir: 'down', hp, maxHp: hp, state: 'wander', mt: 0, target: null,
+    spawnT: 0.45, flashT: 0, hurtT: 0, kx: 0, ky: 0, atkCd: 0.4, bob: Math.random() * 6,
+    stun: 0, coreForce: !!opts.core,
+    size: rar === 'legend' ? 46 : rar === 'rare' ? 42 : rar === 'uncommon' ? 38 : 36,
+  };
+  field.mons.push(m);
+  return m;
+}
+function spawnInitialMonsters() {
+  const cap = fieldMonCap(); if (!cap) return;
+  for (let i = 0; i < cap; i++) {
+    const pick = fieldPickWild();
+    const t = fieldPickSpawn(5.2);
+    if (t) makeFieldMonster(pick.s, pick.level, t[0], t[1]);
+  }
+}
+function spawnCoreDrop(species, level, px, py, opts = {}) {
+  const core = {
+    id: field.coreSeq++, species, level: level | 0 || 5, px, py, z: 12, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 30,
+    t: 0, grace: opts.grace !== undefined ? opts.grace : FIELD.CORE_GRACE, magnet: false, seed: Math.random() * 6,
+  };
+  field.cores.push(core);
+  spawnFloater(px, py - 38, '💠 영혼석!', '#c9b6ff', 1.15);
+  sfx('evolve');
+  return core;
+}
+function updateCores(dt) {
+  const p = game.player; if (!p) return;
+  for (let i = field.cores.length - 1; i >= 0; i--) {
+    const c = field.cores[i];
+    c.t += dt;
+    if (c.t < 0.5) {
+      c.px += c.vx * dt; c.py += c.vy * dt; c.vx *= (1 - 2.2 * dt); c.vy *= (1 - 2.2 * dt);
+      c.z = Math.max(0, 12 * (1 - c.t / 0.5));
+    } else c.z = 0;
+    if (c.t < c.grace) continue;
+    const dx = p.px - c.px, dy = p.py - 8 - c.py, d = Math.hypot(dx, dy) || 1;
+    const mag = FIELD.CORE_MAGNET * (game.auto ? 1.6 : 1);
+    if (!c.magnet && (d < mag || c.t > 16)) c.magnet = true;
+    if (c.magnet) {
+      const sp = Math.min(d, (220 + (c.t - c.grace) * 260) * dt);
+      c.px += dx / d * sp; c.py += dy / d * sp;
+      if (d <= FIELD.CORE_PICK) collectCore(c, i);
+    }
+  }
+}
+function collectCore(core, idx) {
+  if (idx === undefined) idx = field.cores.indexOf(core);
+  if (idx >= 0) field.cores.splice(idx, 1);
+  const sid = core.species, sp = SPECIES[sid]; if (!sp) return;
+  game.cores[sid] = (game.cores[sid] || 0) + 1;
+  game.stats.fieldCores = (game.stats.fieldCores || 0) + 1;
+  game.stats.catches = (game.stats.catches || 0) + 1;
+  const z = game.zone;
+  game.stats.catchesByZone[z] = (game.stats.catchesByZone[z] || 0) + 1;
+  dexMarkCaught(sid);
+  const c = createCritter(sid, core.level);
+  if (game.box.length < 80) game.box.push(c); else game.box[game.box.length - 1] = c;
+  const p = game.player;
+  sfx('catch');
+  if (p) {
+    spawnRing(p.px, p.py - 6, TYPES[sp.type].deep, 0.4);
+    spawnParts(p.px, p.py - 10, ['#b79cff', '#7fe8d4', '#fff6b0'], 14, 'star', 1.1);
+    spawnFloater(p.px, p.py - 46, '💠 ' + sp.name + ' 합류!', '#e6dcff', 1.4);
+  }
+  toast(`💠 ${josa(sp.name, '을', '를')} 영혼석에서 되살렸다! 보관함에 새 동료 합류 (보유 코어 ${game.cores[sid]})`, 2300);
+  onCatchStory(z);
+  checkDexMilestones(); checkHiddenUnlocks();
+  updateHUD(); updateQuestChip(); autoSave();
+}
+function fieldGainExp(c, amt) {
+  if (!c || amt <= 0) return;
+  c.exp += amt;
+  let up = false;
+  while (c.level < 60 && c.exp >= expNext(c.level)) {
+    c.exp -= expNext(c.level);
+    const oldMax = bossMaxHp(c); c.level++;
+    const newMax = bossMaxHp(c);
+    c.hp = Math.min(newMax, c.hp + Math.max(1, newMax - oldMax));
+    up = true;
+    for (const [lv, mv] of SPECIES[c.species].learn) { if (lv === c.level) addMoveSilent(c, mv); }
+    const evo = SPECIES[c.species].evolve;
+    if (evo && c.level >= evo.level) {
+      const oldName = c.name, to = evo.to;
+      c.species = to;
+      applyCritterName(c);
+      dexMarkCaught(to);
+      const evoMax = bossMaxHp(c); c.hp = Math.min(evoMax, c.hp + Math.max(0, evoMax - newMax));
+      game.stats.evolutions++;
+      showBanner('✨ 진화!', `${oldName} → ${c.name}`);
+      const p0 = game.player;
+      if (p0) spawnParts(p0.px, p0.py - 14, ['#fff6b0', '#ffd166', '#b79cff', '#8be17a'], 22, 'star', 1.4);
+      sfx('evolve');
+    }
+  }
+  if (up) {
+    sfx('levelup');
+    const p0 = game.player;
+    if (p0) spawnFloater(p0.px, p0.py - 52, 'Lv.' + c.level + '!', '#ffe58a', 1.1);
+  }
+}
+function fieldPetHit(pet, c, m) {
+  const sp = SPECIES[c.species], ty = TYPES[sp.type];
+  const mult = typeMult(sp.type, m.type);
+  const jid = jobIdOf(c);
+  const crit = Math.random() < (jid === 'assassin' ? 0.25 : jid === 'archer' ? 0.15 : 0.08);
+  const base = statsOf(c).atk * 0.46 + c.level * 0.42;
+  const mixM = 1 + Math.min(2, ((c.mix && c.mix.tier) || 0)) * 0.05;
+  const dmg = Math.max(1, Math.round(base * mult * mixM * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1)));
+  m.hp = Math.max(0, m.hp - dmg);
+  m.flashT = 0.16; m.hurtT = 0.24;
+  const a = Math.atan2(m.py - pet.py, m.px - pet.px);
+  m.kx += Math.cos(a) * 90; m.ky += Math.sin(a) * 90;
+  const pk = ty.id === 'fire' ? 'ember' : ty.id === 'electric' ? 'spark' : ty.id === 'grass' ? 'petal' : ty.id === 'rock' ? 'star' : 'star';
+  spawnParts(m.px, m.py - 8, [ty.deep, ty.soft, '#ffffff'], crit ? 12 : 8, pk, crit ? 1.15 : 0.9);
+  spawnRing(m.px, m.py - 6, ty.deep, crit ? 0.34 : 0.26);
+  spawnFloater(m.px + ((pet.slot || 0) - 1) * 12, m.py - 30, (crit ? '급소 ' : '') + dmg + (mult > 1 ? '!' : ''), crit ? '#ffe14d' : mult > 1 ? '#ff9a7a' : '#ffffff', 0.75);
+  sfx('hit');
+  if (m.hp <= 0) killFieldMonster(m, c);
+  else if (m.state === 'wander') { m.state = 'chase'; m.mt = 0; }
+}
+function killFieldMonster(m, killer) {
+  m.hp = 0;
+  const idx = field.mons.indexOf(m); if (idx >= 0) field.mons.splice(idx, 1);
+  game.stats.fieldKills = (game.stats.fieldKills || 0) + 1;
+  const gold = 6 + m.level * 3 + Math.floor(Math.random() * 5);
+  addGold(gold);
+  const exp = 6 + m.level * 2;
+  if (killer) fieldGainExp(killer, exp);
+  const lead = game.party[0];
+  if (lead && lead !== killer) fieldGainExp(lead, Math.floor(exp * 0.5));
+  const ty = TYPES[m.type];
+  spawnParts(m.px, m.py - 10, [ty.deep, ty.soft, '#fff6b0'], 16, 'star', 1.3);
+  spawnRing(m.px, m.py - 8, ty.deep, 0.45);
+  const drops = [{ label: '+' + gold + ' ✦', color: '#ffd166' }];
+  if (game.player) spawnLootBurst(m.px, m.py - 12, drops, { x: game.player.px, y: game.player.py - 16 });
+  const chance = m.coreForce ? 1 : (MIX_CORE_CHANCE[m.rarity] || 0.5);
+  if (Math.random() < chance) spawnCoreDrop(m.species, m.level, m.px, m.py);
+  sfx('coin');
+  updateHUD();
+}
+function monsterAttack(m, tgt) {
+  let c = null, px = 0, py = 0;
+  if (tgt.isPlayer) { c = game.party[0]; px = game.player.px; py = game.player.py; }
+  else { c = partyCritter(tgt.uid); px = tgt.px; py = tgt.py; }
+  if (!c || c.hp <= 0) return;
+  const dmg = Math.max(1, Math.round(2 + m.level * 0.42 + Math.random() * 2));
+  const before = c.hp;
+  c.hp = Math.max(1, c.hp - dmg);
+  const dealt = before - c.hp;
+  spawnFloater(px, py - 34, '-' + dealt, '#ff8a7a', 0.75);
+  spawnParts(px, py - 10, ['#ff8a7a', '#ffd166'], 6, 'star', 0.7);
+  if (!tgt.isPlayer) {
+    tgt.hitT = 0.22;
+    const a = Math.atan2(tgt.py - m.py, tgt.px - m.px);
+    const nx = tgt.px + Math.cos(a) * 8, ny = tgt.py + Math.sin(a) * 8;
+    if (fieldWalkable(nx, ny)) { tgt.px = nx; tgt.py = ny; }
+  }
+  if (c.hp <= 1 && !tgt.isPlayer && tgt.downT <= 0) {
+    tgt.downT = 5; tgt.state = 'down'; tgt.target = null;
+    spawnFloater(px, py - 50, '💫 기절', '#fff6b0', 1.1);
+    toast(`💫 ${c.name}이(가) 기절했어요! 잠시 후 일어나요`, 1400);
+  }
+  updateHUD();
+}
+function moveMonsterTowards(m, tx, ty, speed, dt) {
+  const dx = tx - m.px, dy = ty - m.py, d = Math.hypot(dx, dy) || 1;
+  const st = Math.min(d, speed * dt);
+  const nx = m.px + dx / d * st, ny = m.py + dy / d * st;
+  if (fieldWalkable(nx, ny)) { m.px = nx; m.py = ny; }
+  else if (fieldWalkable(nx, m.py)) m.px = nx;
+  else if (fieldWalkable(m.px, ny)) m.py = ny;
+  else m.mt = 0;
+  m.x = Math.floor(m.px / TILE); m.y = Math.floor(m.py / TILE);
+  if (Math.abs(dx) > Math.abs(dy)) m.dir = dx > 0 ? 'right' : 'left'; else m.dir = dy > 0 ? 'down' : 'up';
+}
+function updateField(dt) {
+  if (!curMap || !game.player || game.state !== 'world') return;
+  const p = game.player;
+  if (field.zoneKey !== curMap.key) { field.zoneKey = curMap.key; field.mons = []; field.cores = []; }
+  field.spawnT -= dt;
+  if (field.spawnT <= 0) {
+    field.spawnT = FIELD.RESPAWN;
+    const cap = fieldMonCap();
+    if (cap && field.mons.length < cap) {
+      const pick = fieldPickWild();
+      const t = fieldPickSpawn(5.5);
+      if (t) makeFieldMonster(pick.s, pick.level, t[0], t[1]);
+    }
+  }
+  for (let i = field.mons.length - 1; i >= 0; i--) {
+    const m = field.mons[i];
+    m.bob += dt;
+    m.flashT = Math.max(0, m.flashT - dt);
+    m.hurtT = Math.max(0, m.hurtT - dt);
+    if (m.spawnT > 0) { m.spawnT -= dt; continue; }
+    if (Math.abs(m.kx) > 4 || Math.abs(m.ky) > 4) {
+      const nx = m.px + m.kx * dt, ny = m.py + m.ky * dt;
+      if (fieldWalkable(nx, m.py)) m.px = nx; else m.kx = 0;
+      if (fieldWalkable(m.px, ny)) m.py = ny; else m.ky = 0;
+      m.kx *= Math.max(0, 1 - 8 * dt); m.ky *= Math.max(0, 1 - 8 * dt);
+      m.x = Math.floor(m.px / TILE); m.y = Math.floor(m.py / TILE);
+      continue;
+    }
+    let tgt = null, best = FIELD.MON_AGGRO;
+    for (const pet of field.pets) {
+      if (pet.state === 'down' || pet.downT > 0) continue;
+      const c = partyCritter(pet.uid); if (!c || c.hp <= 0) continue;
+      const d = Math.hypot(pet.px - m.px, pet.py - m.py);
+      if (d < best) { best = d; tgt = pet; }
+    }
+    if (!tgt) {
+      const alive = field.pets.some(pet => pet.state !== 'down' && pet.downT <= 0);
+      if (!alive) {
+        const dp = Math.hypot(p.px - m.px, p.py - m.py);
+        if (dp < FIELD.MON_AGGRO) { best = dp; tgt = { isPlayer: true, uid: -1, px: p.px, py: p.py }; }
+      }
+    }
+    if (tgt) {
+      m.state = 'chase'; m.target = tgt.isPlayer ? 'player' : tgt.uid;
+      if (best > FIELD.MON_ATTACK_RANGE) moveMonsterTowards(m, tgt.px, tgt.py, FIELD.MON_CHASE_SPEED, dt);
+      else {
+        m.atkCd -= dt;
+        if (m.atkCd <= 0) { m.atkCd = FIELD.MON_ATTACK_CD; monsterAttack(m, tgt); }
+      }
+      continue;
+    }
+    if (m.state !== 'wander') { m.state = 'wander'; m.target = null; m.tx = Math.floor(m.px / TILE); m.ty = Math.floor(m.py / TILE); m.mt = 0.6 + Math.random(); }
+    m.mt -= dt;
+    if (m.mt <= 0) {
+      if (Math.random() < 0.16) { m.tx = Math.floor(m.px / TILE); m.ty = Math.floor(m.py / TILE); m.mt = 0.9 + Math.random() * 1.0; }
+      else {
+        for (let tn = 0; tn < 6; tn++) {
+          const ox = m.homeX + Math.round((Math.random() - 0.5) * 6), oy = m.homeY + Math.round((Math.random() - 0.5) * 6);
+          if (ox >= 0 && oy >= 0 && ox < curMap.w && oy < curMap.h && canWalk(ox, oy) && curMap.tiles[oy][ox] !== 'm') { m.tx = ox; m.ty = oy; break; }
+        }
+        m.mt = 1.9 + Math.random() * 1.9;
+      }
+    }
+    const gx = m.tx * TILE + TILE / 2, gy = m.ty * TILE + TILE / 2;
+    if (Math.hypot(gx - m.px, gy - m.py) > 6) moveMonsterTowards(m, gx, gy, FIELD.MON_SPEED, dt);
+  }
+  updateCores(dt);
+}
+function updatePet(pet, i, dt, inWorld) {
+  const p = game.player, c = partyCritter(pet.uid);
+  pet.lunge = Math.max(0, pet.lunge - dt * 4); pet.hitT = Math.max(0, pet.hitT - dt);
+  if (!c) return;
+  if (pet.downT > 0) {
+    pet.downT -= dt; pet.state = 'down'; pet.bob *= 0.8;
+    if (pet.downT <= 0) {
+      c.hp = Math.max(1, Math.floor(bossMaxHp(c) * 0.3));
+      pet.state = 'follow';
+      spawnParts(pet.px, pet.py - 14, ['#8be17a', '#ffffff'], 10, 'star', 0.7);
+      spawnFloater(pet.px, pet.py - 44, '회복!', '#8be17a', 0.9);
+    }
+    return;
+  }
+  if (game.transform && game.party[0] && pet.uid === game.party[0].uid) {
+    // 교감 변신 중 대표는 플레이어가 대신 그려지므로 전투에 뛰어들지 않는다
+    pet.state = 'follow'; pet.target = null;
+    const tp0 = field.trail[Math.min(4, field.trail.length - 1)] || [p.px, p.py];
+    pet.px = lerp(pet.px, tp0[0], Math.min(1, dt * 8)); pet.py = lerp(pet.py, tp0[1], Math.min(1, dt * 8));
+    return;
+  }
+  if (c.hp <= 0) c.hp = 1;
+  if (inWorld && pet.state === 'follow' && c.hp < bossMaxHp(c)) {
+    pet.regenT += dt;
+    if (pet.regenT >= 1) { pet.regenT = 0; c.hp = Math.min(bossMaxHp(c), c.hp + Math.max(1, Math.round(bossMaxHp(c) * 0.01))); }
+  }
+  pet.atkCd = Math.max(0, pet.atkCd - dt);
+  let tgt = pet.target != null ? field.mons.find(m => m.id === pet.target && m.hp > 0) : null;
+  if (tgt && Math.hypot(tgt.px - p.px, tgt.py - p.py) > FIELD.PET_AGGRO * 1.6) tgt = null;
+  if (inWorld && !tgt) {
+    let best = FIELD.PET_AGGRO, cand = null;
+    for (const m of field.mons) {
+      if (m.hp <= 0 || m.spawnT > 0) continue;
+      const d = Math.hypot(m.px - p.px, m.py - p.py);
+      if (d < best) { best = d; cand = m; }
+    }
+    if (cand && field.pets.some(q => q !== pet && q.target === cand.id)) {
+      let best2 = FIELD.PET_AGGRO, alt = null;
+      for (const m of field.mons) {
+        if (m.hp <= 0 || m.spawnT > 0 || m === cand) continue;
+        if (field.pets.some(q => q !== pet && q.target === m.id)) continue;
+        const d = Math.hypot(m.px - p.px, m.py - p.py);
+        if (d < best2) { best2 = d; alt = m; }
+      }
+      if (alt) cand = alt;
+    }
+    tgt = cand;
+  }
+  pet.target = tgt ? tgt.id : null;
+  if (tgt && inWorld) {
+    const ang = i * 2.094 + 0.6;
+    const gx = tgt.px + Math.cos(ang) * 30, gy = tgt.py + Math.sin(ang) * 20 + 4;
+    const dx = gx - pet.px, dy = gy - pet.py, d = Math.hypot(dx, dy);
+    if (d > 5) {
+      const sp = Math.min(d, FIELD.PET_SPEED * dt);
+      pet.px += dx / d * sp; pet.py += dy / d * sp;
+      pet.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      pet.bob = Math.abs(Math.sin(worldT * 14 + i)) * 2.4;
+    } else pet.bob *= 0.8;
+    const dt2 = Math.hypot(tgt.px - pet.px, tgt.py - pet.py);
+    if (dt2 <= FIELD.PET_ATTACK_RANGE && pet.atkCd <= 0) {
+      pet.atkCd = FIELD.PET_ATTACK_CD * (game.auto ? 0.85 : 1) * (i === 0 ? 0.92 : 1);
+      pet.lunge = 1;
+      fieldPetHit(pet, c, tgt);
+    }
+    pet.state = 'chase';
+    return;
+  }
+  pet.state = 'follow';
+  const GAP = 8 + i * 7;
+  const tp = field.trail[Math.min(GAP, field.trail.length - 1)] || [p.px, p.py];
+  const perp = i === 1 ? -20 : i === 2 ? 20 : 0;
+  let tx = tp[0], ty = tp[1];
+  if (perp) {
+    const older = field.trail[Math.min(GAP + 4, field.trail.length - 1)] || tp;
+    const vx = tp[0] - older[0], vy = tp[1] - older[1], vl = Math.hypot(vx, vy) || 1;
+    tx += (-vy / vl) * perp; ty += (vx / vl) * perp;
+  }
+  const dx = tx - pet.px, dy = ty - pet.py, d = Math.hypot(dx, dy);
+  if (d > 2) {
+    const fast = d > TILE * 2.2 ? 430 : (p.moving ? 290 : 200);
+    const sp = Math.min(d, fast * dt);
+    pet.px += dx / d * sp; pet.py += dy / d * sp;
+    if (Math.abs(dx) > Math.abs(dy)) pet.dir = dx > 0 ? 'right' : 'left'; else pet.dir = dy > 0 ? 'down' : 'up';
+    pet.bob = Math.abs(Math.sin(worldT * 11 + i * 1.3)) * 2.2;
+  } else pet.bob *= 0.85;
+  if (Math.hypot(pet.px - p.px, pet.py - p.py) > TILE * 9) { pet.px = p.px; pet.py = p.py; }
+}
+function toggleFollow(uid) {
+  const cur = followTargets();
+  let next;
+  if (cur.includes(uid)) {
+    if (cur.length <= 1) { toast('동행 펫은 최소 1마리 필요해요'); return; }
+    next = cur.filter(u => u !== uid);
+  } else {
+    if (cur.length >= FIELD.MAX_FOLLOW) { toast(`동행 펫은 최대 ${FIELD.MAX_FOLLOW}마리까지예요`); return; }
+    next = cur.concat([uid]);
+  }
+  game.followTeam = next;
+  syncFieldPets();
+  sfx('ok'); updateHUD(); autoSave();
+  if (game.state === 'menu') renderMenu();
+}
+
+/* ───────────── 37. 오픈필드 드로우 (몬스터 · 코어 · 동행 펫) ───────────── */
+function drawMixAura(ctx, x, y, color, t, strong) {
+  ctx.save();
+  const pulse = 0.55 + Math.sin(t * 4 + x * 0.05) * 0.2;
+  ctx.globalAlpha = strong ? 0.5 * pulse + 0.25 : 0.32 * pulse + 0.12;
+  ctx.strokeStyle = color; ctx.lineWidth = strong ? 3.2 : 2.4;
+  ctx.beginPath(); ctx.ellipse(x, y, 23, 8.5, 0, 0, TAU); ctx.stroke();
+  if (strong) {
+    for (let i = 0; i < 3; i++) {
+      const a = t * 2 + i * TAU / 3;
+      ctx.globalAlpha = 0.85; ctx.fillStyle = i % 2 ? '#fff6b0' : color;
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * 19, y - 18 + Math.sin(a * 1.3) * 6, 2.2, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawFieldPet(ctx, pet, t) {
+  const c = partyCritter(pet.uid); if (!c) return;
+  if (game.transform && game.party[0] && pet.uid === game.party[0].uid) return;
+  const size = pet.slot === 0 ? 38 : 34;
+  ctx.save();
+  if (pet.state === 'down') ctx.globalAlpha = 0.45;
+  const bob = Math.sin(t * 2.4 + pet.slot * 1.3) * 1.4 - pet.bob;
+  const hop = pet.lunge > 0 ? Math.sin(pet.lunge * Math.PI) * 5 : 0;
+  if (c.mix && c.mix.aura) drawMixAura(ctx, pet.px, pet.py + 2, c.mix.aura, t, !!c.mix.mutation);
+  drawCritter(ctx, c.species, pet.px, pet.py - 4 + bob - hop, size, { t, flip: pet.dir === 'left', shadow: true, hurt: pet.hitT > 0 });
+  if (pet.slot === 0) drawCostume(ctx, equipCostume(), pet.px, pet.py - 17 + bob, 0.62, pet.dir, t, true);
+  if (pet.hitT > 0) {
+    ctx.save(); ctx.globalAlpha = 0.4 * (pet.hitT / 0.22); ctx.fillStyle = '#ff7a6a';
+    ctx.beginPath(); ctx.arc(pet.px, pet.py - 4, size * 0.4, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  const mx = bossMaxHp(c), pct = clamp(c.hp / mx, 0, 1);
+  if (pct < 1 || pet.state === 'chase') {
+    const bw = 24, bx = pet.px - bw / 2, by = pet.py - 4 - size * 0.56;
+    ctx.fillStyle = 'rgba(18,22,32,0.72)'; ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, bw + 2, 5, 2.5); ctx.fill();
+    ctx.fillStyle = pct < 0.3 ? '#ff7a6a' : pct < 0.6 ? '#ffd166' : '#6fe08a';
+    ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, bw * pct), 3, 1.5); ctx.fill();
+  }
+  if (pet.state === 'down') {
+    ctx.font = 'bold 12px Pretendard'; ctx.textAlign = 'center';
+    ctx.fillText('💫', pet.px, pet.py - size * 0.62 - 4 + Math.sin(t * 6) * 2);
+  }
+  ctx.restore();
+}
+function drawFieldMonster(ctx, m, t) {
+  const sp = SPECIES[m.species]; if (!sp) return;
+  const sz = m.size || 36;
+  ctx.save();
+  if (m.spawnT > 0) {
+    const k = clamp(1 - m.spawnT / 0.45, 0, 1);
+    ctx.globalAlpha = k;
+    ctx.save(); ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = RARITY_AURA[m.rarity] || '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(m.px, m.py, 10 + k * 26, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+  const auraCol = RARITY_AURA[m.rarity] || RARITY_AURA.common;
+  ctx.save();
+  ctx.globalAlpha = 0.55 + Math.sin(t * 3 + m.bob) * 0.18;
+  ctx.strokeStyle = auraCol; ctx.lineWidth = m.rarity === 'legend' ? 3.2 : m.rarity === 'rare' ? 2.8 : 2.2;
+  ctx.beginPath(); ctx.ellipse(m.px, m.py + 14, sz * 0.44, sz * 0.16, 0, 0, TAU); ctx.stroke();
+  if (m.rarity === 'rare' || m.rarity === 'legend') {
+    ctx.globalAlpha = 0.45; ctx.fillStyle = auraCol;
+    ctx.beginPath(); ctx.ellipse(m.px, m.py + 14, sz * 0.44, sz * 0.16, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  if (m.state === 'chase') {
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ff6b5a'; ctx.font = 'bold 15px Jua, Pretendard'; ctx.textAlign = 'center';
+    ctx.fillText('!', m.px, m.py - sz * 0.72 - 8 + Math.sin(t * 12) * 1.5); ctx.restore();
+  }
+  const bob = Math.sin(t * 2.8 + m.bob) * 1.5;
+  const hurt = m.flashT > 0;
+  if (!hurt || Math.floor(m.flashT * 40) % 2 === 0) drawCritter(ctx, m.species, m.px, m.py - 2 + bob, sz, { t, flip: m.dir === 'left', shadow: true, hurt });
+  if (hurt) {
+    ctx.save(); ctx.globalAlpha = 0.5 * (m.flashT / 0.16); ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(m.px, m.py - 2, sz * 0.42, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  const pct = clamp(m.hp / m.maxHp, 0, 1);
+  const near = game.player && Math.hypot(m.px - game.player.px, m.py - game.player.py) < TILE * 4.5;
+  if (pct < 1 || m.state === 'chase' || near) {
+    const bw = 30, bx = m.px - bw / 2, by = m.py - sz * 0.70 - 12;
+    ctx.fillStyle = 'rgba(18,22,32,0.75)'; ctx.beginPath(); ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, 7, 3.5); ctx.fill();
+    ctx.fillStyle = pct < 0.3 ? '#ff7a6a' : pct < 0.6 ? '#ffd166' : '#6fe08a';
+    ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, bw * pct), 4, 2); ctx.fill();
+    ctx.font = '700 9px Pretendard'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const lbl = `${m.name} Lv.${m.level}`;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,22,32,0.82)'; ctx.strokeText(lbl, m.px, by - 4);
+    ctx.fillStyle = '#fff7e6'; ctx.fillText(lbl, m.px, by - 4);
+  }
+  ctx.restore();
+}
+function drawFieldCore(ctx, c, t) {
+  const sp = SPECIES[c.species]; if (!sp) return;
+  const ty = TYPES[sp.type];
+  const bob = Math.sin(t * 4 + c.seed) * 3;
+  const x = c.px, y = c.py - 10 - (c.z || 0) + bob;
+  ctx.save();
+  ctx.globalAlpha = 0.3; ctx.fillStyle = '#1a2230';
+  ctx.beginPath(); ctx.ellipse(c.px, c.py + 8, 10, 4, 0, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(x, y, 1, x, y, 24);
+  g.addColorStop(0, 'rgba(220,205,255,0.85)'); g.addColorStop(0.5, 'rgba(183,156,255,0.35)'); g.addColorStop(1, 'rgba(183,156,255,0)');
+  ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.fillRect(x - 26, y - 26, 52, 52);
+  ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2 + c.seed) * 0.25);
+  cTri(ctx, [[0, -13], [11, -3], [0, 13]], ty.deep, { lw: 2.4 });
+  cTri(ctx, [[0, -13], [-11, -3], [0, 13]], ty.soft, { lw: 2.4 });
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(-3, -5, 2.2, 0, TAU); ctx.fill();
+  ctx.restore();
+  for (let i = 0; i < 3; i++) {
+    const a = t * 3 + i * 2.1 + c.seed;
+    ctx.globalAlpha = 0.5 + Math.sin(t * 7 + i * 2) * 0.4;
+    ctx.fillStyle = i % 2 ? '#fff6b0' : '#d9c9ff';
+    const sx = x + Math.cos(a) * 15, sy = y + Math.sin(a * 1.4) * 12;
+    ctx.beginPath(); for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; const rr = k % 2 ? 1.1 : 3.2; ctx.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ───────────── 38. 합성소 UI ───────────── */
+function makeMixThumb(c, size) {
+  const cv = document.createElement('canvas'); cv.width = size * 2; cv.height = size * 2;
+  const ctx = cv.getContext('2d');
+  if (c.mix && c.mix.aura) {
+    ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = c.mix.aura;
+    ctx.beginPath(); ctx.arc(size, size, size * 0.92, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  drawCritter(ctx, c.species, size, size + 2, size * 1.62, { t: 0.3, shadow: false });
+  cv.style.width = size + 'px'; cv.style.height = size + 'px';
+  return cv;
+}
+function mixPetRow(c, selected) {
+  const sp = SPECIES[c.species], ty = TYPES[sp.type], rar = RARITY[sp.rarity];
+  const row = makeEl('button', 'mix-card' + (selected ? ' on' : ''));
+  row.dataset.mixPet = c.uid;
+  row.appendChild(makeMixThumb(c, 40));
+  const info = makeEl('div', 'minfo');
+  const mixBadge = c.mix ? `<span class="mixbadge" style="background:${c.mix.aura}">${c.mix.mutation ? '✦ ' : ''}합성 ${c.mix.tier}</span>` : '';
+  info.innerHTML = `<div class="mname">${c.name}${mixBadge}</div><div class="msub">Lv.${c.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${rar.name} · ⚡${critterPower(c)}</div>`;
+  row.appendChild(info);
+  if (selected) row.appendChild(makeEl('span', 'msel', selected));
+  row.onclick = () => mixToggleSelect(c.uid);
+  return row;
+}
+function mixToggleSelect(uid) {
+  if (mixBusy) return;
+  sfx('select');
+  const i = mixSel.indexOf(uid);
+  if (i >= 0) mixSel.splice(i, 1);
+  else { if (mixSel.length >= 2) mixSel.shift(); mixSel.push(uid); }
+  mixAnimPhase = null; mixLast = null;
+  renderMenu();
+}
+function startMixFlow() {
+  if (mixBusy) return;
+  if (mixSel.length < 2) { toast('재료 펫 2마리를 먼저 골라 주세요'); return; }
+  const plan = mixPlan(mixSel[0], mixSel[1]);
+  if (!plan.ok) { toast(plan.reason || '합성할 수 없어요'); return; }
+  const uidA = mixSel[0], uidB = mixSel[1];
+  const res = doMix(uidA, uidB, {});
+  if (!res.ok) { toast(res.reason || '합성할 수 없어요'); return; }
+  mixLast = res;
+  mixSel = [];
+  mixBusy = true; mixAnimPhase = 'combine';
+  renderMenu();
+  sfx('evolve');
+  clearTimeout(mixT1); clearTimeout(mixT2);
+  mixT1 = setTimeout(() => {
+    if (!mixLast) return;
+    mixAnimPhase = 'burst';
+    if (game.state === 'menu' && modalTab === 'mix') renderMenu();
+    sfx('levelup');
+  }, 440);
+  mixT2 = setTimeout(() => {
+    if (!mixLast) return;
+    mixAnimPhase = 'result'; mixBusy = false;
+    if (game.state === 'menu' && modalTab === 'mix') renderMenu();
+    sfx('fanfare');
+  }, 900);
+}
+function renderMixStage() {
+  const res = mixLast, pv = res ? res.preview : null;
+  const wrap = makeEl('div', 'mix-stage ' + (mixAnimPhase || 'combine'));
+  if (pv) {
+    const a = makeMixThumb(pv.a, 66); a.classList.add('mpet', 'a');
+    const b = makeMixThumb(pv.b, 66); b.classList.add('mpet', 'b');
+    wrap.appendChild(a); wrap.appendChild(makeEl('span', 'mix-plus', '+')); wrap.appendChild(b);
+    if (mixAnimPhase === 'burst') wrap.appendChild(makeEl('div', 'mix-burst'));
+  }
+  return wrap;
+}
+function renderMixResult(res) {
+  const pv = res.preview, c = res.result, ty = TYPES[SPECIES[c.species].type];
+  const wrap = makeEl('div', 'mix-result');
+  wrap.dataset.mixResult = c.uid;
+  const head = makeEl('div', 'mix-res-head');
+  head.innerHTML = `<span class="mix-tag" style="background:${pv.aura}">${c.mix.mutation ? '✦ 히든 변이!' : pv.rankUp ? '▲ 등급 상승!' : '합성 완료'}</span>` +
+    (pv.title ? `<span class="mix-prefix">${pv.title}</span>` : '') +
+    `<span class="mix-tier">합성 ${c.mix.tier}단계</span>`;
+  wrap.appendChild(head);
+  const main = makeEl('div', 'mix-res-main');
+  const th = makeMixThumb(c, 96); th.classList.add('mix-res-thumb');
+  main.appendChild(th);
+  const info = makeEl('div', 'rnfo');
+  info.innerHTML = `<div class="rn">${c.name}</div>
+    <div class="rs">Lv.${c.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${pv.rankUp ? `<s>${pv.rarityFromName}</s> → <b>${pv.rarityName}</b>` : pv.rarityName}</div>
+    <div class="rs">능력치 보너스 <b>HP +${pv.bonus.hp} · ATK +${pv.bonus.atk} · DEF +${pv.bonus.def}</b></div>
+    <div class="rs">추가 기술 ${pv.moves.length ? pv.moves.map(m => '「' + MOVES[m].name + '」').join(' ') : '없음'}</div>
+    <div class="rs">전투력(강한 재료 대비) ⚡${pv.powerStrong} → <b>⚡${critterPower(c)}</b> · ${res.slot === 'party' ? '파티 합류!' : '보관함 합류!'}</div>`;
+  main.appendChild(info);
+  wrap.appendChild(main);
+  const rec = res.recipe;
+  wrap.appendChild(makeEl('div', 'mix-rec-line', `📖 레시피 기록 [${pv.spA.name} + ${pv.spB.name}] → ${rec.resultName} · ${rec.count}회 조합 · 최고 ⚡${rec.bestPower}`));
+  return wrap;
+}
+function mixRecipeBook() {
+  const wrap = makeEl('div', '');
+  const recs = game.mixRecipes || {};
+  const keys = Object.keys(recs);
+  wrap.appendChild(makeEl('div', 'sec-title', `📖 조합 레시피 북 <small>발견 ${keys.length}개 · 보유 코어 💠${coresTotal()}</small>`));
+  wrap.appendChild(makeEl('div', 'note', '같은 등급 2마리 → 등급 한 단계 ▲ · 다른 속성 2마리 → 시너지 칭호(폭풍의 · 심해 · 새벽 · 화산의 …)와 전용 기술 · 매 조합 12% 확률로 별빛 히든 변이!'));
+  if (!keys.length) wrap.appendChild(makeEl('div', 'card', '<div style="font-size:11px;color:#7a6855">아직 기록된 조합이 없어요. 첫 합성을 하면 여기에 레시피가 기록돼요!</div>'));
+  keys.sort((x, y) => (recs[y].count || 0) - (recs[x].count || 0)).forEach(k => {
+    const r = recs[k];
+    const card = makeEl('div', 'mix-recipe');
+    card.dataset.recipe = k;
+    card.innerHTML = `<span class="rx">${r.nameA || ''} + ${r.nameB || ''}</span><b>→ ${r.resultName || ''}</b><small>×${r.count}${r.mutation ? ' · ✦변이' : ''}${r.bestPower ? ' · 최고 ⚡' + r.bestPower : ''}</small>`;
+    wrap.appendChild(card);
+  });
+  wrap.appendChild(makeEl('div', 'sec-title', '✨ 속성 시너지 도감 <small>서로 다른 속성 2종 조합</small>'));
+  const sg = makeEl('div', 'syn-grid');
+  Object.keys(MIX_TYPE_SYNERGY).forEach(pair => {
+    const s = MIX_TYPE_SYNERGY[pair];
+    const [t1, t2] = pair.split('|');
+    const seen = keys.some(k => recs[k] && recs[k].prefix === s.title);
+    const chip = makeEl('div', 'syn-chip' + (seen ? ' on' : ''));
+    chip.innerHTML = `<i style="background:${s.aura}"></i><b>${s.title}</b><small>${TYPES[t1].emoji}${TYPES[t1].name} + ${TYPES[t2].emoji}${TYPES[t2].name}${seen ? ' ✓' : ''}</small>`;
+    sg.appendChild(chip);
+  });
+  wrap.appendChild(sg);
+  return wrap;
+}
+function renderMixTab(body) {
+  const all = allCritters();
+  mixSel = mixSel.filter(uid => all.some(c => c.uid === uid));
+  if (mixAnimPhase === 'combine' || mixAnimPhase === 'burst') {
+    body.appendChild(renderMixStage());
+    body.appendChild(makeEl('div', 'note', '✨ 두 펫의 기운이 하나로 합쳐지는 중…'));
+    return;
+  }
+  if (mixAnimPhase === 'result' && mixLast) {
+    body.appendChild(renderMixResult(mixLast));
+    const again = makeEl('button', 'btn alt', '🧬 다시 합성하기');
+    again.style.cssText = 'width:100%;margin:8px 0 4px';
+    again.dataset.mixAgain = '1';
+    again.onclick = () => { mixAnimPhase = null; mixLast = null; mixSel = []; sfx('select'); renderMenu(); };
+    body.appendChild(again);
+    body.appendChild(mixRecipeBook());
+    return;
+  }
+  body.appendChild(makeEl('div', 'note', `🧬 <b>펫 합성소</b> — 펫 2마리를 합쳐 더 강한 펫으로! 같은 등급이면 <b>등급 한 단계 ▲</b>, 속성이 다르면 <b>시너지 칭호</b>와 전용 기술이 붙어요.<br>보유 코어 💠${coresTotal()} · 합성 ${game.stats.mixes || 0}회 · 레시피 ${Object.keys(game.mixRecipes || {}).length}개 발견`));
+  body.appendChild(makeEl('div', 'sec-title', `재료 펫 선택 <small>${mixSel.length}/2 · 파티 ${game.party.length} · 보관함 ${game.box.length}</small>`));
+  const grid = makeEl('div', 'mix-grid');
+  all.forEach(c => grid.appendChild(mixPetRow(c, mixSel.indexOf(c.uid) === 0 ? 'A' : mixSel.indexOf(c.uid) === 1 ? 'B' : '')));
+  body.appendChild(grid);
+  if (mixSel.length === 2) {
+    const pv = mixPreview(mixSel[0], mixSel[1]);
+    const card = makeEl('div', 'mix-preview');
+    if (!pv.ok) card.innerHTML = `<div class="rs" style="color:#a0452f">${pv.reason || '합성할 수 없어요'}</div>`;
+    else {
+      card.innerHTML = `<div class="sec-title" style="margin-top:0">조합 미리보기 <small>${pv.spA.name} + ${pv.spB.name}</small></div>
+        <div class="pv-row"><div class="pv-side"><b>${pv.a.name}</b><small>Lv.${pv.a.level} · ${pv.spA.name}</small></div><span class="mix-plus">+</span><div class="pv-side"><b>${pv.b.name}</b><small>Lv.${pv.b.level} · ${pv.spB.name}</small></div></div>
+        <div class="pv-arrow">▼</div>
+        <div class="pv-res">
+          <div class="rn">${pv.name}</div>
+          <div class="rs">Lv.${pv.level} · ${TYPES[pv.spR.type].emoji} ${TYPES[pv.spR.type].name} · ${pv.rankUp ? `<s>${RARITY[RARITY_ORDER[pv.rarityFromIdx]].name}</s> → <b>${RARITY[RARITY_ORDER[pv.rarityIdx]].name}</b> (등급 ▲)` : RARITY[RARITY_ORDER[pv.rarityIdx]].name}</div>
+          <div class="rs">칭호 <b style="color:${pv.aura}">${pv.title || '없음'}</b>${pv.sameType ? ' (같은 속성 · 황금 결합)' : ' (속성 시너지)'} · 스탯 HP+${pv.baseBonus.hp} ATK+${pv.baseBonus.atk} DEF+${pv.baseBonus.def}${pv.rankUp ? ' +등급 보너스' : ''}</div>
+          <div class="rs">추가 기술 ${pv.moves.length ? pv.moves.map(m => '「' + MOVES[m].name + '」').join(' ') : '없음'} · 히든 변이 확률 ${Math.round(pv.mutChance * 100)}%</div>
+          <div class="rs">전투력(강한 재료 대비) ⚡${pv.powerStrong} → <b>⚡${pv.powerAfter}</b> · 재료 합계 ⚡${pv.powerBefore}${pv.recorded ? ` · 기존 레시피 ×${pv.recipeCount}` : ' · 새 레시피!'}</div>
+        </div>`;
+    }
+    body.appendChild(card);
+    const go = makeEl('button', 'btn alt', '🧬 합성 시작!');
+    go.style.cssText = 'width:100%;margin:6px 0 4px';
+    go.dataset.doMix = '1';
+    go.disabled = !pv.ok;
+    go.onclick = () => startMixFlow();
+    body.appendChild(go);
+  } else {
+    body.appendChild(makeEl('div', 'note', `재료 펫을 ${2 - mixSel.length}마리 더 골라 주세요.`));
+  }
+  body.appendChild(mixRecipeBook());
+}
+
 function makeHooks() {
   window.__PQ = {
     game,
@@ -5414,6 +6324,42 @@ function makeHooks() {
     saveGame, loadGame, newGame, hasSave, deleteSave,
     fps() { return fpsAvg; },
     lootChest(id) { if (!curMap) return; const o = curMap.objects.find(q => q.id === id); if (o) openChest(o); },
+    // ── v1.1.0 오픈필드 · 합성 훅 ──
+    field,
+    fieldInfo() {
+      return {
+        zone: game.zone, key: curMap ? curMap.key : null, cap: fieldMonCap(),
+        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), state: m.state, rarity: m.rarity, coreForce: m.coreForce })),
+        cores: field.cores.map(c => ({ id: c.id, species: c.species, level: c.level, x: Math.round(c.px), y: Math.round(c.py), magnet: !!c.magnet, t: c.t })),
+        pets: field.pets.map(p => { const c = partyCritter(p.uid); return { uid: p.uid, name: c ? c.name : null, x: Math.round(p.px), y: Math.round(p.py), state: p.state, target: p.target, downT: p.downT, hp: c ? c.hp : 0, maxHp: c ? bossMaxHp(c) : 0 }; }),
+        kills: game.stats.fieldKills || 0, coreTotal: coresTotal(), boxLen: game.box.length, partyLen: game.party.length,
+      };
+    },
+    fieldClear() { field.mons = []; field.cores = []; },
+    fieldSpawn(species, level, tx, ty, opts) { const m = makeFieldMonster(species, level, tx, ty, opts || {}); return m ? { id: m.id, hp: m.hp, maxHp: m.maxHp, x: m.px, y: m.py } : null; },
+    fieldSpawnCore(species, level, grace) { const p = game.player; const c = spawnCoreDrop(species, level || 5, p.px + 54, p.py - 6, { grace: grace !== undefined ? grace : 2.5 }); return c.id; },
+    fieldKills() { return game.stats.fieldKills || 0; },
+    followUids() { return followTargets(); },
+    toggleFollow(uid) { toggleFollow(uid); },
+    mixPlan(uidA, uidB) { const p = mixPlan(uidA, uidB); return p.ok ? { ok: true, species: p.species, level: p.level, baseBonus: p.baseBonus, rankUp: p.rankUp, rarityFromIdx: p.rarityFromIdx, rarityIdx: p.rarityIdx, rarityFromName: RARITY[RARITY_ORDER[p.rarityFromIdx]].name, rarityName: RARITY[RARITY_ORDER[p.rarityIdx]].name, title: p.title, prefixId: p.prefixId, mutChance: p.mutChance, moves: p.moves, recipeKey: p.recipeKey, recorded: p.recorded, sameType: p.sameType } : p; },
+    mixPreview(uidA, uidB, opts) {
+      const p = mixPreview(uidA, uidB, opts || {});
+      if (!p.ok) return p;
+      return { ok: true, name: p.name, species: p.species, level: p.level, bonus: p.bonus, rankUp: p.rankUp, rarityName: p.rarityName, rarityFromName: p.rarityFromName, mutationChance: p.mutChance, mutation: p.mutation, moves: p.moves, recipeKey: p.recipeKey, recorded: p.recorded, powerBefore: p.powerBefore, powerStrong: p.powerStrong, powerAfter: p.powerAfter, title: p.title, prefixId: p.prefixId, aura: p.aura, sameType: p.sameType };
+    },
+    doMix(uidA, uidB, opts) {
+      const r = doMix(uidA, uidB, opts || {});
+      if (!r.ok) return r;
+      return { ok: true, uid: r.result.uid, name: r.result.name, species: r.result.species, level: r.result.level, bonus: r.result.bonus, mix: r.result.mix, hp: r.result.hp, power: critterPower(r.result), slot: r.slot, recipe: r.recipe, moves: r.result.moves.map(m => m.id) };
+    },
+    mixState() { return { recipes: JSON.parse(JSON.stringify(game.mixRecipes || {})), mixCount: game.mixCount || 0, mixes: game.stats.mixes || 0, cores: Object.assign({}, game.cores) }; },
+    mixForTest(speciesA, levelA, speciesB, levelB) { const a = createCritter(speciesA, levelA || 5); const b = createCritter(speciesB, levelB || 5); game.box.push(a); game.box.push(b); return [a.uid, b.uid]; },
+    uiMixSelect(uids) { mixSel = (uids || []).slice(0, 2); if (game.state === 'menu' && modalTab === 'mix') renderMenu(); },
+    uiMixStart() { startMixFlow(); },
+    mixSel() { return mixSel.slice(); },
+    mixUiState() { return { busy: mixBusy, phase: mixAnimPhase, hasResult: !!mixLast, sel: mixSel.slice() }; },
+    addToBox(species, level) { const c = createCritter(species, level || 5); game.box.push(c); return c.uid; },
+    addToParty(species, level) { const c = createCritter(species, level || 5); game.party.push(c); syncFieldPets(); return c.uid; },
   };
 }
 
