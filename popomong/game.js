@@ -343,6 +343,7 @@ const ITEMS = {
   ether:       { name: '기력의 물',       kind: 'pp', pp: 6, desc: 'PP가 줄어든 기술 하나를 +6 회복' },
   expCandy:    { name: '경험치 사탕',     kind: 'exp', exp: 300, desc: '대표 파트너에게 경험치 300' },
   statTonic:   { name: '스탯 강화약',     kind: 'stat', desc: '대표 파트너 영구 강화 (최대HP+8 · 공격+2 · 방어+2)' },
+  luckyCharm:  { name: '행운 부적',       kind: 'charm', desc: '사용하면 다음 5회 부화 동안 희귀·전설 가중치 ×1.5 · 별빛 변이 +3%p (부화장 탭 또는 가방에서 사용)' },
 };
 const SHOP_ITEMS = [
   { key: 'ballNormal',  price: 60 },
@@ -354,8 +355,9 @@ const SHOP_ITEMS = [
   { key: 'eggCommon',   egg: 'common',   price: 120 },
   { key: 'eggUncommon', egg: 'uncommon', price: 340 },
   { key: 'eggRare',     egg: 'rare',     price: 900 },
+  { key: 'luckyCharm',  price: 280 },
 ];
-const DEFAULT_BAG = { ballNormal: 5, ballBright: 0, ballRainbow: 0, ballGolden: 0, berry: 3, boost: 1, ether: 0, expCandy: 0, statTonic: 0 };
+const DEFAULT_BAG = { ballNormal: 5, ballBright: 0, ballRainbow: 0, ballGolden: 0, berry: 3, boost: 1, ether: 0, expCandy: 0, statTonic: 0, luckyCharm: 0 };
 
 /* ───────────── 7. 투기장 · 랭킹 ───────────── */
 const ARENA_MODES = {
@@ -505,6 +507,51 @@ const EGG_MUTATION_CHANCE = 0.03;   // 별빛 변이 보너스 3%
 const EGG_PITY_MAX = 20;            // 20회 안에 희귀 이상 1회 보장
 const EGG_DUP_DUST = { common: 4, uncommon: 8, rare: 15, legend: 30 };
 const EGG_REWARD = { eggCommon: 'common', eggUncommon: 'uncommon', eggRare: 'rare', eggLegend: 'legend' };
+
+/* ───────────── 8-E. v2.1.0 부화장 강화 · 행운 부적 · 일일 출석 보상(7일 루프) · 별빛 임무 보드 ───────────── */
+const INCUBATOR_MAX_LV = 5;
+const INCUBATOR_TIME_STEP = 0.08;      // 레벨업마다 부화 시간 -8% (Lv.5 최대 -32%)
+const INCUBATOR_LUCK_STEP = 0.05;      // 레벨업마다 희귀·전설 가중치 +5%p (Lv.5 ×1.20)
+const INCUBATOR_MUT_STEP = 0.003;      // 레벨업마다 별빛 변이 +0.3%p
+const INCUBATOR_UPGRADE_COST = {
+  2: { gold: 900,  stardust: 40 },
+  3: { gold: 1800, stardust: 70 },
+  4: { gold: 3200, stardust: 110 },
+  5: { gold: 5200, stardust: 160 },
+};
+const CHARM_ITEM = 'luckyCharm';
+const CHARM_HATCHES = 5;               // 행운 부적 1개 = 다음 5회 부화에 적용
+const CHARM_LUCK_BONUS = 0.5;          // 희귀·전설 가중치 ×1.5
+const CHARM_MUT_BONUS = 0.03;          // 별빛 변이 +3%p (3% → 6%)
+const KST_OFFSET_MS = 9 * 3600 * 1000;
+function kstDayKey(nowMs) { return new Date((nowMs === undefined ? Date.now() : nowMs) + KST_OFFSET_MS).toISOString().slice(0, 10); }
+const ATTENDANCE_REWARDS = [
+  { day: 1, gold: 150, stardust: 10 },
+  { day: 2, gold: 200, stardust: 15 },
+  { day: 3, eggCommon: 1, gold: 150 },
+  { day: 4, gold: 250, stardust: 25, luckyCharm: 1 },
+  { day: 5, eggUncommon: 1, gold: 200 },
+  { day: 6, gold: 300, stardust: 40, luckyCharm: 1 },
+  { day: 7, eggRare: 1, luckyCharm: 1, stardust: 60, gold: 500 },
+];
+const DAILY_MISSION_COUNT = 3;
+const DAILY_BONUS = { stardust: 30, luckyCharm: 1 };
+const DAILY_MISSION_ORDER = ['kill', 'hatch', 'mix', 'arena', 'levelup', 'eggfind', 'buy'];
+const DAILY_MISSIONS = {
+  kill:    { icon: '⚔️', title: '오픈필드 몬스터 10마리 처치', target: 10, reward: { gold: 180, stardust: 12 } },
+  hatch:   { icon: '🥚', title: '펫 알 1개 부화하기',          target: 1,  reward: { gold: 150, stardust: 15 } },
+  mix:     { icon: '🧬', title: '펫 합성 1회 하기',            target: 1,  reward: { gold: 220, stardust: 15 } },
+  arena:   { icon: '🏆', title: '투기장 1회 도전하기',          target: 1,  reward: { gold: 200, stardust: 15 } },
+  levelup: { icon: '⬆️', title: '펫 레벨업 1회 달성하기',       target: 1,  reward: { gold: 150, stardust: 15 } },
+  eggfind: { icon: '🔍', title: '필드에서 알 2개 줍기',         target: 2,  reward: { gold: 120, stardust: 15 } },
+  buy:     { icon: '🛍️', title: '잡화 상점에서 1회 구매하기',   target: 1,  reward: { gold: 100, stardust: 15 } },
+};
+function dailyMissionPick(dayKey) {
+  const rng = mulberry32(hashStr('popomong-daily:' + dayKey));
+  const arr = DAILY_MISSION_ORDER.slice();
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr.slice(0, DAILY_MISSION_COUNT).sort((a, b) => DAILY_MISSION_ORDER.indexOf(a) - DAILY_MISSION_ORDER.indexOf(b));
+}
 
 
 /* ───────────── 8-D. v2.0 스킬 · 전용스킬 · 환생(초월) 시스템 ───────────── */
@@ -1168,6 +1215,7 @@ const game = {
   stats: { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0, eggsFound: 0, eggsHatched: 0, rebirths: 0 },
   cores: {}, mixRecipes: {}, followTeam: [], mixCount: 0,
   eggs: [], incubatorSlots: [null, null, null], eggSeq: 1, stardust: 40, hatchPity: 0,
+  incubatorLv: 1, charmLeft: 0, attendance: { lastClaim: '', cycle: 0, total: 0 }, daily: { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false },
   dialog: null, lastSave: 0, mapCache: null,
 };
 function newGame() {
@@ -1188,6 +1236,7 @@ function newGame() {
   game.stats = { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0, eggsFound: 0, eggsHatched: 0, rebirths: 0 };
   game.cores = {}; game.mixRecipes = {}; game.followTeam = []; game.mixCount = 0;
   game.eggs = []; game.incubatorSlots = [null, null, null]; game.eggSeq = 1; game.stardust = 40; game.hatchPity = 0;
+  game.incubatorLv = 1; game.charmLeft = 0; game.attendance = { lastClaim: '', cycle: 0, total: 0 }; game.daily = { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false };
   game.lastSave = 0;
   dexMarkSeen(game.party[0].species);
   dexMarkCaught(game.party[0].species);
@@ -1204,6 +1253,8 @@ function serializeGame() {
     hiddenUnlocked: game.hiddenUnlocked, stats: game.stats,
     cores: game.cores, mixRecipes: game.mixRecipes, followTeam: game.followTeam, mixCount: game.mixCount || 0,
     eggs: game.eggs, incubatorSlots: game.incubatorSlots, eggSeq: game.eggSeq || 1, stardust: game.stardust || 0, hatchPity: game.hatchPity || 0,
+    incubatorLv: game.incubatorLv || 1, charmLeft: game.charmLeft || 0, attendance: game.attendance || { lastClaim: '', cycle: 0, total: 0 },
+    daily: game.daily || { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false },
   };
 }
 function saveGame(manual) {
@@ -1251,6 +1302,21 @@ function loadGame() {
     game.hatchPity = clamp(d.hatchPity | 0, 0, EGG_PITY_MAX);
     let emx = 0; game.eggs.concat(game.incubatorSlots.filter(Boolean)).forEach(e => { if (e && e.id > emx) emx = e.id; });
     game.eggSeq = Math.max(emx + 1, d.eggSeq | 0 || 1);
+    // v2.1.0 마이그레이션: 부화장 강화 레벨 · 행운 부적 · 일일 출석(7일 루프) · 별빛 임무 보드
+    const _hadLv = d.incubatorLv !== undefined;
+    game.incubatorLv = clamp(d.incubatorLv | 0 || 1, 1, INCUBATOR_MAX_LV);
+    game.charmLeft = clamp(d.charmLeft | 0, 0, 99);
+    if (!_hadLv) game.incubatorSlots.forEach(s => { if (s) s.total = EGG_INFO[s.rarity].time * 1000; });   // v2.0 구 세이브는 강화 Lv.1 = 기본 부화 시간
+    const _att = (d.attendance && typeof d.attendance === 'object') ? d.attendance : {};
+    game.attendance = { lastClaim: typeof _att.lastClaim === 'string' ? _att.lastClaim : '', cycle: clamp(_att.cycle | 0, 0, 6), total: Math.max(0, _att.total | 0 || 0) };
+    game.daily = { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false };
+    if (d.daily && typeof d.daily === 'object' && typeof d.daily.day === 'string') {
+      game.daily.day = d.daily.day;
+      game.daily.missions = Array.isArray(d.daily.missions) ? d.daily.missions.filter(id => DAILY_MISSIONS[id]).slice(0, DAILY_MISSION_COUNT) : [];
+      game.daily.progress = (d.daily.progress && typeof d.daily.progress === 'object') ? Object.assign({}, d.daily.progress) : {};
+      game.daily.claimed = Array.isArray(d.daily.claimed) ? [0, 1, 2].map(i => !!d.daily.claimed[i]) : [false, false, false];
+      game.daily.bonusClaimed = !!d.daily.bonusClaimed;
+    }
     // uid 시퀀스 복구
     let mx = 0; game.party.concat(game.box).forEach(c => { if (c.uid > mx) mx = c.uid; }); UID_SEQ = mx + 1;
     // hp 보정
@@ -4415,6 +4481,7 @@ async function gainExpFlow(c, amt) {
   if (!c) return;
   await say(`${josa(c.name, '은', '는')} 경험치 ${amt}을(를) 얻었다!`, 600);
   c.exp += amt;
+  let tbUps = 0;
   while (c.level < MAX_LEVEL && c.exp >= expNext(c.level)) {
     c.exp -= expNext(c.level);
     const oldMax = bossMaxHp(c);
@@ -4427,7 +4494,9 @@ async function gainExpFlow(c, amt) {
     for (const [lv, mv] of SPECIES[c.species].learn) { if (lv === c.level) await learnMoveFlow(c, mv); }
     const evo = SPECIES[c.species].evolve;
     if (evo && c.level >= evo.level) await evolveFlow(c);
+    tbUps++;
   }
+  if (tbUps > 0) dailyBump('levelup', tbUps);
   updateHUD(); updateBattleCards();
 }
 async function learnMoveFlow(c, mvId) {
@@ -4698,6 +4767,7 @@ function applyArenaResult(win, A) {
   const afterIdx = tierIndexOf(rec.rp);
   const tierUp = afterIdx > beforeIdx;
   const tierName = TIERS[afterIdx].name;
+  dailyBump('arena', 1);
   let diamonds = 0;
   if (tierUp) { diamonds = TIER_UP_DIA[afterIdx] || 5; addDiamonds(diamonds, `시즌 1 티어 승급 (${tierName})`); sfx('levelup'); }
   updateQuestChip(); updateHUD();
@@ -5029,6 +5099,7 @@ function buyHonorItem(key) {
 }
 function useBagItem(key) {
   const it = ITEMS[key]; if (!it) return;
+  if (it.kind === 'charm') { useCharm(); return; }
   const lead = game.party[0]; if (!lead) return;
   if ((game.bag[key] || 0) <= 0) return;
   if (it.kind === 'heal') {
@@ -5050,6 +5121,7 @@ function useBagItem(key) {
       ups++;
     }
     toast(`🍬 경험치 사탕! ${lead.name} 경험치 +${it.exp}${ups ? ' · Lv.' + lead.level + ' 달성!' : ''}`, 2200);
+    if (ups) dailyBump('levelup', ups);
   } else if (it.kind === 'stat') {
     game.bag[key]--;
     lead.bonus = lead.bonus || { hp: 0, atk: 0, def: 0 };
@@ -5264,6 +5336,8 @@ function updateHUD() {
   const ed = $('eggReadyDot'); if (ed) ed.hidden = !readyNow;
   drawMiniPortrait(lead);
   updateModalCur();
+  ensureDaily();
+  updateDailyBadge();
   $('questChip').hidden = false;
   updateFieldGuide();
 }
@@ -5330,7 +5404,7 @@ function closeModal() {
 function updateModalCur() {
   const el = $('modalCur'); if (!el) return;
   const balls = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'ball').reduce((a, k) => a + (game.bag[k] || 0), 0);
-  el.innerHTML = `<span class="mcur gold">✦ ${game.gold}</span><span class="mcur coin">🪙 ${game.coins}</span><span class="mcur dia">💎 ${game.diamonds}</span><span class="mcur shard">별빛 조각 ${game.shards || 0}/10</span><span class="mcur orb">● ${balls}</span><span class="mcur dust">✨ ${game.stardust || 0}</span><span class="mcur eggc">🥚 ${eggsBadgeCount()}</span>`;
+  el.innerHTML = `<span class="mcur gold">✦ ${game.gold}</span><span class="mcur coin">🪙 ${game.coins}</span><span class="mcur dia">💎 ${game.diamonds}</span><span class="mcur shard">별빛 조각 ${game.shards || 0}/10</span><span class="mcur orb">● ${balls}</span><span class="mcur dust">✨ ${game.stardust || 0}</span><span class="mcur charm">🍀 ${game.bag[CHARM_ITEM] || 0}</span><span class="mcur eggc">🥚 ${eggsBadgeCount()}</span>`;
 }
 function buildTabs() {
   const box = $('modalTabs'); box.innerHTML = '';
@@ -5343,6 +5417,7 @@ function buildTabs() {
 function renderMenu() {
   if (modalMode === 'shop') return renderShop();
   if (modalMode === 'quest') return renderQuestModal();
+  if (modalMode === 'daily') return renderDailyModal();
   $('modalTabs').hidden = false;
   buildTabs(); updateModalCur();
   const titles = { party: '🐾 파티 · 직업', eggs: '🥚 부화장', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 조합 레시피', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
@@ -5448,6 +5523,12 @@ function buildSkillSlots(c) {
 function renderPartyTab(body) {
   const lead = game.party[0];
   let totalPower = 0; game.party.forEach(c => totalPower += critterPower(c));
+  // v2.1.0: 일일 출석·별빛 임무 바로가기 (상단 📅 배지와 같은 1탭 접근)
+  const dailyAvailN = dailyAvailableCount();
+  const dbn = makeEl('button', 'btn daily-banner' + (dailyAvailN > 0 ? ' ready' : ''), `📅 출석 보상 · 오늘의 별빛 임무${dailyAvailN > 0 ? ` <span class="daily-banner-dot">받을 보상 ${dailyAvailN}</span>` : ''}`);
+  dbn.dataset.openDaily = '1';
+  dbn.onclick = () => { sfx('select'); openDailyModal(); };
+  body.appendChild(dbn);
   body.appendChild(makeEl('div', 'note', `파티 ${game.party.length}/6 · 합계 전투력 <b>${totalPower}</b> · 대표 파트너가 배틀 선두와 월드 동반자!`));
   const t0 = makeEl('div', 'sec-title', '내 파티 <small>최대 6마리</small>'); body.appendChild(t0);
   game.party.forEach((c, i) => body.appendChild(makeMonRow(c, { party: true, idx: i })));
@@ -5518,6 +5599,11 @@ function renderBagTab(body) {
       const b = makeEl('button', 'btn sm', '대표에게 사용');
       b.disabled = cnt <= 0; b.dataset.use = k;
       b.onclick = () => useBagItem(k);
+      row.appendChild(b);
+    } else if (it.kind === 'charm') {
+      const b = makeEl('button', 'btn sm alt', charmActive() ? '🍀 적용 중' : '🍀 부적 사용');
+      b.disabled = cnt <= 0 || charmActive(); b.dataset.useCharm = k;
+      b.onclick = () => { useCharm(); };
       row.appendChild(b);
     }
     body.appendChild(row);
@@ -5600,6 +5686,7 @@ function buyShopItem(key) {
   if (it.egg) addEgg(it.egg, 1); else addItem(key, 1);
   game.stats.shopBuys = (game.stats.shopBuys || 0) + 1;
   if (key === 'ballNormal') game.story.counters.boughtBallNormal = (game.story.counters.boughtBallNormal || 0) + 1;
+  dailyBump('buy', 1);
   const boughtName = it.egg ? EGG_INFO[it.egg].name : ITEMS[key].name;
   sfx('coin'); toast(`🛍️ ${boughtName} 구매 완료! (${it.egg ? '보유 알' : '보유'} ${it.egg ? game.eggs.filter(e => e.rarity === it.egg).length : game.bag[key]}개)`);
   updateHUD(); updateQuestChip(); checkHiddenUnlocks();
@@ -5844,6 +5931,7 @@ function bindInput() {
   $('modalBackdrop').addEventListener('click', closeModal);
   $('questChip').addEventListener('click', () => { if (game.state === 'world') openQuestModal(); });
   const eb = $('eggBadge'); if (eb) eb.addEventListener('click', () => { if (game.state === 'world') { openMenu('eggs'); } });
+  const dbdg = $('dailyBadge'); if (dbdg) dbdg.addEventListener('click', () => { if (game.state === 'world') { openDailyModal(); } });
   document.querySelectorAll('#panelMain .cmd').forEach(b => {
     b.addEventListener('click', () => {
       if (!battle || battle.phase !== 'menu') return;
@@ -6045,6 +6133,7 @@ function doMix(uidA, uidB, opts = {}) {
   game.mixRecipes[pv.recipeKey] = rec;
   game.stats.mixes = (game.stats.mixes || 0) + 1;
   game.mixCount = (game.mixCount || 0) + 1;
+  dailyBump('mix', 1);
   dexMarkCaught(pv.species);
   syncFieldPets(false);
   checkDexMilestones(); checkHiddenUnlocks();
@@ -6208,6 +6297,7 @@ function collectEgg(egg, idx) {
   game.eggs.push({ id: game.eggSeq++, rarity: info.id });
   game.stats.eggsFound = (game.stats.eggsFound || 0) + 1;
   game.stats.fieldCores = (game.stats.fieldCores || 0) + 1;   // 구 세이브 호환 카운터
+  dailyBump('eggfind', 1);
   const p = game.player;
   sfx('catch');
   if (p) {
@@ -6221,13 +6311,13 @@ function collectEgg(egg, idx) {
 function fieldGainExp(c, amt) {
   if (!c || amt <= 0) return;
   c.exp += amt;
-  let up = false;
+  let up = false, ups = 0;
   while (c.level < MAX_LEVEL && c.exp >= expNext(c.level)) {
     c.exp -= expNext(c.level);
     const oldMax = bossMaxHp(c); c.level++;
     const newMax = bossMaxHp(c);
     c.hp = Math.min(newMax, c.hp + Math.max(1, newMax - oldMax));
-    up = true;
+    up = true; ups++;
     for (const [lv, mv] of SPECIES[c.species].learn) { if (lv === c.level) addMoveSilent(c, mv); }
     const evo = SPECIES[c.species].evolve;
     if (evo && c.level >= evo.level) {
@@ -6244,6 +6334,7 @@ function fieldGainExp(c, amt) {
     }
   }
   if (up) {
+    dailyBump('levelup', ups);
     sfx('levelup');
     const p0 = game.player;
     if (p0) {
@@ -6331,6 +6422,7 @@ function killFieldMonster(m, killer) {
   m.hp = 0;
   const idx = field.mons.indexOf(m); if (idx >= 0) field.mons.splice(idx, 1);
   game.stats.fieldKills = (game.stats.fieldKills || 0) + 1;
+  dailyBump('kill', 1);
   const gold = 6 + m.level * 3 + Math.floor(Math.random() * 5);
   addGold(gold);
   const exp = 6 + m.level * 2;
@@ -6892,10 +6984,12 @@ function eggEquip(eggId) {
   const free = game.incubatorSlots.findIndex(s => !s);
   if (free < 0) { toast('부화장 슬롯이 가득 찼어요! (3칸 모두 사용 중)', 1700); return -1; }
   const egg = game.eggs.splice(i, 1)[0];
-  game.incubatorSlots[free] = { id: egg.id, rarity: egg.rarity, startAt: Date.now(), total: EGG_INFO[egg.rarity].time * 1000 };
+  const totalMs = eggTimeMs(egg.rarity);
+  game.incubatorSlots[free] = { id: egg.id, rarity: egg.rarity, startAt: Date.now(), total: totalMs };
   const info = EGG_INFO[egg.rarity];
   sfx('ok');
-  toast(`🥚 ${josa(info.name, '을', '를')} 부화장 ${free + 1}번 슬롯에 넣었어요! ⏱ ${info.time}초 · 전투 1승 −${info.reduce}초`, 2000);
+  const lvNow = incubatorLvOf();
+  toast(`🥚 ${josa(info.name, '을', '를')} 부화장 ${free + 1}번 슬롯에 넣었어요! ⏱ ${Math.round(totalMs / 1000)}초${lvNow > 1 ? ` (강화 Lv.${lvNow} −${Math.round((1 - incubatorTimeMul(lvNow)) * 100)}%)` : ''} · 전투 1승 −${info.reduce}초`, 2000);
   updateHUD(); updateModalCur(); autoSave();
   if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
   return free;
@@ -6942,24 +7036,102 @@ function incubatorBattleWin() {
   if (becameReady) toast('🥚 알이 부화할 준비가 됐어요! 상단 알 배지 → 부화장에서 「🥚 깨우기」를 눌러 주세요!', 2300);
   if (any) { updateHUD(); autoSave(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); }
 }
-function eggOutcomeRarity(grade, rand) {
-  const table = EGG_ODDS[grade]; if (!table) return 'common';
+function eggOutcomeRarity(grade, rand, lv, charmOn) {
+  const table = effectiveEggOdds(grade, lv, charmOn); if (!table || !table.length) return 'common';
   const r = clamp(rand(), 0, 0.999999); let acc = 0, out = table[table.length - 1].r;
   for (const row of table) { acc += row.p; if (r < acc - 1e-9) { out = row.r; break; } }
   return out;
 }
 function eggPoolFor(rarity) { return DEX_ORDER.filter(s => SPECIES[s] && SPECIES[s].rarity === rarity); }
-// 올 랜덤 가챠 추첨: 알 등급 → 결과 희귀도 확률표 → 24종 풀 균등 → 별빛 변이 3% (+ 행운 게이지 천장)
+/* ── v2.1.0: 부화장 강화(Lv.1~5) · 행운 부적 버프 계산 — 실제 추첨과 UI 확률표가 「같은 함수」를 쓴다! ── */
+function incubatorLvOf(lv) { const v = lv === undefined ? (game.incubatorLv || 1) : lv; return clamp(v | 0, 1, INCUBATOR_MAX_LV); }
+function incubatorTimeMul(lv) { return +(1 - INCUBATOR_TIME_STEP * (incubatorLvOf(lv) - 1)).toFixed(6); }
+function charmActive() { return (game.charmLeft || 0) > 0; }
+function incubatorLuckWeight(lv, charmOn) { return +(1 + INCUBATOR_LUCK_STEP * (incubatorLvOf(lv) - 1) + (charmOn ? CHARM_LUCK_BONUS : 0)).toFixed(6); }
+function eggMutationChance(lv, charmOn) { return +(EGG_MUTATION_CHANCE + INCUBATOR_MUT_STEP * (incubatorLvOf(lv) - 1) + (charmOn ? CHARM_MUT_BONUS : 0)).toFixed(6); }
+function eggTimeMs(rarity, lv) { return Math.max(1000, Math.round(EGG_INFO[rarity].time * 1000 * incubatorTimeMul(lv))); }
+function pctStr(p) { return String(Math.round(p * 1000) / 10) + '%'; }
+function effectiveEggOdds(grade, lv, charmOn) {
+  const base = EGG_ODDS[grade]; if (!base) return [];
+  const w = incubatorLuckWeight(lv, charmOn);
+  if (w === 1) return base.map(r => ({ r: r.r, p: r.p }));
+  const rows = base.map(r => ({ r: r.r, p: r.p * ((r.r === 'rare' || r.r === 'legend') ? w : 1) }));
+  const tot = rows.reduce((a, b) => a + b.p, 0);
+  return rows.map(r => ({ r: r.r, p: r.p / tot }));
+}
+function effectiveEggOddsText(grade, lv, charmOn) {
+  if (incubatorLuckWeight(lv, charmOn) === 1) return EGG_ODDS_TEXT[grade];
+  return effectiveEggOdds(grade, lv, charmOn).map(r => `${RARITY[r.r].name} ${pctStr(r.p)}`).join(' · ');
+}
+// 올 랜덤 가챠 추첨: 알 등급 → 결과 희귀도 확률표(강화·부적 반영) → 24종 풀 균등 → 별빛 변이(기본 3% + 강화/부적) (+ 행운 게이지 천장)
 function rollEggHatch(grade, opts = {}) {
   const rand = opts.rand || Math.random;
-  let rarity = opts.forceRarity || eggOutcomeRarity(grade, rand);
+  const lv = incubatorLvOf(opts.lv !== undefined ? opts.lv : undefined);
+  const charmOn = opts.charm !== undefined ? !!opts.charm : charmActive();
+  let rarity = opts.forceRarity || eggOutcomeRarity(grade, rand, lv, charmOn);
   let pityHit = false;
   const pity = opts.pity !== undefined ? opts.pity : (game.hatchPity || 0);
   if (!opts.forceRarity && pity >= EGG_PITY_MAX - 1 && (rarity === 'common' || rarity === 'uncommon')) { rarity = 'rare'; pityHit = true; }
   const pool = eggPoolFor(rarity);
   const species = opts.forceSpecies || pool[Math.floor(clamp(rand(), 0, 0.999999) * pool.length) % pool.length] || 'quokka';
-  const mutation = opts.forceMutation !== undefined ? !!opts.forceMutation : (rand() < EGG_MUTATION_CHANCE);
-  return { rarity, species, mutation, pityHit };
+  const mutChance = eggMutationChance(lv, charmOn);
+  const mutation = opts.forceMutation !== undefined ? !!opts.forceMutation : (rand() < mutChance);
+  return { rarity, species, mutation, pityHit, incubatorLv: lv, charm: charmOn, mutChance };
+}
+function incubatorInfo() {
+  const lv = incubatorLvOf(); const charmOn = charmActive();
+  const nextLv = lv < INCUBATOR_MAX_LV ? lv + 1 : null;
+  const nextCost = nextLv ? INCUBATOR_UPGRADE_COST[nextLv] : null;
+  const odds = {}, oddsText = {};
+  EGG_ORDER.forEach(g => { odds[g] = effectiveEggOdds(g, lv, charmOn); oddsText[g] = effectiveEggOddsText(g, lv, charmOn); });
+  return {
+    level: lv, maxLevel: INCUBATOR_MAX_LV, timeMul: incubatorTimeMul(lv), timeReducePct: Math.round((1 - incubatorTimeMul(lv)) * 100),
+    luckWeight: incubatorLuckWeight(lv, charmOn), luckWeightNoCharm: incubatorLuckWeight(lv, false),
+    mutChance: eggMutationChance(lv, charmOn), mutChanceNoCharm: eggMutationChance(lv, false), mutChanceBase: EGG_MUTATION_CHANCE,
+    charmLeft: game.charmLeft || 0, charmActive: charmOn, charmHatches: CHARM_HATCHES, charms: game.bag[CHARM_ITEM] || 0,
+    nextLevel: nextLv, nextCost, canUpgrade: !!nextLv && game.gold >= nextCost.gold && (game.stardust || 0) >= nextCost.stardust,
+    next: nextLv ? { level: nextLv, timeReducePct: Math.round((1 - incubatorTimeMul(nextLv)) * 100), timeMul: incubatorTimeMul(nextLv), luckWeight: incubatorLuckWeight(nextLv, charmOn), mutChance: eggMutationChance(nextLv, charmOn) } : null,
+    odds, oddsText,
+  };
+}
+function upgradeIncubator() {
+  const lv = incubatorLvOf();
+  if (lv >= INCUBATOR_MAX_LV) { toast(`🔨 부화장이 이미 최고 레벨(MAX Lv.${INCUBATOR_MAX_LV})이에요!`, 1700); sfx('cancel'); return { ok: false, reason: 'max', level: lv }; }
+  const cost = INCUBATOR_UPGRADE_COST[lv + 1];
+  if (game.gold < cost.gold || (game.stardust || 0) < cost.stardust) {
+    toast(`🔨 강화 재료가 부족해요! (필요 ✦${cost.gold} · ✨${cost.stardust} / 보유 ✦${game.gold} · ✨${game.stardust || 0})`, 1900); sfx('cancel');
+    return { ok: false, reason: 'cost', level: lv, cost };
+  }
+  game.gold -= cost.gold; addStardust(-cost.stardust);
+  game.incubatorLv = lv + 1;
+  // 부화 중인 알에도 즉시 적용 — 진행률(남은 비율)은 그대로 유지하며 전체 시간만 짧아진다
+  const now = Date.now();
+  (game.incubatorSlots || []).forEach(s => {
+    if (!s) return;
+    const rem = eggRemainingMs(s, now); const frac = s.total > 0 ? clamp(rem / s.total, 0, 1) : 0;
+    const nt = eggTimeMs(s.rarity, game.incubatorLv);
+    s.total = nt; s.startAt = now - nt * (1 - frac);
+  });
+  const inf = incubatorInfo();
+  sfx('levelup');
+  toast(`🔨 부화장 강화 Lv.${game.incubatorLv}! 부화 시간 −${inf.timeReducePct}% · 희귀·전설 가중치 ×${inf.luckWeightNoCharm.toFixed(2)} · 별빛 변이 ${pctStr(inf.mutChanceNoCharm)}`, 2300);
+  hatchResetState();
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+  return { ok: true, level: game.incubatorLv, timeMul: inf.timeMul, timeReducePct: inf.timeReducePct, luckWeight: inf.luckWeightNoCharm, mutChance: inf.mutChanceNoCharm, cost };
+}
+function useCharm() {
+  const have = game.bag[CHARM_ITEM] || 0;
+  if (charmActive()) { toast(`🍀 이미 행운 부적이 적용 중이에요! (남은 부화 ${game.charmLeft}회)`, 1700); sfx('cancel'); return { ok: false, reason: 'active', charmLeft: game.charmLeft }; }
+  if (have <= 0) { toast('🍀 보유한 행운 부적이 없어요! 잡화 상점(✦ 280)·일일 출석·별빛 임무 보상으로 모아 보세요!', 1900); sfx('cancel'); return { ok: false, reason: 'none' }; }
+  game.bag[CHARM_ITEM] = have - 1;
+  game.charmLeft = CHARM_HATCHES;
+  const inf = incubatorInfo();
+  sfx('levelup');
+  toast(`🍀 행운 부적 사용! 다음 ${CHARM_HATCHES}회 부화 동안 희귀·전설 가중치 ×${(1 + CHARM_LUCK_BONUS).toFixed(1)} · 별빛 변이 ${pctStr(inf.mutChance)} (기본 ${pctStr(EGG_MUTATION_CHANCE)})`, 2400);
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+  return { ok: true, charmLeft: game.charmLeft, mutChance: inf.mutChance, luckWeight: inf.luckWeight };
 }
 function eggReadySlot(slotIdx) {
   const s = game.incubatorSlots[slotIdx];
@@ -6996,6 +7168,8 @@ function performHatch(slotIdx, outcome) {
   const out = outcome || rollEggHatch(s.rarity);
   const sp = SPECIES[out.species]; if (!sp) return null;
   game.incubatorSlots[slotIdx] = null;
+  // v2.1.0: 행운 부적은 실제 부화 1회마다 1회씩 소모 (추첨 시 부적 효과가 적용된 부화)
+  if ((game.charmLeft || 0) > 0) game.charmLeft = Math.max(0, game.charmLeft - 1);
   const wasCaught = !!game.dex.caught[sp.dex];
   const info = EGG_INFO[s.rarity];
   const c = createCritter(out.species, info.hatchLevel);
@@ -7017,9 +7191,10 @@ function performHatch(slotIdx, outcome) {
   if (out.rarity === 'rare' || out.rarity === 'legend') game.hatchPity = 0;
   else game.hatchPity = Math.min(EGG_PITY_MAX, (game.hatchPity || 0) + 1);
   onCatchStory(z);   // 이슬 풀숲에서 알 부화 → 「알 부화로 친구 만나기」 퀘스트 카운트!
+  dailyBump('hatch', 1);
   checkDexMilestones(); checkHiddenUnlocks();
   updateHUD(); updateQuestChip(); updateModalCur(); autoSave();
-  return { species: out.species, name: c.name, level: c.level, rarity: out.rarity, mutation: !!out.mutation, duplicate: wasCaught, dupDust, uid: c.uid, pityHit: !!out.pityHit, slot: slotIdx, eggRarity: s.rarity };
+  return { species: out.species, name: c.name, level: c.level, rarity: out.rarity, mutation: !!out.mutation, duplicate: wasCaught, dupDust, uid: c.uid, pityHit: !!out.pityHit, slot: slotIdx, eggRarity: s.rarity, charmLeft: game.charmLeft || 0 };
 }
 function refreshIncubatorDom() {
   if (hatchAnim) return;
@@ -7096,8 +7271,62 @@ function renderEggsTab(body) {
     const st = renderHatchStage(hatchAnim);
     if (st) { body.appendChild(st); return; }
   }
-  body.appendChild(makeEl('div', 'note', `🥚 <b>부화장</b> — 알을 슬롯(3칸)에 넣으면 시간이 흐르며 부화해요! <b>필드 사냥·배틀 1승</b>마다 남은 시간이 줄고, <b>✨ 별빛 가루</b>로 즉시 부화할 수 있어요.<br>✨ 별빛 가루 <b>${game.stardust || 0}</b> · 보유 알 <b>${eggsOwnedCount()}</b>개 · 부화 누적 <b>${game.stats.eggsHatched || 0}</b>회`));
-  body.appendChild(makeEl('div', 'sec-title', `부화 슬롯 <small>기본 ${EGG_SLOT_MAX}칸 · 시간 + 전투로 부화</small>`));
+  const lv = incubatorLvOf(), charmOn = charmActive(), buffed = lv > 1 || charmOn;
+  const info2 = incubatorInfo();
+  body.appendChild(makeEl('div', 'note', `🥚 <b>부화장</b> — 알을 슬롯(3칸)에 넣으면 시간이 흐르며 부화해요! <b>필드 사냥·배틀 1승</b>마다 남은 시간이 줄고, <b>✨ 별빛 가루</b>로 즉시 부화할 수 있어요.<br>✨ 별빛 가루 <b>${game.stardust || 0}</b> · 보유 알 <b>${eggsOwnedCount()}</b>개 · 부화 누적 <b>${game.stats.eggsHatched || 0}</b>회 · 🍀 행운 부적 <b>${game.bag[CHARM_ITEM] || 0}</b>개`));
+
+  /* ── v2.1.0: 부화장 강화(Lv.1~5) 패널 ── */
+  const up = makeEl('div', 'card inc-up-panel');
+  up.dataset.incLevel = String(lv);
+  up.dataset.canUpgrade = info2.canUpgrade ? '1' : '0';
+  const pips = Array.from({ length: INCUBATOR_MAX_LV }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('');
+  up.appendChild(makeEl('div', 'up-head', `<span class="up-title">🔨 부화장 강화 <b class="up-lv" data-inc-lv>Lv.${lv}</b></span><span class="up-pips" aria-label="강화 레벨 ${lv}/${INCUBATOR_MAX_LV}">${pips}</span>`));
+  up.appendChild(makeEl('div', 'up-effects', `<span>⏱ 부화 시간 <b>−${info2.timeReducePct}%</b></span><span>🍀 희귀·전설 가중치 <b>×${info2.luckWeightNoCharm.toFixed(2)}</b></span><span>✦ 별빛 변이 <b>${pctStr(info2.mutChanceNoCharm)}</b></span>`));
+  if (info2.nextLevel) {
+    up.appendChild(makeEl('div', 'up-next', `다음 <b>Lv.${info2.nextLevel}</b> → 부화 시간 <b>−${info2.next.timeReducePct}%</b> · 가중치 <b>×${info2.next.luckWeight.toFixed(2)}</b> · 변이 <b>${pctStr(info2.next.mutChance)}</b>${charmOn ? ' <small>(🍀 부적 적용 기준)</small>' : ''}`));
+    const ub = makeEl('button', 'btn alt up-btn', `🔨 강화하기 · ✦ ${info2.nextCost.gold} · ✨ ${info2.nextCost.stardust}`);
+    ub.dataset.incUpgrade = '1';
+    ub.disabled = !info2.canUpgrade;
+    ub.onclick = () => { upgradeIncubator(); };
+    up.appendChild(ub);
+  } else {
+    up.appendChild(makeEl('div', 'up-next up-max', `🌟 <b>MAX Lv.${INCUBATOR_MAX_LV}</b> — 부화장 강화를 모두 마쳤어요!`));
+  }
+  body.appendChild(up);
+
+  /* ── v2.1.0: 행운 부적 패널 ── */
+  const ch = makeEl('div', 'card charm-panel');
+  ch.dataset.charmActive = charmOn ? '1' : '0';
+  const chHave = game.bag[CHARM_ITEM] || 0;
+  ch.appendChild(makeEl('div', 'charm-head', `<span class="charm-ic">🍀</span><div class="grow"><b>행운 부적</b> <span class="scost">보유 ×${chHave}</span>
+      <div class="charm-desc">사용하면 다음 <b>${CHARM_HATCHES}회 부화</b> 동안 희귀·전설 가중치 <b>×${(1 + CHARM_LUCK_BONUS).toFixed(1)}</b> · 별빛 변이 <b>+3%p</b></div>
+      <div class="charm-state">${charmOn ? `🍀 적용 중 — 남은 부화 <b>${game.charmLeft}회</b> · 현재 별빛 변이 <b>${pctStr(info2.mutChance)}</b>` : '미사용 · 잡화 상점(✦ 280) · 일일 출석 · 별빛 임무 보상으로 획득!'}</div></div>`));
+  const cb = makeEl('button', 'btn alt charm-btn', charmOn ? `🍀 행운 부적 적용 중 (${game.charmLeft}회 남음)` : '🍀 행운 부적 사용');
+  cb.dataset.charmUse = '1';
+  cb.disabled = charmOn || chHave <= 0;
+  cb.onclick = () => { useCharm(); };
+  ch.appendChild(cb);
+  body.appendChild(ch);
+
+  /* ── 확률표: 강화 + 부적 반영 실제 확률 (실제 추첨과 같은 계산식) ── */
+  body.appendChild(makeEl('div', 'sec-title', `🥚 부화 확률표 <small>${buffed ? `✨ 실시간 반영: 강화 Lv.${lv}${charmOn ? ' + 🍀 부적' : ''} · 실제 추첨과 동일` : '올 랜덤 가챠 · 24종 균등 · 별빛 변이 3%'}</small>`));
+  const odds = makeEl('div', 'odds-card');
+  odds.dataset.buffed = buffed ? '1' : '0';
+  EGG_ORDER.forEach(g => {
+    const info = EGG_INFO[g];
+    const line = makeEl('div', 'odds-row');
+    line.dataset.odds = g;
+    line.dataset.oddsText = info2.oddsText[g];
+    line.innerHTML = `<span class="rar ${RARITY[g].cls}">${RARITY[g].name}</span><b>${info.name}</b><small>${info2.oddsText[g]}</small>`;
+    odds.appendChild(line);
+  });
+  const mutTxt = buffed
+    ? `✦ 별빛 변이 확률 ${pctStr(info2.mutChance)} (기본 ${pctStr(EGG_MUTATION_CHANCE)}${charmOn ? ' + 🍀 부적 ' + pctStr(CHARM_MUT_BONUS) : ''}${lv > 1 ? ' + 강화 Lv.' + lv + ' ' + pctStr(INCUBATOR_MUT_STEP * (lv - 1)) : ''}) — 「별빛」 오라 + 스탯 보너스(HP+${MIX_MUTATION.bonus.hp}·ATK+${MIX_MUTATION.bonus.atk}·DEF+${MIX_MUTATION.bonus.def}) + 전용 기술 「${MOVES[MIX_MUTATION.move].name}」으로 태어나요! · 확률은 실제 추첨 로직과 동일합니다. · 현금 결제 없는 인게임 성장형 가챠예요.`
+    : `✦ 별빛 변이 확률 3% — 「별빛」 오라 + 스탯 보너스(HP+${MIX_MUTATION.bonus.hp}·ATK+${MIX_MUTATION.bonus.atk}·DEF+${MIX_MUTATION.bonus.def}) + 전용 기술 「${MOVES[MIX_MUTATION.move].name}」으로 태어나요! · 확률은 실제 추첨 로직과 동일합니다. · 현금 결제 없는 인게임 성장형 가챠예요.`;
+  odds.appendChild(makeEl('div', 'odds-note', mutTxt));
+  body.appendChild(odds);
+
+  body.appendChild(makeEl('div', 'sec-title', `부화 슬롯 <small>기본 ${EGG_SLOT_MAX}칸 · 시간 + 전투로 부화${lv > 1 ? ` · 강화 Lv.${lv} (−${info2.timeReducePct}%)` : ''}</small>`));
   const grid = makeEl('div', 'inc-grid');
   const now = Date.now();
   for (let i = 0; i < EGG_SLOT_MAX; i++) {
@@ -7111,7 +7340,7 @@ function renderEggsTab(body) {
       const rem = eggRemainingMs(s, now), ready = rem <= 0;
       const pct = clamp(1 - rem / s.total, 0, 1) * 100;
       card.dataset.ready = ready ? '1' : '0';
-      card.innerHTML = `<div class="inc-eggwrap">${eggShellHtml(info)}</div>
+      card.innerHTML = `<span class="inc-lvbadge" aria-label="부화장 강화 Lv.${lv}">Lv.${lv}</span><div class="inc-eggwrap">${eggShellHtml(info)}</div>
         <div class="inc-name">${info.name}</div>
         <div class="inc-time" data-inc-time="${i}">${ready ? '✨ 부화 완료!' : '⏳ ' + fmtClock(rem)}</div>
         <div class="inc-bar"><i data-inc-bar="${i}" style="width:${pct.toFixed(1)}%"></i></div>
@@ -7136,26 +7365,198 @@ function renderEggsTab(body) {
     row.dataset.eggId = e.id;
     row.innerHTML = `${eggShellHtml(info, 'mini')}
       <div class="grow"><div class="egg-name">${info.name} <span class="rar ${RARITY[e.rarity].cls}">${RARITY[e.rarity].name}</span></div>
-      <div class="egg-desc">${EGG_ODDS_TEXT[e.rarity]}</div>
-      <div class="egg-desc">⏱ ${info.time}초 · 전투 1승 −${info.reduce}초 · ✨ 즉시 ${info.powder}</div></div>`;
+      <div class="egg-desc">${info2.oddsText[e.rarity]}</div>
+      <div class="egg-desc">⏱ ${Math.round(eggTimeMs(e.rarity) / 1000)}초${lv > 1 ? ` (기본 ${info.time}초 −${info2.timeReducePct}%)` : ''} · 전투 1승 −${info.reduce}초 · ✨ 즉시 ${info.powder}</div></div>`;
     const b = makeEl('button', 'btn sm', freeSlot < 0 ? '슬롯 가득' : '슬롯에 넣기');
     b.dataset.equipEgg = e.id; b.disabled = freeSlot < 0;
     b.onclick = () => eggEquip(e.id);
     row.appendChild(b);
     body.appendChild(row);
   });
-  body.appendChild(makeEl('div', 'sec-title', '🥚 부화 확률표 <small>올 랜덤 가챠 · 24종 균등 · 별빛 변이 3%</small>'));
-  const odds = makeEl('div', 'odds-card');
-  EGG_ORDER.forEach(g => {
-    const info = EGG_INFO[g];
-    const line = makeEl('div', 'odds-row');
-    line.dataset.odds = g;
-    line.innerHTML = `<span class="rar ${RARITY[g].cls}">${RARITY[g].name}</span><b>${info.name}</b><small>${EGG_ODDS_TEXT[g]}</small>`;
-    odds.appendChild(line);
-  });
-  odds.appendChild(makeEl('div', 'odds-note', `✦ 별빛 변이 확률 3% — 「별빛」 오라 + 스탯 보너스(HP+${MIX_MUTATION.bonus.hp}·ATK+${MIX_MUTATION.bonus.atk}·DEF+${MIX_MUTATION.bonus.def}) + 전용 기술 「${MOVES[MIX_MUTATION.move].name}」으로 태어나요! · 확률은 실제 추첨 로직과 동일합니다. · 현금 결제 없는 인게임 성장형 가챠예요.`));
-  body.appendChild(odds);
   _incLastReady = game.incubatorSlots.map(s => (s && eggRemainingMs(s, now) <= 0) ? '1' : '0').join('');
+}
+
+/* ───────────── 8-F. v2.1.0 일일 출석 보상(7일 루프) · 별빛 임무 보드(오늘의 3종 · KST 날짜 시드) ───────────── */
+let _dayOverride = null;   // 테스트용 날짜 오버라이드 (평소 null → 실제 KST 날짜)
+function liveDayKey() { return _dayOverride || kstDayKey(); }
+function ensureDaily(dayKey) {
+  const key = dayKey || liveDayKey();
+  if (!game.daily || typeof game.daily !== 'object') game.daily = { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false };
+  const d = game.daily;
+  if (!d.progress || typeof d.progress !== 'object') d.progress = {};
+  if (!Array.isArray(d.claimed)) d.claimed = [false, false, false];
+  const validMissions = Array.isArray(d.missions) && d.missions.length === DAILY_MISSION_COUNT && d.missions.every(id => DAILY_MISSIONS[id]);
+  if (d.day !== key || !validMissions) {
+    d.day = key; d.missions = dailyMissionPick(key); d.progress = {}; d.claimed = [false, false, false]; d.bonusClaimed = false;
+  }
+  return d;
+}
+function attendanceInfo(nowMs) {
+  if (!game.attendance || typeof game.attendance !== 'object') game.attendance = { lastClaim: '', cycle: 0, total: 0 };
+  const a = game.attendance;
+  const today = nowMs !== undefined ? kstDayKey(nowMs) : liveDayKey();
+  const cycle = clamp(a.cycle | 0, 0, 6);
+  return { today, lastClaim: a.lastClaim || '', claimable: a.lastClaim !== today, cycle, total: a.total || 0,
+    todayIdx: cycle, todayDay: cycle + 1, todayReward: ATTENDANCE_REWARDS[cycle], rewards: ATTENDANCE_REWARDS };
+}
+function rewardText(rw) {
+  const parts = [];
+  if (rw.gold) parts.push(`✦ 골드 ${rw.gold}`);
+  if (rw.stardust) parts.push(`✨ 별빛 가루 ${rw.stardust}`);
+  if (rw.luckyCharm) parts.push(`🍀 행운 부적 ${rw.luckyCharm}`);
+  ['eggCommon', 'eggUncommon', 'eggRare', 'eggLegend'].forEach(k => { if (rw[k]) parts.push(`🥚 ${EGG_INFO[EGG_REWARD[k]].name} ${rw[k]}`); });
+  return parts.join(' · ');
+}
+function attRewardParts(rw) {
+  const p = [];
+  if (rw.gold) p.push('✦' + rw.gold);
+  if (rw.stardust) p.push('✨' + rw.stardust);
+  if (rw.luckyCharm) p.push('🍀' + rw.luckyCharm);
+  if (rw.eggCommon) p.push('🥚일');
+  if (rw.eggUncommon) p.push('🥚드');
+  if (rw.eggRare) p.push('🥚희');
+  if (rw.eggLegend) p.push('🥚전');
+  return p;
+}
+function attendanceClaim(nowMs) {
+  const info = attendanceInfo(nowMs);
+  if (!info.claimable) { toast('📅 오늘 출석 보상은 이미 받았어요! 내일 또 만나요 ✨', 1700); sfx('cancel'); return { ok: false, reason: 'already', today: info.today }; }
+  const a = game.attendance;
+  const rw = ATTENDANCE_REWARDS[info.cycle];
+  a.lastClaim = info.today; a.cycle = (info.cycle + 1) % 7; a.total = (a.total || 0) + 1;
+  grantReward(rw, 'attendance');
+  sfx('fanfare');
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalMode === 'daily') renderDailyModal();
+  return { ok: true, day: info.cycle + 1, today: info.today, reward: rw, nextCycle: a.cycle, total: a.total };
+}
+function dailyAvailableCount() {
+  const d = ensureDaily(); const a = attendanceInfo();
+  let n = a.claimable ? 1 : 0;
+  d.missions.forEach((id, i) => { if (!d.claimed[i] && (d.progress[id] | 0) >= DAILY_MISSIONS[id].target) n++; });
+  if (d.claimed.every(Boolean) && !d.bonusClaimed) n++;
+  return n;
+}
+function dailyBump(metric, n) {
+  if (!DAILY_MISSIONS[metric]) return false;
+  const d = ensureDaily();
+  const i = d.missions.indexOf(metric);
+  if (i < 0) return false;
+  const def = DAILY_MISSIONS[metric];
+  const cur = Math.max(0, d.progress[metric] | 0);
+  if (cur >= def.target) return false;
+  d.progress[metric] = Math.min(def.target, cur + Math.max(1, n || 1));
+  if (d.progress[metric] >= def.target && game.state === 'world' && !battle) {
+    toast(`⭐ 오늘의 별빛 임무 완료! 「${def.title}」 — 상단 📅 배지에서 보상을 받아요!`, 2200);
+  }
+  if (typeof updateDailyBadge === 'function') updateDailyBadge();
+  autoSave();
+  return true;
+}
+function dailyClaim(i) {
+  const d = ensureDaily(); const id = d.missions[i]; const def = DAILY_MISSIONS[id];
+  if (!def) return { ok: false, reason: 'invalid' };
+  if (d.claimed[i]) return { ok: false, reason: 'claimed' };
+  if ((d.progress[id] | 0) < def.target) return { ok: false, reason: 'progress', progress: d.progress[id] | 0, target: def.target };
+  d.claimed[i] = true;
+  grantReward(def.reward, 'daily');
+  sfx('fanfare');
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalMode === 'daily') renderDailyModal();
+  return { ok: true, id, reward: def.reward, claimedCount: d.claimed.filter(Boolean).length };
+}
+function dailyBonusClaim() {
+  const d = ensureDaily();
+  if (!d.claimed.every(Boolean)) return { ok: false, reason: 'progress' };
+  if (d.bonusClaimed) return { ok: false, reason: 'claimed' };
+  d.bonusClaimed = true;
+  grantReward(DAILY_BONUS, 'bonus');
+  sfx('fanfare');
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalMode === 'daily') renderDailyModal();
+  return { ok: true, reward: DAILY_BONUS };
+}
+function dailyInfo() {
+  const d = ensureDaily(); const a = attendanceInfo();
+  const claimedToday = !a.claimable;
+  const claimedCount = claimedToday ? ((a.cycle + 6) % 7) + 1 : a.cycle;
+  return {
+    today: d.day, missions: d.missions.map((id, i) => Object.assign({ id, index: i, progress: Math.min(DAILY_MISSIONS[id].target, Math.max(0, d.progress[id] | 0)), claimed: !!d.claimed[i], done: (d.progress[id] | 0) >= DAILY_MISSIONS[id].target }, DAILY_MISSIONS[id])),
+    claimedCount: d.claimed.filter(Boolean).length, bonusClaimed: !!d.bonusClaimed, bonus: DAILY_BONUS, allDone: d.claimed.every(Boolean),
+    bonusClaimable: d.claimed.every(Boolean) && !d.bonusClaimed, attendance: a, attendanceClaimedCount: claimedCount,
+    available: dailyAvailableCount(),
+  };
+}
+function updateDailyBadge() {
+  const b = $('dailyBadge'), dot = $('dailyBadgeDot'); if (!b) return;
+  const n = dailyAvailableCount();
+  b.classList.toggle('ready', n > 0);
+  b.dataset.count = String(n);
+  if (dot) { dot.hidden = n <= 0; dot.textContent = n > 0 ? String(n) : ''; }
+}
+function openDailyModal() {
+  if (game.state === 'battle' || game.state === 'transition' || game.state === 'dialog') return;
+  game.state = 'menu'; modalMode = 'daily'; game.pathQueue.length = 0; game.tapAutoInteract = false;
+  joyReset();
+  $('modal').hidden = false; $('modalTabs').hidden = true; $('hintChip').hidden = true;
+  renderDailyModal(); sfx('ok');
+}
+function renderDailyModal() {
+  $('modalTabs').hidden = true; updateModalCur();
+  $('modalTitle').textContent = '📅 출석 · 별빛 임무';
+  const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
+  const d = ensureDaily(); const a = attendanceInfo();
+  const claimedToday = !a.claimable;
+  const claimedCount = claimedToday ? ((a.cycle + 6) % 7) + 1 : a.cycle;
+  body.appendChild(makeEl('div', 'note', '📅 <b>매일 00:00 (KST)</b>에 출석 보상과 오늘의 별빛 임무 3종이 새로워져요. 출석은 <b>7일 주기</b>로 반복되고, 임무는 날짜 시드로 매일 3종이 자동 선정돼요.'));
+  body.appendChild(makeEl('div', 'sec-title', `📅 7일 출석 보상 <small>${claimedToday ? `오늘 ${claimedCount}일차 수령 완료 ✓ · 내일 ${a.todayDay}일차` : `오늘은 ${a.todayDay}일차 — 아직 안 받았어요!`}</small>`));
+  const grid = makeEl('div', 'att-grid');
+  ATTENDANCE_REWARDS.forEach((rw, k) => {
+    const dayNo = k + 1;
+    let state = 'locked';
+    if (dayNo <= claimedCount) state = 'done';
+    else if (!claimedToday && dayNo === claimedCount + 1) state = 'today';
+    else if (claimedToday && dayNo === claimedCount + 1) state = 'next';
+    const cell = makeEl('div', 'att-day ' + state + (claimedToday && dayNo === claimedCount ? ' today' : ''));
+    cell.dataset.attDay = String(dayNo); cell.dataset.state = state;
+    cell.innerHTML = `<b>${dayNo}일</b><span class="att-rew">${attRewardParts(rw).map(p => `<i>${p}</i>`).join('')}</span>${state === 'done' ? '<em class="att-chk">✓</em>' : state === 'today' ? '<em class="att-now">오늘</em>' : ''}`;
+    grid.appendChild(cell);
+  });
+  body.appendChild(grid);
+  const ab = makeEl('button', 'btn alt att-claim', claimedToday ? `✅ 오늘 출석 보상 완료! (${claimedCount}일차) 내일 또 만나요` : `📅 오늘의 출석 보상 받기 (${a.todayDay}일차) — ${rewardText(a.todayReward)}`);
+  ab.dataset.attClaim = '1';
+  ab.disabled = claimedToday;
+  ab.onclick = () => { attendanceClaim(); };
+  body.appendChild(ab);
+
+  const doneCount = d.missions.filter((id, i) => d.claimed[i]).length;
+  body.appendChild(makeEl('div', 'sec-title', `⭐ 오늘의 별빛 임무 <small>${d.day} KST · 3종 자동 선정 · 완료 ${doneCount}/3</small>`));
+  d.missions.forEach((id, i) => {
+    const m = DAILY_MISSIONS[id]; const pr = Math.min(m.target, Math.max(0, d.progress[id] | 0));
+    const done = pr >= m.target, claimed = !!d.claimed[i];
+    const card = makeEl('div', 'card daily-mission' + (done ? ' done' : '') + (claimed ? ' claimed' : ''));
+    card.dataset.dailyCard = String(i); card.dataset.mission = id;
+    card.innerHTML = `<div class="dm-top"><span class="dm-ic">${m.icon}</span><div class="dm-info"><b>${m.title}</b><small>보상: ${rewardText(m.reward)}</small></div><span class="dm-prog">${pr}/${m.target}</span></div>
+      <div class="dex-prog dm-bar"><i style="width:${Math.round(pr / m.target * 100)}%"></i></div>`;
+    const cb = makeEl('button', 'btn sm alt dm-claim', claimed ? '✅ 수령 완료' : (done ? '🎁 보상 받기' : '진행 중'));
+    cb.dataset.dailyClaim = String(i); cb.disabled = claimed || !done;
+    cb.onclick = () => { dailyClaim(i); };
+    card.appendChild(cb);
+    body.appendChild(card);
+  });
+  const bonus = makeEl('div', 'card daily-bonus' + (d.claimed.every(Boolean) ? ' done' : '') + (d.bonusClaimed ? ' claimed' : ''));
+  bonus.dataset.dailyBonusCard = '1';
+  bonus.innerHTML = `<div class="dm-top"><span class="dm-ic">🎁</span><div class="dm-info"><b>3종 올클리어 보너스</b><small>보상: ${rewardText(DAILY_BONUS)}</small></div><span class="dm-prog">${doneCount}/3</span></div>`;
+  const bb = makeEl('button', 'btn alt dm-claim', d.bonusClaimed ? '✅ 올클리어 보너스 수령 완료' : (d.claimed.every(Boolean) ? '🎁 올클리어 보너스 받기' : '3종 임무를 모두 완료하면 열려요'));
+  bb.dataset.dailyBonus = '1'; bb.disabled = d.bonusClaimed || !d.claimed.every(Boolean);
+  bb.onclick = () => { dailyBonusClaim(); };
+  bonus.appendChild(bb);
+  body.appendChild(bonus);
+  body.appendChild(makeEl('div', 'note', '🕛 임무 진행은 오픈필드 처치 · 알 부화 · 합성 · 투기장 도전 · 레벨업 · 알 줍기 · 상점 구매로 쌓여요. 보상은 그날 안에 받아 주세요!'));
+  const back = makeEl('button', 'btn ghost daily-back', '← 메뉴로 돌아가기');
+  back.dataset.dailyBack = '1';
+  back.onclick = () => { modalMode = 'menu'; modalTab = 'party'; sfx('select'); renderMenu(); };
+  body.appendChild(back);
 }
 
 function makeHooks() {
@@ -7253,6 +7654,7 @@ function makeHooks() {
       const now = Date.now();
       return {
         stardust: game.stardust || 0, pity: game.hatchPity || 0, pityMax: EGG_PITY_MAX, mutationChance: EGG_MUTATION_CHANCE,
+        incubatorLv: incubatorLvOf(), charmLeft: game.charmLeft || 0, charms: game.bag[CHARM_ITEM] || 0, charmActive: charmActive(),
         eggs: game.eggs.map(e => ({ id: e.id, rarity: e.rarity })),
         slots: game.incubatorSlots.map(s => s ? { id: s.id, rarity: s.rarity, total: s.total, remainingMs: eggRemainingMs(s, now), ready: eggRemainingMs(s, now) <= 0, progress: clamp(1 - eggRemainingMs(s, now) / s.total, 0, 1) } : null),
         found: game.stats.eggsFound || 0, hatched: game.stats.eggsHatched || 0, readyAny: incubatorReadyAny(),
@@ -7269,7 +7671,7 @@ function makeHooks() {
     hatchNow(slotIdx, opts) { const s = game.incubatorSlots[slotIdx]; if (!s) return null; return performHatch(slotIdx, opts ? rollEggHatch(s.rarity, opts) : undefined); },
     hatchOpen() { if (hatchAnim) return true; if (game.state !== 'world') return false; openMenu('eggs'); return true; },
     hatchState() { return hatchAnim ? { slot: hatchAnim.slot, phase: hatchAnim.phase, eggRarity: hatchAnim.egg.rarity, outcome: hatchAnim.outcome ? { rarity: hatchAnim.outcome.rarity, species: hatchAnim.outcome.species, mutation: hatchAnim.outcome.mutation, pityHit: !!hatchAnim.outcome.pityHit } : null, result: hatchAnim.result || null } : null; },
-    eggOdds() { return { odds: JSON.parse(JSON.stringify(EGG_ODDS)), text: Object.assign({}, EGG_ODDS_TEXT), mutation: EGG_MUTATION_CHANCE, pityMax: EGG_PITY_MAX, info: JSON.parse(JSON.stringify(EGG_INFO)) }; },
+    eggOdds() { const inf = incubatorInfo(); return { odds: JSON.parse(JSON.stringify(EGG_ODDS)), text: Object.assign({}, EGG_ODDS_TEXT), mutation: EGG_MUTATION_CHANCE, pityMax: EGG_PITY_MAX, info: JSON.parse(JSON.stringify(EGG_INFO)), incubatorLv: inf.level, charmActive: inf.charmActive, charmLeft: inf.charmLeft, effective: JSON.parse(JSON.stringify(inf.odds)), effectiveText: Object.assign({}, inf.oddsText), effectiveMutation: inf.mutChance, timeMul: inf.timeMul }; },
     rollEgg(grade, opts) { return rollEggHatch(grade, opts || {}); },
     incubatorBattleWin() { incubatorBattleWin(); },
     fieldKills() { return game.stats.fieldKills || 0; },
@@ -7325,6 +7727,40 @@ function makeHooks() {
     setLevelMax(uid) { const c = findCritter(uid) || game.party[0]; c.level = MAX_LEVEL; c.exp = 0; c.hp = bossMaxHp(c); updateHUD(); if (game.state === 'menu') renderMenu(); return c.level; },
     rebirth(uid) { const c = uid !== undefined ? findCritter(uid) : game.party[0]; return doRebirth(c); },
     castSkill(uid) { const pet = field.pets.find(q => q.uid === (uid !== undefined ? uid : (field.pets[0] || {}).uid)); const c = pet ? partyCritter(pet.uid) : game.party[0]; if (!pet || !c) return null; const sk = highestActiveSkill(c); const tgt = field.mons.find(m => m.hp > 0); if (!sk || !tgt) return null; castFieldSkill(pet, c, tgt, sk); return sk.name; },
+    // ── v2.1.0 부화장 강화 · 행운 부적 · 일일 출석/별빛 임무 훅 ──
+    incubatorInfo,
+    upgradeIncubator() { return upgradeIncubator(); },
+    useCharm() { return useCharm(); },
+    charmCount() { return game.bag[CHARM_ITEM] || 0; },
+    giveCharm(n) { addItem(CHARM_ITEM, Math.max(1, n | 0 || 1)); updateHUD(); updateModalCur(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); return game.bag[CHARM_ITEM]; },
+    setIncubatorLv(lv) { game.incubatorLv = clamp(lv | 0, 1, INCUBATOR_MAX_LV); updateHUD(); updateModalCur(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); return game.incubatorLv; },
+    setCharmLeft(n) { game.charmLeft = Math.max(0, n | 0); updateHUD(); updateModalCur(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); return game.charmLeft; },
+    effectiveOdds(grade, lv, charmOn) {
+      const l = lv === undefined ? incubatorLvOf() : lv; const ch = charmOn === undefined ? charmActive() : !!charmOn;
+      return { grade, lv: incubatorLvOf(l), charm: ch, odds: effectiveEggOdds(grade, l, ch), text: effectiveEggOddsText(grade, l, ch), mutation: eggMutationChance(l, ch), luckWeight: incubatorLuckWeight(l, ch), timeMul: incubatorTimeMul(l) };
+    },
+    sampleEggOdds(grade, n, seed, opts) {
+      const rng = mulberry32(seed || 12345); const out = { common: 0, uncommon: 0, rare: 0, legend: 0, mutation: 0, total: n | 0 };
+      const o = Object.assign({ rand: rng, pity: 0 }, opts || {});
+      for (let i = 0; i < out.total; i++) { const r = rollEggHatch(grade, o); out[r.rarity] = (out[r.rarity] || 0) + 1; if (r.mutation) out.mutation++; }
+      return out;
+    },
+    dailyInfo() { return dailyInfo(); },
+    dailyAvailable() { return dailyAvailableCount(); },
+    attendanceClaim(nowMs) { return attendanceClaim(nowMs); },
+    dailyClaim(i) { return dailyClaim(i); },
+    dailyBonusClaim() { return dailyBonusClaim(); },
+    dailyBump(metric, n) { return dailyBump(metric, n); },
+    dailySetDay(dayKey) { _dayOverride = dayKey || null; if (game.daily) game.daily.day = ''; updateHUD(); if (game.state === 'menu' && modalMode === 'daily') renderDailyModal(); return dailyInfo(); },
+    setDay(dayKey) { _dayOverride = dayKey || null; ensureDaily(); return liveDayKey(); },
+    liveDay() { return liveDayKey(); },
+    dailyPick(dayKey) { return dailyMissionPick(dayKey); },
+    dailyPool() { return DAILY_MISSION_ORDER.slice(); },
+    missionDef(id) { return DAILY_MISSIONS[id] ? Object.assign({ id }, DAILY_MISSIONS[id]) : null; },
+    kstDay(nowMs) { return kstDayKey(nowMs); },
+    openDailyModal() { openDailyModal(); return modalMode; },
+    dailyModalState() { return { modalMode, tabsHidden: $('modalTabs').hidden, title: $('modalTitle').textContent, open: !$('modal').hidden }; },
+    badgeInfo() { const b = $('dailyBadge'), d = $('dailyBadgeDot'); return b ? { count: b.dataset.count || '0', ready: b.classList.contains('ready'), dotHidden: d ? d.hidden : null, dotText: d ? d.textContent : null, rect: b.getBoundingClientRect().toJSON() } : null; },
   };
 }
 

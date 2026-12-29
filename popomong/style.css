@@ -662,3 +662,88 @@ button.cur { border: none; cursor: pointer; font: inherit; color: inherit; }
 @keyframes rbBeam { 0% { transform: scaleY(.05); opacity: 0; } 18% { transform: scaleY(1); opacity: 1; } 70% { opacity: .9; } 100% { transform: scaleY(1); opacity: 0; } }
 @keyframes rbCore { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
 @keyframes rbRing { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(6); opacity: 0; } }
+
+/* ═════════════ v2.1.0 일일 출석·별빛 임무 · 부화장 강화 · 행운 부적 ═════════════ */
+#dailyBadge {
+  position: absolute; top: 8px; right: 8px; z-index: 6; width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
+  border: 2px solid rgba(255,255,255,.35); background: rgba(20,34,48,.84); color: #fff7e6;
+  font-size: 19px; line-height: 1; box-shadow: 0 2px 0 rgba(10,20,30,.35); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#dailyBadge span { line-height: 1; }
+#dailyBadge em {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  background: #ff5d5d; color: #fff; font: 800 10px/18px 'Galmuri11', monospace; font-style: normal; text-align: center;
+  box-shadow: 0 1px 0 #a52a2a;
+}
+#dailyBadge.ready { border-color: #ffd166; animation: dailyPulse 1.3s infinite ease-in-out; }
+@keyframes dailyPulse { 0%, 100% { box-shadow: 0 2px 0 rgba(10,20,30,.35), 0 0 0 0 rgba(255,209,102,.55); } 50% { box-shadow: 0 2px 0 rgba(10,20,30,.35), 0 0 0 6px rgba(255,209,102,0); } }
+body.in-battle #dailyBadge { display: none !important; }
+#questChip { max-width: calc(100% - 64px); }
+.mcur.charm { color: #2a7a45; }
+.daily-banner { width: 100%; margin-bottom: 7px; min-height: 46px; background: linear-gradient(#fff1b8, #ffd166); color: #5a4310; box-shadow: 0 3px 0 #c49a2e; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; white-space: normal; }
+.daily-banner.ready { box-shadow: 0 3px 0 #c49a2e, 0 0 12px rgba(255,209,102,.75); }
+.daily-banner-dot { font-size: 10px; font-weight: 800; color: #fff; background: #e8574a; border-radius: 999px; padding: 2px 7px; }
+
+/* 부화장 강화 · 행운 부적 패널 */
+.inc-up-panel, .charm-panel { padding: 8px 9px; }
+.up-head { display: flex; align-items: center; gap: 6px; }
+.up-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 13.5px; color: #3f3227; font-weight: 400; }
+.up-lv { font-family: 'Galmuri11', monospace; font-size: 12px; color: #8a4a06; background: #ffe6a0; border-radius: 999px; padding: 1px 7px; margin-left: 3px; }
+.up-pips { margin-left: auto; display: inline-flex; gap: 4px; padding-right: 3px; }
+.up-pips i { width: 11px; height: 11px; border-radius: 3px; background: #eadfca; border: 1.5px solid #d7c7a8; transform: rotate(45deg); }
+.up-pips i.on { background: linear-gradient(#ffe08a, #ffb13b); border-color: #c78a12; box-shadow: 0 0 5px rgba(255,177,59,.65); }
+.up-effects { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.up-effects span { font-size: 10px; font-weight: 700; color: #5a4735; background: #f4ecdd; border-radius: 8px; padding: 3px 6px; white-space: nowrap; }
+.up-effects b { color: #8a4a06; }
+.up-next { font-size: 10px; color: #7a6855; margin-top: 6px; line-height: 1.4; }
+.up-next b { color: #3f3227; }
+.up-next.up-max { font-size: 11.5px; color: #8a4a06; font-weight: 800; text-align: center; padding: 4px 0 2px; }
+.up-btn { width: 100%; margin-top: 7px; white-space: normal; line-height: 1.2; }
+.charm-head { display: flex; align-items: flex-start; gap: 7px; }
+.charm-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; background: linear-gradient(#e6ffe9, #c9f2d2); border: 1.5px solid #8fd6a4; }
+.charm-head b { font-size: 12.5px; color: #3f3227; }
+.charm-desc { font-size: 10px; color: #7a6855; line-height: 1.4; margin-top: 2px; }
+.charm-desc b { color: #2a7a45; font-size: 10.5px; }
+.charm-state { font-size: 10px; color: #5a4735; margin-top: 3px; font-weight: 700; line-height: 1.35; }
+.charm-state b { color: #8a4a06; }
+.charm-panel[data-charm-active="1"] { border-color: #8fd6a4; background: linear-gradient(#f6fff8, #fff); box-shadow: 0 0 0 2px rgba(143,214,164,.35); }
+.charm-btn { width: 100%; margin-top: 7px; white-space: normal; line-height: 1.2; }
+.inc-lvbadge { position: absolute; top: 4px; left: 4px; font: 800 8.5px 'Galmuri11', monospace; color: #8a4a06; background: #ffe6a0; border-radius: 999px; padding: 1px 5px; }
+.odds-card[data-buffed="1"] { border-color: #ffd166; box-shadow: 0 0 0 2px rgba(255,209,102,.35); }
+
+/* 일일 출석 7일 그리드 */
+.att-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 7px; }
+.att-day { position: relative; background: #fff; border: 2px solid #e6d7bf; border-radius: 10px; padding: 5px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 62px; overflow: hidden; }
+.att-day b { font-family: 'Galmuri11', monospace; font-size: 9px; color: #7a6855; font-weight: 400; }
+.att-rew { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 3px; }
+.att-rew i { font-style: normal; font-size: 8.5px; font-weight: 800; color: #5a4735; white-space: nowrap; line-height: 1.25; }
+.att-day.locked { background: #f6f0e4; border-style: dashed; opacity: .72; }
+.att-day.next { background: #fffdf2; border-color: #ffd166; border-style: dashed; opacity: .9; }
+.att-day.today { border-color: #ffb13b; background: #fff8e0; box-shadow: 0 0 0 2px rgba(255,177,59,.35); padding-bottom: 12px; }
+.att-day.done { background: #effbf1; border-color: #8fd6a4; }
+.att-day.done .att-rew i { color: #2f7a4a; }
+.att-day .att-chk { position: absolute; top: 1px; right: 2px; font-style: normal; font-size: 10px; font-weight: 800; color: #2f9d59; }
+.att-day .att-now { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 7.5px; font-weight: 800; color: #fff; background: #ff9a2e; border-radius: 999px; padding: 0 4px; line-height: 1.5; white-space: nowrap; }
+.att-claim { width: 100%; white-space: normal; line-height: 1.25; padding: 6px 10px; margin-bottom: 2px; }
+
+/* 오늘의 별빛 임무 */
+.daily-mission, .daily-bonus { padding: 8px 9px; }
+.daily-mission.done { border-color: #8fd6a4; background: #f6fff8; }
+.daily-mission.claimed, .daily-bonus.claimed { opacity: .72; }
+.daily-bonus { background: #fff8e0; border-color: #ffd166; }
+.dm-top { display: flex; align-items: center; gap: 7px; }
+.dm-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; background: #f4ecdd; }
+.dm-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dm-info b { font-size: 12px; color: #3f3227; line-height: 1.3; }
+.dm-info small { font-size: 9.5px; color: #7a6855; line-height: 1.35; margin-top: 1px; }
+.dm-prog { flex: none; font-family: 'Galmuri11', monospace; font-size: 10.5px; color: #5a4735; background: #f4ecdd; border-radius: 999px; padding: 2px 6px; }
+.dm-bar { margin-top: 6px; }
+.dm-claim { width: 100%; margin-top: 7px; white-space: normal; line-height: 1.2; }
+.daily-back { width: 100%; margin-top: 8px; }
+@media (max-width: 372px) {
+  .att-day { min-height: 60px; padding: 4px 1px; }
+  .att-rew i { font-size: 8px; }
+  .att-day b { font-size: 8.5px; }
+}
