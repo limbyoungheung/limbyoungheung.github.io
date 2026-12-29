@@ -1,10 +1,11 @@
 /* 서비스워커 (오프라인 캐시) — build_web.py가 캐시 이름과 파일 목록을 채워 생성합니다 */
-const CACHE = 'popomong-web-v3';
+const CACHE = 'popomong-web-v4';
 const PREFIX = 'popomong-web-';
 const ASSETS = [
   "./",
   "./ads.js",
   "./pwa.js",
+  "./pet3d.js",
   "./game.js",
   "./pwa.css",
   "./style.css",
@@ -39,6 +40,10 @@ const ASSETS = [
   "./assets/platypus-22.webp",
   "./assets/platypus-23.webp",
   "./assets/platypus-24.webp",
+  "./assets/map-town.jpg",
+  "./assets/map-meadow.jpg",
+  "./assets/map-cave1.jpg",
+  "./assets/map-ruins.jpg",
   "./icons/apple-touch-icon.png",
   "./icons/icon-maskable-512.png"
 ];

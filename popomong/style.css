@@ -82,8 +82,8 @@ button { font-family: inherit; }
   font-size: 11.5px; white-space: nowrap;
 }
 .hud-zone b { font-weight: 800; }
-.hud-partner { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; }
-#miniCv { width: 34px; height: 34px; flex: none; background: rgba(255, 255, 255, .12); border-radius: 10px; }
+.hud-id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; }
+#miniCv { width: 40px; height: 40px; flex: none; background: transparent; border-radius: 50%; display: block; }
 .hud-pinfo { min-width: 0; flex: 1; }
 .hud-pname { display: flex; gap: 4px; align-items: baseline; font-size: 11px; white-space: nowrap; overflow: hidden; }
 .hud-pname span { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
@@ -598,3 +598,67 @@ button.cur { border: none; cursor: pointer; font: inherit; color: inherit; }
   .tab { font-size: 10.5px; padding: 0 1px; }
   .inc-slot { padding: 5px 4px 22px; }
 }
+
+/* ═════════════ v2.0.0 라이트 RPG HUD · 3D · 스킬/환생 ═════════════ */
+#hud { gap: 4px; padding: 3px 5px; min-height: 54px; background: linear-gradient(180deg, #26435c 0%, #172b3e 72%, #112233 100%); box-shadow: 0 2px 0 #0b1926, 0 6px 14px rgba(6,16,26,.35); }
+.hud-portrait { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #4c7896, #22394f 70%); box-shadow: 0 0 0 2px #f4d58a, 0 0 0 4px #12293c, 0 3px 6px rgba(0,0,0,.4); }
+.hud-star { position: absolute; right: -5px; bottom: -5px; font: 800 8.5px 'Galmuri11', monospace; line-height: 1.1; color: #3b2a00; background: #ffe58a; border-radius: 999px; padding: 1px 4px; box-shadow: 0 1px 0 #b78a1e; }
+.hud-pname { display: flex; gap: 4px; align-items: baseline; font-size: 11px; white-space: nowrap; overflow: hidden; }
+.hud-pname span { overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
+.hud-pname b { color: #ffd98a; font-size: 10px; font-family: 'Galmuri11', monospace; flex: none; }
+.hud-sub { display: flex; align-items: center; gap: 4px; margin-top: 1px; min-width: 0; }
+.hud-sub .hud-zone { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; background: #2c4d66; padding: 1px 5px; border-radius: 7px; font-size: 9.5px; white-space: nowrap; overflow: hidden; }
+.hud-sub .hud-zone #zoneName { overflow: hidden; text-overflow: ellipsis; }
+.hud-power { display: flex; align-items: center; gap: 2px; flex: none; background: linear-gradient(#4c3f80, #322a5c); color: #ffe58a; padding: 1px 6px; border-radius: 7px; font-size: 9.5px; font-weight: 800; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.hud-power b { font-family: 'Galmuri11', monospace; font-weight: 400; font-size: 10px; color: #fff6b0; }
+.cur.dust { background: linear-gradient(#3c356a, #2c2752); }
+.cur.dust i { font-style: normal; font-size: 9px; color: #c9b6ff; }
+.cur.gold { background: linear-gradient(#4a4530, #33301f); }
+.cur.orb { background: linear-gradient(#45353a, #30242a); }
+.cur { padding: 4px 5px; gap: 2px; }
+.cur b { font-size: 10.5px; }
+@media (max-width: 372px) {
+  .hud-portrait { width: 36px; height: 36px; }
+  #miniCv { width: 36px; height: 36px; }
+  .hud-sub .hud-zone { max-width: 68px; }
+  .cur { padding: 3px 4px; }
+  .cur b { font-size: 10px; }
+  .hud-pname span { font-size: 10.5px; }
+}
+
+/* 파티 카드: ★배지 · 영구 강화 · 스킬/환생 버튼 */
+.star-tag { font-family: 'Galmuri11', monospace; font-size: 9.5px; font-weight: 800; color: #3b2a00; border-radius: 999px; padding: 1px 6px; box-shadow: 0 1.5px 0 rgba(0, 0, 0, .25); }
+.perm-line { margin-top: 3px; font-size: 10px; font-weight: 700; color: #7b3fb8; background: #f3ecff; border-radius: 8px; padding: 3px 7px; line-height: 1.35; }
+.perm-line b { color: #5b21a8; }
+.rebirth-btn { background: #efe7ff; color: #6b3fb8; border: 2px solid #c9b6ff; }
+.rebirth-btn.ready { background: linear-gradient(#fff1b8, #ffd166); color: #5a3a00; border-color: #ffb13b; box-shadow: 0 3px 0 #c78a12, 0 0 14px rgba(255, 209, 102, .7); animation: rbPulse 1.1s infinite ease-in-out; }
+@keyframes rbPulse { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1px) scale(1.035); } }
+.skill-panel { margin-top: 7px; }
+.skill-box { background: #fffbf1; border: 2px solid #e6d7bf; border-radius: 13px; padding: 7px 8px; }
+.skill-head { font-size: 10.5px; color: #6b5a4a; margin-bottom: 5px; font-weight: 700; }
+.skill-head b { color: #3f3227; font-size: 12px; }
+.skill-slot { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 10px; margin-bottom: 4px; background: #fff; border: 1.5px solid #eadfca; min-height: 42px; }
+.skill-slot.on { background: #f4fff6; border-color: #9adfb0; box-shadow: inset 0 -2px 0 #c8f0d2; }
+.skill-slot.sig { background: linear-gradient(100deg, #fff6d6, #fff); border-color: #ffd166; box-shadow: inset 0 -2px 0 #ffe6a0; }
+.skill-slot.locked { opacity: .72; background: #f2ede3; border-style: dashed; }
+.skill-slot .sk-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: #fff; box-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.skill-slot .sk-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.skill-slot .sk-tx b { font-size: 11.5px; color: #3f3227; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-slot .sk-tx small { font-size: 9.5px; color: #7a6855; line-height: 1.3; }
+.skill-slot .sk-lv { flex: none; font: 700 9px 'Galmuri11', monospace; color: #8a7762; background: #f4ecdd; border-radius: 999px; padding: 2px 6px; }
+.skill-slot.on .sk-lv { color: #1f6f3f; background: #d8f5df; }
+.skill-slot.sig .sk-lv { color: #7a4a00; background: #ffe6a0; }
+.skill-note { font-size: 9.5px; color: #8a7762; margin-top: 3px; text-align: center; }
+
+/* 환생 연출 오버레이 */
+.rebirth-fx { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 80; pointer-events: none; overflow: hidden; }
+.rebirth-fx .rb-beam { position: absolute; left: 50%; bottom: 0; width: 84px; height: 100%; margin-left: -42px;
+  background: linear-gradient(to top, rgba(255, 236, 150, .95), rgba(255, 246, 200, .65) 35%, rgba(255, 255, 255, .15) 72%, rgba(255, 255, 255, 0));
+  filter: blur(1px); animation: rbBeam 1.25s ease-out forwards; }
+.rebirth-fx .rb-core { position: absolute; left: 50%; bottom: 22%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffe58a 35%, #ff9de2 60%, rgba(255, 255, 255, 0) 74%); animation: rbCore 1.25s ease-out forwards; }
+.rebirth-fx .rb-ring { position: absolute; left: 50%; bottom: 22%; width: 60px; height: 22px; margin-left: -30px; border-radius: 50%; border: 4px solid #ffe58a;
+  animation: rbRing 1.1s ease-out forwards; }
+@keyframes rbBeam { 0% { transform: scaleY(.05); opacity: 0; } 18% { transform: scaleY(1); opacity: 1; } 70% { opacity: .9; } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes rbCore { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes rbRing { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(6); opacity: 0; } }

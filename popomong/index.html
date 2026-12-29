@@ -67,16 +67,23 @@
 <div id="game" hidden>
 
   <header id="hud">
-    <div class="hud-zone"><span id="zoneIcon">🏡</span><b id="zoneName">민트 마을</b></div>
-    <div class="hud-partner">
-      <canvas id="miniCv" width="72" height="72" aria-hidden="true"></canvas>
+    <div class="hud-id">
+      <div class="hud-portrait">
+        <canvas id="miniCv" width="72" height="72" aria-hidden="true"></canvas>
+        <span id="hudStar" class="hud-star" hidden>★1</span>
+      </div>
       <div class="hud-pinfo">
         <div class="hud-pname"><span id="miniName">아기 오리너구리</span><b id="miniLv">Lv.1</b></div>
+        <div class="hud-sub">
+          <span class="hud-zone"><span id="zoneIcon">🏡</span><span id="zoneName">민트 마을</span></span>
+          <span class="hud-power" aria-label="총 전투력">⚔ <b id="hudPower">0</b></span>
+        </div>
         <div class="minihp"><i id="miniHpFill"></i></div>
       </div>
     </div>
     <div class="hud-cur">
-      <span class="cur gold" aria-label="별가루"><i>✦</i><b id="goldVal">300</b></span>
+      <span class="cur gold" aria-label="골드"><i>✦</i><b id="goldVal">300</b></span>
+      <span class="cur dust" aria-label="별빛 가루"><i>✨</i><b id="dustVal">0</b></span>
       <button id="eggBadge" class="cur orb" type="button" aria-label="펫 알 · 부화장 열기" title="🥚 부화장 열기"><i>🥚</i><b id="ballVal">0</b><em id="eggReadyDot" hidden>!</em></button>
     </div>
     <button id="btnMenu" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
@@ -177,6 +184,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="pet3d.js"></script>
 <script src="game.js"></script>
 <!-- 웹 배포: 하단 광고 자리(기본 꺼짐 · ads.js CONFIG 또는 주소에 ?ads=1 을 붙이면 켜짐) -->
 <div id="adSlot" class="ad-slot" hidden aria-label="광고"></div>
