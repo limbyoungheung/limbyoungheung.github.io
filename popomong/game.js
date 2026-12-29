@@ -346,6 +346,9 @@ const SHOP_ITEMS = [
   { key: 'berry',       price: 45 },
   { key: 'boost',       price: 160 },
   { key: 'ether',       price: 90 },
+  { key: 'eggCommon',   egg: 'common',   price: 120 },
+  { key: 'eggUncommon', egg: 'uncommon', price: 340 },
+  { key: 'eggRare',     egg: 'rare',     price: 900 },
 ];
 const DEFAULT_BAG = { ballNormal: 5, ballBright: 0, ballRainbow: 0, ballGolden: 0, berry: 3, boost: 1, ether: 0, expCandy: 0, statTonic: 0 };
 
@@ -469,7 +472,33 @@ const MIX_TYPE_SYNERGY = {
 const MIX_SAME_SYNERGY = { id: 'golden', title: '황금', aura: '#b98206', colors: ['#ffd166', '#fff1b8', '#ffffff'], bonus: { hp: 6, atk: 2, def: 2 }, move: null };
 const MIX_MUTATION = { id: 'starlight', title: '별빛', aura: '#8e63e8', colors: ['#b79cff', '#7fe8d4', '#fff6b0'], bonus: { hp: 4, atk: 2, def: 2 }, move: 'starMagic' };
 const MIX_MUTATION_CHANCE = 0.12;
-const MIX_CORE_CHANCE = { common: 0.46, uncommon: 0.52, rare: 0.62, legend: 0.8 };
+const MIX_CORE_CHANCE = { common: 0.46, uncommon: 0.52, rare: 0.62, legend: 0.8 };   // 몬스터 등급별 알 드랍 확률
+
+/* ───────────── 8-C. v1.1.1 펫 알 · 부화장(올 랜덤 가챠 · 시간/전투 부화) 데이터 ───────────── */
+const EGG_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+const EGG_INFO = {
+  common:   { id: 'common',   name: '일반 알', time: 60,  reduce: 15, powder: 15,  color: '#9fb0bd', glow: '#eef7fb', flash: ['#ffffff', '#8be17a'], hatchLevel: 5  },
+  uncommon: { id: 'uncommon', name: '드문 알', time: 150, reduce: 25, powder: 30,  color: '#4fa8d8', glow: '#cdeeff', flash: ['#cdeeff', '#4fa8ff'], hatchLevel: 8  },
+  rare:     { id: 'rare',     name: '희귀 알', time: 300, reduce: 40, powder: 60,  color: '#a05fd9', glow: '#e6d0ff', flash: ['#e9d8ff', '#a05fd9'], hatchLevel: 12 },
+  legend:   { id: 'legend',   name: '전설 알', time: 600, reduce: 60, powder: 120, color: '#e0a020', glow: '#fff1b8', flash: ['#fff3c4', '#ffc93c'], hatchLevel: 15 },
+};
+const EGG_SLOT_MAX = 3;
+const EGG_ODDS = {
+  common:   [{ r: 'common', p: 0.82 }, { r: 'uncommon', p: 0.15 }, { r: 'rare', p: 0.025 }, { r: 'legend', p: 0.005 }],
+  uncommon: [{ r: 'common', p: 0.45 }, { r: 'uncommon', p: 0.45 }, { r: 'rare', p: 0.09 },  { r: 'legend', p: 0.01 }],
+  rare:     [{ r: 'common', p: 0.15 }, { r: 'uncommon', p: 0.40 }, { r: 'rare', p: 0.40 },  { r: 'legend', p: 0.05 }],
+  legend:   [{ r: 'uncommon', p: 0.15 }, { r: 'rare', p: 0.55 }, { r: 'legend', p: 0.30 }],
+};
+const EGG_ODDS_TEXT = {
+  common:   '일반 82% · 드문 15% · 희귀 2.5% · 전설 0.5%',
+  uncommon: '일반 45% · 드문 45% · 희귀 9% · 전설 1%',
+  rare:     '일반 15% · 드문 40% · 희귀 40% · 전설 5%',
+  legend:   '드문 15% · 희귀 55% · 전설 30%',
+};
+const EGG_MUTATION_CHANCE = 0.03;   // 별빛 변이 보너스 3%
+const EGG_PITY_MAX = 20;            // 20회 안에 희귀 이상 1회 보장
+const EGG_DUP_DUST = { common: 4, uncommon: 8, rare: 15, legend: 30 };
+const EGG_REWARD = { eggCommon: 'common', eggUncommon: 'uncommon', eggRare: 'rare', eggLegend: 'legend' };
 
 /* ───────────── 9. 맵 ───────────── */
 const MAPS = {
@@ -745,21 +774,21 @@ const STATUS_INFO = {
 /* ───────────── 11. 스토리 · 퀘스트 ───────────── */
 const MAIN_QUESTS = [
   { id: 'm0', title: '민트 마을 촌장과 이야기', tracker: '민트 마을 촌장에게 인사하기', hint: '촌장님은 광장 근처에 있어요',
-    reward: { gold: 100, ballNormal: 2 }, rewardText: '별가루 100 · 우정 구슬 2' },
-  { id: 'm1', title: '이슬 풀숲에서 친구 1마리 포획', tracker: '이슬 풀숲에서 친구 1마리 포획', target: 1, hint: '풀숲(,)을 걸으면 야생 친구가 나타나요',
-    reward: { gold: 150, ballNormal: 2, diamonds: 2 }, rewardText: '별가루 150 · 우정 구슬 2 · 별빛 다이아 2' },
+    reward: { gold: 100, ballNormal: 2, eggCommon: 1, stardust: 10 }, rewardText: '별가루 100 · 우정 구슬 2 · 일반 알 1 · 별빛 가루 10' },
+  { id: 'm1', title: '이슬 풀숲에서 알 부화로 친구 만나기', tracker: '이슬 풀숲에서 알 부화로 친구 만나기', target: 1, hint: '필드에서 알을 얻어 이슬 풀숲에서 부화장으로 부화시키세요',
+    reward: { gold: 150, ballNormal: 2, diamonds: 2, eggUncommon: 1, stardust: 20 }, rewardText: '별가루 150 · 우정 구슬 2 · 별빛 다이아 2 · 드문 알 1 · 별빛 가루 20' },
   { id: 'm2', title: '풀숲의 수상한 흔적 조사 (라쿤)', tracker: '풀숲의 수상한 흔적 조사', hint: '이슬 풀숲의 발자국 표시를 살펴보세요',
-    reward: { gold: 180, berry: 2 }, rewardText: '별가루 180 · 회복 열매 2' },
+    reward: { gold: 180, berry: 2, stardust: 15 }, rewardText: '별가루 180 · 회복 열매 2 · 별빛 가루 15' },
   { id: 'm3', title: '사막여우 흔적 조사 → 풀숲 인장', tracker: '두 번째 흔적을 조사해 풀숲 인장 찾기', hint: '풀숲 동쪽의 수상한 흔적을 살펴보세요',
-    reward: { gold: 220, ballBright: 1, diamonds: 3 }, rewardText: '별가루 220 · 빛나는 구슬 1 · 별빛 다이아 3' },
+    reward: { gold: 220, ballBright: 1, diamonds: 3, stardust: 20 }, rewardText: '별가루 220 · 빛나는 구슬 1 · 별빛 다이아 3 · 별빛 가루 20' },
   { id: 'm4', title: '수정 동굴에서 길 잃은 두더지 돕기', tracker: '수정 동굴 1층의 길 잃은 두더지 돕기', hint: '수정 문(발판 2개)을 연 뒤 두더지에게 알려 주세요',
-    reward: { gold: 260, ballBright: 1 }, rewardText: '별가루 260 · 빛나는 구슬 1' },
+    reward: { gold: 260, ballBright: 1, stardust: 25 }, rewardText: '별가루 260 · 빛나는 구슬 1 · 별빛 가루 25' },
   { id: 'm5', title: '3층 수호자 대장 두더지 왕 격파', tracker: '수정 동굴 3층 수호자 격파', hint: '수정 동굴 3층 제단에서 도전하세요',
-    reward: { gold: 400, diamonds: 12 }, rewardText: '별가루 400 · 별빛 다이아 12' },
+    reward: { gold: 400, diamonds: 12, eggUncommon: 1, stardust: 30 }, rewardText: '별가루 400 · 별빛 다이아 12 · 드문 알 1 · 별빛 가루 30' },
   { id: 'm6', title: '황금 카피바라 현자의 시험 통과', tracker: '별빛 연못 유적의 현자 시험 통과', hint: '별빛 연못 유적 제단에서 도전하세요',
-    reward: { gold: 800, ballRainbow: 2, diamonds: 25 }, rewardText: '별가루 800 · 무지개 구슬 2 · 별빛 다이아 25' },
+    reward: { gold: 800, ballRainbow: 2, diamonds: 25, eggRare: 1, stardust: 50 }, rewardText: '별가루 800 · 무지개 구슬 2 · 별빛 다이아 25 · 희귀 알 1 · 별빛 가루 50' },
   { id: 'm7', title: '촌장에게 별빛 인장 보고하기', tracker: '민트 마을 촌장에게 보고하기', hint: '세 인장을 모두 모았어요! 촌장님께 보고하세요',
-    reward: { gold: 500, diamonds: 10, ballGolden: 1 }, rewardText: '별가루 500 · 별빛 다이아 10 · 황금 우정 구슬 1' },
+    reward: { gold: 500, diamonds: 10, ballGolden: 1, eggLegend: 1 }, rewardText: '별가루 500 · 별빛 다이아 10 · 황금 우정 구슬 1 · 전설 알 1' },
 ];
 const SIDE_QUESTS = [
   { id: 's1', npc: 'clerk', title: '상점에서 우정 구슬 사기', tracker: '잡화 상점에서 우정 구슬 사기', target: 1,
@@ -957,8 +986,9 @@ const game = {
   owned: { costume: {}, effect: {} },
   equip: { costume: null, effect: null },
   hiddenUnlocked: {},
-  stats: { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0 },
+  stats: { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0, eggsFound: 0, eggsHatched: 0 },
   cores: {}, mixRecipes: {}, followTeam: [], mixCount: 0,
+  eggs: [], incubatorSlots: [null, null, null], eggSeq: 1, stardust: 40, hatchPity: 0,
   dialog: null, lastSave: 0, mapCache: null,
 };
 function newGame() {
@@ -976,8 +1006,9 @@ function newGame() {
   game.owned = { costume: {}, effect: {} };
   game.equip = { costume: null, effect: null };
   game.hiddenUnlocked = {};
-  game.stats = { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0 };
+  game.stats = { catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0, eggsFound: 0, eggsHatched: 0 };
   game.cores = {}; game.mixRecipes = {}; game.followTeam = []; game.mixCount = 0;
+  game.eggs = []; game.incubatorSlots = [null, null, null]; game.eggSeq = 1; game.stardust = 40; game.hatchPity = 0;
   game.lastSave = 0;
   dexMarkSeen(game.party[0].species);
   dexMarkCaught(game.party[0].species);
@@ -993,6 +1024,7 @@ function serializeGame() {
     arena: game.arena, story: game.story, owned: game.owned, equip: game.equip,
     hiddenUnlocked: game.hiddenUnlocked, stats: game.stats,
     cores: game.cores, mixRecipes: game.mixRecipes, followTeam: game.followTeam, mixCount: game.mixCount || 0,
+    eggs: game.eggs, incubatorSlots: game.incubatorSlots, eggSeq: game.eggSeq || 1, stardust: game.stardust || 0, hatchPity: game.hatchPity || 0,
   };
 }
 function saveGame(manual) {
@@ -1024,12 +1056,22 @@ function loadGame() {
     game.owned = d.owned || { costume: {}, effect: {} };
     game.equip = d.equip || { costume: null, effect: null };
     game.hiddenUnlocked = d.hiddenUnlocked || {};
-    game.stats = Object.assign({ catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0 }, d.stats || {});
+    game.stats = Object.assign({ catches: 0, catchesByZone: {}, shopBuys: 0, arenaWins: 0, arenaLosses: 0, steps: 0, battles: 0, evolutions: 0, fieldKills: 0, fieldCores: 0, mixes: 0, eggsFound: 0, eggsHatched: 0 }, d.stats || {});
     // v1.1.0 마이그레이션: 기존 세이브에는 없던 필드를 기본값으로 채움
     game.cores = (d.cores && typeof d.cores === 'object' && !Array.isArray(d.cores)) ? d.cores : {};
     game.mixRecipes = (d.mixRecipes && typeof d.mixRecipes === 'object') ? d.mixRecipes : {};
     game.mixCount = d.mixCount || 0;
     game.followTeam = Array.isArray(d.followTeam) ? d.followTeam.filter(u => game.party.some(c => c.uid === u)) : [];
+    // v1.1.1 마이그레이션: 펫 알 보관함 · 부화장 슬롯 · 별빛 가루 · 행운 게이지
+    game.eggs = Array.isArray(d.eggs) ? d.eggs.filter(e => e && EGG_INFO[e.rarity]).map(e => ({ id: e.id | 0 || 0, rarity: e.rarity })) : [];
+    game.incubatorSlots = [0, 1, 2].map(i => {
+      const s = Array.isArray(d.incubatorSlots) ? d.incubatorSlots[i] : null;
+      return (s && EGG_INFO[s.rarity] && typeof s.startAt === 'number' && typeof s.total === 'number') ? { id: s.id | 0 || 0, rarity: s.rarity, startAt: s.startAt, total: Math.max(1000, s.total) } : null;
+    });
+    game.stardust = (typeof d.stardust === 'number' && isFinite(d.stardust)) ? Math.max(0, d.stardust) : 40;
+    game.hatchPity = clamp(d.hatchPity | 0, 0, EGG_PITY_MAX);
+    let emx = 0; game.eggs.concat(game.incubatorSlots.filter(Boolean)).forEach(e => { if (e && e.id > emx) emx = e.id; });
+    game.eggSeq = Math.max(emx + 1, d.eggSeq | 0 || 1);
     // uid 시퀀스 복구
     let mx = 0; game.party.concat(game.box).forEach(c => { if (c.uid > mx) mx = c.uid; }); UID_SEQ = mx + 1;
     // hp 보정
@@ -1056,6 +1098,14 @@ function dexSeenCount() { return Object.keys(game.dex.seen).filter(k => game.dex
 function addItem(key, n) {
   game.bag[key] = (game.bag[key] || 0) + n;
 }
+function addEgg(rarity, n) {
+  const info = EGG_INFO[rarity]; if (!info) return [];
+  if (!Array.isArray(game.eggs)) game.eggs = [];
+  const cnt = Math.max(1, n | 0 || 1), made = [];
+  for (let i = 0; i < cnt; i++) { const e = { id: game.eggSeq++, rarity }; game.eggs.push(e); made.push(e); }
+  return made;
+}
+function addStardust(n) { game.stardust = Math.max(0, (game.stardust || 0) + (n || 0)); }
 function addGold(n) { game.gold = Math.max(0, game.gold + n); }
 function addDiamonds(n, reason) {
   if (!n) return;
@@ -1076,9 +1126,11 @@ function grantReward(rw, label) {
   if (rw.gold) { addGold(rw.gold); parts.push(`별가루 ${rw.gold}`); }
   if (rw.coins) { addCoins(rw.coins); parts.push(`명예 코인 ${rw.coins}`); }
   if (rw.diamonds) { game.diamonds += rw.diamonds; parts.push(`별빛 다이아 ${rw.diamonds}`); }
+  if (rw.stardust) { addStardust(rw.stardust); parts.push(`별빛 가루 ${rw.stardust}`); }
   for (const k of Object.keys(rw)) {
-    if (k === 'gold' || k === 'coins' || k === 'diamonds') continue;
+    if (k === 'gold' || k === 'coins' || k === 'diamonds' || k === 'stardust') continue;
     if (ITEMS[k]) { addItem(k, rw[k]); parts.push(`${ITEMS[k].name} ${rw[k]}`); }
+    else if (EGG_REWARD[k]) { addEgg(EGG_REWARD[k], rw[k]); parts.push(`${EGG_INFO[EGG_REWARD[k]].name} ${rw[k]}`); }
   }
   if (parts.length) toast('🎁 보상: ' + parts.join(' · '), 2200);
 }
@@ -2666,6 +2718,49 @@ let curMap = null;
 let worldT = 0;
 const keys = { up: false, down: false, left: false, right: false };
 const dpadHeld = { up: false, down: false, left: false, right: false };
+// v1.1.1: 화면 터치 드래그 가상 조이스틱 (D-pad DOM 삭제 · 짧은 탭은 기존 탭 이동/상호작용 유지)
+const joy = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0, moved: false, px: 0, py: 0 };
+const JOY_DEAD = 10;     // 이 거리(px) 이상 드래그해야 조이스틱으로 이동 (미만은 탭)
+const JOY_RADIUS = 42;   // 노브 최대 이동 반경
+function joyDir() {
+  if (!joy.active || !joy.moved) return null;
+  const dx = joy.dx, dy = joy.dy;
+  if (Math.hypot(dx, dy) < JOY_DEAD) return null;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+  return dy > 0 ? 'down' : 'up';
+}
+function showJoy() {
+  const el = $('joy'), st = $('stage'); if (!el || !st) return;
+  const r = st.getBoundingClientRect();
+  el.hidden = false; el.style.left = (joy.cx - r.left) + 'px'; el.style.top = (joy.cy - r.top) + 'px';
+  updateJoyKnob();
+}
+function updateJoyKnob() {
+  const k = $('joyKnob'); if (!k) return;
+  const len = Math.hypot(joy.dx, joy.dy), k2 = len > JOY_RADIUS ? JOY_RADIUS / len : 1;
+  k.style.transform = `translate(${(joy.dx * k2).toFixed(1)}px, ${(joy.dy * k2).toFixed(1)}px)`;
+}
+function hideJoy() { const el = $('joy'); if (el) el.hidden = true; const k = $('joyKnob'); if (k) k.style.transform = 'translate(0px, 0px)'; }
+function joyReset() { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joy.moved = false; hideJoy(); }
+function joyStart(e) {
+  if (joy.active) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  joy.active = true; joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY; joy.px = e.clientX; joy.py = e.clientY;
+  joy.dx = 0; joy.dy = 0; joy.moved = false;
+}
+function joyMove(e) {
+  if (!joy.active || e.pointerId !== joy.id) return;
+  joy.dx = e.clientX - joy.cx; joy.dy = e.clientY - joy.cy; joy.px = e.clientX; joy.py = e.clientY;
+  if (!joy.moved && Math.hypot(joy.dx, joy.dy) >= JOY_DEAD) { joy.moved = true; showJoy(); }
+  if (joy.moved) updateJoyKnob();
+}
+function joyEnd(e) {
+  if (!joy.active || (e && e.pointerId !== joy.id)) return;
+  const wasMoved = joy.moved, tx = e ? e.clientX : joy.px, ty = e ? e.clientY : joy.py;
+  const isUp = !e || e.type === 'pointerup';
+  joyReset();
+  if (!wasMoved && isUp && game.state === 'world') requestTapMove(tx, ty);   // 짧은 탭 = 기존 탭 이동/상호작용
+}
 
 function mapKeyOf(zone, abyssFloor) { return zone === 'abyss' ? 'abyss' + abyssFloor : zone; }
 function equipCostume() { return game.equip && game.equip.costume && game.owned.costume[game.equip.costume] ? game.equip.costume : null; }
@@ -2840,17 +2935,10 @@ function onArrive(x, y) {
   for (const o of rt.objects) {
     if (o.type === 'clue' && o.x === x && o.y === y && !o.done) { objInteract(o); return; }
   }
-  // 야생 조우
+  // v1.1.1: 풀숲(,)·이끼(g)를 밟아도 턴제 전투 화면으로 전환하지 않는다 — 모든 일반 야생 전투는 맵 위 오픈필드 실시간 전투로만!
   const ch = rt.tiles[y] && rt.tiles[y][x];
   if (ch && ENCOUNTER_TILES[ch]) {
-    if (game.auto) { game.encCount = 0; triggerWildEncounter(); return; }
-    game.encCount++;
-    const chance = 0.085 + game.encCount * 0.035;
-    if (Math.random() < chance || game.encCount >= 9) { game.encCount = 0; triggerWildEncounter(); return; }
-  }
-  // AUTO: 흔들리는 풀숲 목표 도착 → 조우
-  if (game.auto && game.autoTarget && game.autoTarget.kind === 'shrub' && game.pathQueue.length === 0 && game.state === 'world') {
-    game.autoTarget = null; triggerWildEncounter(); return;
+    spawnParts(x * TILE + 24, y * TILE + 20, ['#8be17a', '#c9f0a0', '#ffffff'], 3, 'petal', 0.55);
   }
   if (game.pathQueue.length === 0 && game.tapAutoInteract && game.state === 'world') {
     game.tapAutoInteract = false;
@@ -2910,8 +2998,10 @@ function updateWorld(dt) {
           p.toPx = p.nx * TILE + TILE / 2; p.toPy = p.ny * TILE + TILE / 2; p.dir = p.dir;
           const ch = curMap.tiles[nxt[1]][nxt[0]];
           if (game._dash.preStun && (ENCOUNTER_TILES[ch] || curMap.objects.some(o => o.type === 'shrub' && o.x === nxt[0] && o.y === nxt[1]))) {
-            const pre = game._dash.preStun; game._dash = null; game.encCount = 0;
-            triggerWildEncounter({ preStun: pre }); return;
+            game._dash = null;
+            const n = fieldStunNear(nxt[0] * TILE + 24, nxt[1] * TILE + 24, 3.4);
+            if (n) toast(`⚡ 선제 기절! 주변 야생 몬스터 ${n}마리가 어질어질해졌어요!`, 1500);
+            return;
           }
         } else {
           const wasDash = !!game._dash; game._dash = null;
@@ -2919,7 +3009,7 @@ function updateWorld(dt) {
         }
       }
     } else {
-      const dir = dirFromInput();
+      const dir = dirFromInput() || joyDir();   // v1.1.1: 키보드 방향키/WASD + 터치 드래그 조이스틱
       if (dir) { game.pathQueue.length = 0; game.tapAutoInteract = false; game.autoTarget = null; if (game.auto) { game.auto = false; updateAutoBtn(); toast('AUTO를 멈췄어요'); } tryStartMove(dir); }
       else if (game.pathQueue.length) {
         const nd = game.pathQueue[0];
@@ -3029,6 +3119,7 @@ function openDialog(speaker, lines, opts = {}) {
   game.dialog = { lines: norm, i: 0, onEnd: opts.onEnd || null };
   game.state = 'dialog';
   game.pathQueue.length = 0; game.tapAutoInteract = false;
+  joyReset();
   $('hintChip').hidden = true;
   $('dialogBox').hidden = false;
   $('dlgSpeaker').textContent = norm[0].s || '';
@@ -3062,7 +3153,7 @@ function objInteract(o) {
     case 'spring': return useHealSpot(o, true);
     case 'heal': return useHealSpot(o, false);
     case 'chest': return openChest(o);
-    case 'shrub': sfx('encounter'); return triggerWildEncounter(game.transform && (leadType() === 'fire' || leadType() === 'electric') ? { preStun: true } : undefined);
+    case 'shrub': return shakeShrub(o);
     case 'stairs': return useStairs(o);
     case 'gate': return openDialog(o.name || '수정 문', ['굳게 닫힌 수정 문이다. 어딘가의 발판을 모두 밟으면 열릴 것 같다.']);
     case 'barrier': return openDialog(o.name || '수정 장벽', ['수정 기운의 장벽이 길을 막고 있다.', '수정 동굴 3층의 수호자를 겨파면 인장의 힘으로 열릴 것이다.']);
@@ -3072,6 +3163,42 @@ function objInteract(o) {
     case 'crack': return useCrack(o);
     case 'plate': return;
   }
+}
+/* v1.1.1: 오픈필드 선제 기절 · 흔들리는 풀숲 (턴제 화면 없이 필드 야생 몬스터와 실시간 전투) */
+function fieldStunNear(px, py, sec) {
+  let n = 0;
+  for (const m of field.mons) {
+    if (m.hp <= 0 || m.spawnT > 0) continue;
+    if (Math.hypot(m.px - px, m.py - py) <= TILE * 4.2) {
+      m.stun = Math.max(m.stun || 0, sec);
+      m.state = 'wander'; m.target = null; m.mt = 0.4;
+      n++;
+      spawnFloater(m.px, m.py - 36, '💫 기절', '#fff6b0', 0.9);
+      spawnRing(m.px, m.py - 6, '#ffe14d', 0.3);
+    }
+  }
+  return n;
+}
+function shakeShrub(o) {
+  const sx = o.x * TILE + 24, sy = o.y * TILE + 16;
+  sfx('encounter');
+  spawnParts(sx, sy, ['#8be17a', '#c9f0a0', '#ffffff'], 14, 'petal', 1.0);
+  spawnRing(sx, sy, '#8be17a', 0.35);
+  const lt = leadType();
+  if (game.transform && (lt === 'fire' || lt === 'electric')) {
+    const n = fieldStunNear(game.player.px, game.player.py, 3.4);
+    toast(n ? `⚡ 풀숲을 흔들어 주변 야생 몬스터 ${n}마리를 선제 기절시켰어요!` : '⚡ 풀숲을 흔들었지만 주변에 야생 몬스터가 없어요!', 1700);
+    return;
+  }
+  // 풀숲에서 야생 몬스터를 흔들어 낸다 → 오픈필드에서 동행 펫이 바로 달려가 싸움
+  let t = null;
+  const cand = [[o.x, o.y + 1], [o.x, o.y - 1], [o.x + 1, o.y], [o.x - 1, o.y], [o.x, o.y + 2], [o.x, o.y - 2], [o.x + 2, o.y], [o.x - 2, o.y]];
+  for (const c of cand) { if (c[0] >= 0 && c[1] >= 0 && c[0] < curMap.w && c[1] < curMap.h && canWalk(c[0], c[1]) && curMap.tiles[c[1]][c[0]] !== 'm') { t = c; break; } }
+  if (!t) { toast('풀숲이 조용해요…'); return; }
+  const pick = fieldPickWild();
+  const m = makeFieldMonster(pick.s, pick.level, t[0], t[1]);
+  if (m) { m.spawnT = 0.2; m.state = 'chase'; m.mt = 0; }
+  toast(`🌿 흔들리는 풀숲에서 야생 ${josa(SPECIES[pick.s].name, '이', '가')} 튀어나왔다!`, 1700);
 }
 function useHealSpot(o, isSpring) {
   const name = o.name || (isSpring ? '회복의 샘' : '회복 수정');
@@ -3241,7 +3368,7 @@ function doFieldAction(target) {
       toast('⛏️ 땅을 파서 별가루 20개를 찾았다!', 1600); updateHUD(); autoSave();
     } else toast('여기엔 더 파낼 게 없어요. 다른 곳을 파 보자!');
   } else if (t === 'fire' || t === 'electric') {
-    // 앞쪽 풀숲/흔들리는 풀숲이 있으면 선제 기절 조우
+    // v1.1.1: 앞쪽 풀숲/흔들리는 풀숲 → 턴제 화면 대신 주변 야생 몬스터를 오픈필드에서 선제 기절
     const p = game.player, v = DIRV[p.dir] || [0, 1];
     let hitShrub = null;
     for (const o of curMap.objects) {
@@ -3249,9 +3376,11 @@ function doFieldAction(target) {
     }
     const frontCh = curMap.tiles[p.y + v[1]] && curMap.tiles[p.y + v[1]][p.x + v[0]];
     if (hitShrub || ENCOUNTER_TILES[frontCh]) {
+      const fx = (p.x + v[0]) * TILE + 24, fy = (p.y + v[1]) * TILE + 24;
       sfx(t === 'fire' ? 'encounter' : 'hit');
-      spawnWorldSparkle(p.px + v[0] * 30, p.py + v[1] * 30, TYPES[t].deep);
-      triggerWildEncounter({ preStun: true });
+      spawnWorldSparkle(fx, fy, TYPES[t].deep);
+      const n = fieldStunNear(fx, fy, 3.4);
+      toast(n ? `⚡ 선제 기절! 주변 야생 몬스터 ${n}마리가 어질어질해졌어요!` : '⚡ 앞쪽 풀숲에 야생 몬스터가 없어요!', 1500);
       return;
     }
     const n = dashForward(4, { preStun: true });
@@ -3284,8 +3413,9 @@ function toggleAuto(force) {
   game.auto = force !== undefined ? !!force : !game.auto;
   updateAutoBtn();
   if (game.auto) {
-    toast('🤖 AUTO 사냥 ON! 가까운 풀숲으로 자동 이동해 배틀해요', 1800);
-    if (game.state === 'world') { game.autoTarget = null; game.tapAutoInteract = false; autoHuntTick(); }
+    if (game.zone === 'town') toast('🤖 AUTO 출격 ON! 이슬 풀숲으로 나가서 바로 필드 전투를 시작해요!', 2000);
+    else toast('🤖 AUTO 사냥 ON! 동행 펫이 가까운 야생 몬스터에게 먼저 달려가요', 1800);
+    if (game.state === 'world') { game.autoTarget = null; game.tapAutoInteract = false; game._autoNextT = 0; autoHuntTick(); }
     else if (game.state === 'battle' && battle && battle.phase === 'menu') scheduleAutoBattle();
   } else toast('🤖 AUTO 사냥 OFF');
   sfx('ok');
@@ -3321,28 +3451,34 @@ function autoHuntTick() {
   if (game.state !== 'world' || travelLock) return;
   // v1.1.0: 필드 교전(동행 펫이 몬스터와 싸우는 중)이면 그 싸움이 끝날 때까지 AUTO 이동을 잠시 멈춘다 — 함께 싸우기
   if (field.pets.some(q => q.target != null && q.state === 'chase')) return;
-  const targets = [];
-  for (let y = 0; y < curMap.h; y++) for (let x = 0; x < curMap.w; x++) {
-    if (ENCOUNTER_TILES[curMap.tiles[y][x]] && canWalk(x, y)) targets.push({ x, y, kind: 'tile' });
+  // v1.1.1: 마을에서 AUTO ON → 사냥터(→ 이슬 풀숲) 출구로 자동 출격 → 필드 도착 후 오픈필드 전투!
+  if (game.zone === 'town') {
+    const exit = curMap.objects.find(o => o.type === 'exit' && o.to === 'meadow') || curMap.objects.find(o => o.type === 'exit');
+    if (!exit) { game.auto = false; updateAutoBtn(); toast('이 구역에는 나갈 사냥터가 없어요!'); return; }
+    if (p.x === exit.x && p.y === exit.y) { game.autoTarget = null; travelTo(exit); return; }
+    if (worldT < (game._autoNextT || 0)) return; game._autoNextT = worldT + 0.12;
+    const path = findPath(p.x, p.y, exit.x, exit.y);
+    if (path && path.length) { game.pathQueue = path; game.autoTarget = { kind: 'exit', id: exit.id, x: exit.x, y: exit.y }; updateFieldGuide(); return; }
+    game.auto = false; updateAutoBtn(); toast('사냥터 출구로 가는 길을 찾지 못했어요!'); return;
   }
-  for (const o of curMap.objects) {
-    if (o.type === 'shrub') {
-      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) if (canWalk(o.x + dx, o.y + dy)) targets.push({ x: o.x + dx, y: o.y + dy, kind: 'shrub', ox: o.x, oy: o.y });
-    }
+  // v1.1.1: 필드에서는 가장 가까운 야생 몬스터에게 다가가 동행 펫과 함께 실시간 오픈필드 전투
+  const mons = field.mons.filter(m => m.spawnT <= 0 && m.hp > 0);
+  if (!mons.length) return; // 리스폰 대기
+  let near = null, nd = Infinity;
+  for (const m of mons) { const d = Math.hypot(m.px - p.px, m.py - p.py); if (d < nd) { nd = d; near = m; } }
+  if (nd <= FIELD.PET_AGGRO * 0.92) { game.autoTarget = { kind: 'mon', id: near.id }; return; } // 동행 펫 탐지 반경 안 → 지켜만 봄
+  if (worldT < (game._autoNextT || 0)) return; game._autoNextT = worldT + 0.12;
+  const mtx = Math.floor(near.px / TILE), mty = Math.floor(near.py / TILE);
+  let goal = null, best = Infinity;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const gx = mtx + dx, gy = mty + dy;
+    if (!canWalk(gx, gy)) continue;
+    const d = Math.abs(gx - p.x) + Math.abs(gy - p.y);
+    if (d > 0 && d < best) { best = d; goal = [gx, gy]; }
   }
-  if (!targets.length) {
-    game.auto = false; updateAutoBtn();
-    toast('이 구역에는 AUTO로 만날 야생 친구가 없어요! (풀숲·던전에서 켜 보세요)', 2200);
-    return;
-  }
-  targets.sort((a, b) => (Math.abs(a.x - p.x) + Math.abs(a.y - p.y)) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y)));
-  for (const tg of targets.slice(0, 14)) {
-    if (tg.x === p.x && tg.y === p.y) {
-      if (tg.kind === 'shrub') { game.autoTarget = null; triggerWildEncounter(); }
-      return;
-    }
-    const path = findPath(p.x, p.y, tg.x, tg.y);
-    if (path && path.length) { game.pathQueue = path; game.autoTarget = tg; return; }
+  if (goal) {
+    const path = findPath(p.x, p.y, goal[0], goal[1]);
+    if (path && path.length) { game.pathQueue = path; game.autoTarget = { kind: 'mon', id: near.id, x: goal[0], y: goal[1] }; }
   }
 }
 
@@ -3353,6 +3489,7 @@ async function travelTo(target) {
   travelLock = true;
   game.state = 'transition';
   game.pathQueue.length = 0; game.tapAutoInteract = false;
+  joyReset();
   $('hintChip').hidden = true;
   const fade = $('travelFade'); fade.classList.add('on');
   sfx('select');
@@ -3458,6 +3595,7 @@ function say(text, ms = 620) {
   });
 }
 function showBattleUI() {
+  joyReset();
   $('battleOverlay').hidden = false;
   $('battlePanel').hidden = false;
   document.body.classList.add('in-battle');
@@ -4133,6 +4271,8 @@ function endBattle(result) {
   autoSave();
   updateHint();
   if (!wasArena) musicSet(zoneMeta(game.zone, game.abyssFloor).music);
+  // v1.1.1: 전투 1승 → 부화장 슬롯의 남은 부화 시간을 등급별로 단축!
+  if (result === 'win') incubatorBattleWin();
   if (game.auto && game.state === 'world' && !game.dialog) setTimeout(() => { if (game.auto && game.state === 'world' && !battle) autoHuntTick(); }, 700);
 }
 function updateBattleAnim(dt) {
@@ -4325,7 +4465,7 @@ async function finishArena(win) {
   checkHiddenUnlocks();
   const info = { win, mode: A.mode, ...res, rival: A.rival.name };
   game._lastArena = info;
-  endBattle('arena');
+  endBattle(win ? 'win' : 'arena');   // v1.1.1: 투기장 승리도 부화 시간 단축에 포함
   const modeName = ARENA_MODES[A.mode].name;
   toast(`${win ? '🏆 승리' : '💧 패배'} · ${modeName} ${res.rp} RP · ${res.tierName} · ${res.rank}위`, 2400);
 }
@@ -4687,8 +4827,8 @@ function setupCanvas() {
   if (!view.canvas._boundTap) {
     view.canvas._boundTap = true;
     view.canvas.addEventListener('pointerdown', (e) => {
-      if (game.state === 'world') { requestTapMove(e.clientX, e.clientY); }
-      else if (game.state === 'battle') advanceMessage();
+      if (game.state === 'battle') { advanceMessage(); return; }
+      if (game.state === 'world') { joyStart(e); }   // v1.1.1: 드래그 = 조이스틱 이동 · 짧은 탭 = 기존 탭 이동
     });
   }
 }
@@ -4713,6 +4853,24 @@ function drawNpcMarkers(ctx, rt, t) {
     ctx.fillStyle = OL; ctx.font = 'bold 16px Jua, Pretendard'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(m, x, y + 1.5);
   }
+}
+function drawExitGuide(ctx, rt, t) {
+  // v1.1.1: 민트 마을 → 이슬 풀숲 출구에 한눈에 보이는 말풍선 안내 (수동 플레이 동선)
+  if (rt.zone !== 'town') return;
+  const ex = rt.objects.find(o => o.type === 'exit' && o.to === 'meadow'); if (!ex) return;
+  const x = ex.x * TILE + 24, y = ex.y * TILE + 24;
+  const bob = Math.sin(t * 4) * 3;
+  ctx.save();
+  ctx.globalAlpha = 0.82 + Math.sin(t * 5) * 0.12;
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(x, y + 2, 20 + Math.sin(t * 5) * 2, 10 + Math.sin(t * 5) * 1.2, 0, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = 1;
+  const bx = x - 108, by = y - 52 + bob;
+  ctx.fillStyle = 'rgba(255, 209, 102, 0.95)'; ctx.strokeStyle = '#4a3b2c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(bx, by, 98, 21, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4a3b2c'; ctx.font = '800 10.5px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('→ 이슬 풀숲 · 필드 전투!', bx + 49, by + 11);
+  ctx.restore();
 }
 function renderWorld(ctx, w, h, t) {
   const rt = curMap, p = game.player, pt = game.partner;
@@ -4741,7 +4899,7 @@ function renderWorld(ctx, w, h, t) {
     draws.push({ y: (o.y + (o.h || 1)) * TILE, kind: 'obj', o });
   }
   for (const m of field.mons) draws.push({ y: m.py + 14, kind: 'fmon', m });
-  for (const c of field.cores) draws.push({ y: c.py + 8, kind: 'core', c });
+  for (const c of field.eggs) draws.push({ y: c.py + 8, kind: 'egg', c });
   for (const pet of field.pets) draws.push({ y: pet.py + 12, kind: 'fpet', pet });
   draws.push({ y: p.py + 15, kind: 'player' });
   draws.sort((a, b) => a.y - b.y);
@@ -4749,7 +4907,7 @@ function renderWorld(ctx, w, h, t) {
   for (const d of draws) {
     if (d.kind === 'obj') { drawObject(ctx, d.o, rt.key, t); }
     else if (d.kind === 'fmon') drawFieldMonster(ctx, d.m, t);
-    else if (d.kind === 'core') drawFieldCore(ctx, d.c, t);
+    else if (d.kind === 'egg') drawFieldEgg(ctx, d.c, t);
     else if (d.kind === 'fpet') drawFieldPet(ctx, d.pet, t);
     else {
       if (eff) drawWorldEffect(ctx, p.px, p.py, eff, t);
@@ -4770,6 +4928,7 @@ function renderWorld(ctx, w, h, t) {
     }
   }
   drawNpcMarkers(ctx, rt, t);
+  drawExitGuide(ctx, rt, t);
   drawFx(ctx, t);
   ctx.restore();
   if (rt.kind === 'cave' || rt.kind === 'abyss') {
@@ -4811,10 +4970,32 @@ function updateHUD() {
   $('miniName').textContent = lead.name; $('miniLv').textContent = 'Lv.' + lead.level;
   const mx = bossMaxHp(lead); $('miniHpFill').style.width = clamp(lead.hp / mx * 100, 0, 100) + '%';
   $('goldVal').textContent = game.gold;
-  $('ballVal').textContent = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'ball').reduce((a, k) => a + (game.bag[k] || 0), 0);
+  // v1.1.1: 상단 알 배지 (보유 알 + 부화장 슬롯) · 클릭 시 부화장 탭 열기 · 부화 완료 시 반짝
+  const eb = $('eggBadge'), bv = $('ballVal');
+  if (bv) bv.textContent = eggsBadgeCount();
+  const readyNow = incubatorReadyAny();
+  if (eb) eb.classList.toggle('ready', readyNow);
+  const ed = $('eggReadyDot'); if (ed) ed.hidden = !readyNow;
   drawMiniPortrait(lead);
   updateModalCur();
   $('questChip').hidden = false;
+  updateFieldGuide();
+}
+let _guideKey = '';
+function updateFieldGuide() {
+  const el = $('fieldGuide'); if (!el) return;
+  const zt = $('zoneTitle');
+  const ztVisible = !!zt && !zt.hidden && !zt.classList.contains('fade');
+  let key = 'hide', text = '';
+  if (game.state === 'world' && curMap && game.zone === 'town' && !ztVisible) {
+    if (game.auto) { key = 'auto'; text = '🤖 AUTO 출격! 이슬 풀숲으로 이동 중…'; }
+    else { key = 'town'; text = '→ 이슬 풀숲으로 나가면 바로 필드 전투!'; }
+  }
+  if (key === _guideKey) return;
+  _guideKey = key;
+  if (key === 'hide') { el.hidden = true; el.dataset.kind = ''; return; }
+  el.hidden = false; el.dataset.kind = key;
+  const t = $('fieldGuideText'); if (t) t.textContent = text;
 }
 function drawMiniPortrait(c) {
   const cv = $('miniCv'); if (!cv) return;
@@ -4824,7 +5005,7 @@ function drawMiniPortrait(c) {
 
 /* ───────────── 32. 모달 (메뉴 탭 · 상점 · 퀘스트) ───────────── */
 const TABS = [
-  { id: 'party', label: '파티' }, { id: 'mix', label: '합성' }, { id: 'bag', label: '가방' }, { id: 'dex', label: '도감' },
+  { id: 'party', label: '파티' }, { id: 'eggs', label: '부화' }, { id: 'mix', label: '합성' }, { id: 'bag', label: '가방' }, { id: 'dex', label: '도감' },
   { id: 'arena', label: '대전' }, { id: 'shop', label: '상점' }, { id: 'save', label: '저장' },
 ];
 let modalTab = 'party';
@@ -4834,8 +5015,9 @@ function openMenu(tab) {
   if (game.state === 'battle' || game.state === 'transition' || game.state === 'menu' || game.state === 'shop') return;
   if (game.state === 'dialog') { game.dialog = null; $('dialogBox').hidden = true; }
   game.state = 'menu'; game.pathQueue.length = 0; game.tapAutoInteract = false;
+  joyReset();
   modalMode = 'menu'; modalTab = tab || 'party';
-  mixResetState();
+  mixResetState(); hatchResetState();
   $('modal').hidden = false; $('modalTabs').hidden = false;
   $('hintChip').hidden = true;
   renderMenu();
@@ -4853,6 +5035,7 @@ function closeModal() {
   if ($('modal').hidden) return;
   $('modal').hidden = true;
   if (mixBusy || mixAnimPhase) mixResetState();
+  if (hatchAnim) hatchResetState();
   if (game.state === 'menu' || game.state === 'shop' || game.state === 'menu') { game.state = 'world'; }
   sfx('cancel');
   updateHUD(); updateHint(); updateQuestChip();
@@ -4861,7 +5044,7 @@ function closeModal() {
 function updateModalCur() {
   const el = $('modalCur'); if (!el) return;
   const balls = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'ball').reduce((a, k) => a + (game.bag[k] || 0), 0);
-  el.innerHTML = `<span class="mcur gold">✦ ${game.gold}</span><span class="mcur coin">🪙 ${game.coins}</span><span class="mcur dia">💎 ${game.diamonds}</span><span class="mcur shard">별빛 조각 ${game.shards || 0}/10</span><span class="mcur orb">● ${balls}</span>`;
+  el.innerHTML = `<span class="mcur gold">✦ ${game.gold}</span><span class="mcur coin">🪙 ${game.coins}</span><span class="mcur dia">💎 ${game.diamonds}</span><span class="mcur shard">별빛 조각 ${game.shards || 0}/10</span><span class="mcur orb">● ${balls}</span><span class="mcur dust">✨ ${game.stardust || 0}</span><span class="mcur eggc">🥚 ${eggsBadgeCount()}</span>`;
 }
 function buildTabs() {
   const box = $('modalTabs'); box.innerHTML = '';
@@ -4876,10 +5059,11 @@ function renderMenu() {
   if (modalMode === 'quest') return renderQuestModal();
   $('modalTabs').hidden = false;
   buildTabs(); updateModalCur();
-  const titles = { party: '🐾 파티 · 직업', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 조합 레시피', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
+  const titles = { party: '🐾 파티 · 직업', eggs: '🥚 부화장', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 조합 레시피', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
   $('modalTitle').textContent = titles[modalTab] || '메뉴';
   const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
   if (modalTab === 'party') renderPartyTab(body);
+  else if (modalTab === 'eggs') renderEggsTab(body);
   else if (modalTab === 'mix') renderMixTab(body);
   else if (modalTab === 'bag') renderBagTab(body);
   else if (modalTab === 'dex') renderDexTab(body);
@@ -5067,9 +5251,10 @@ function renderShop() {
   const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
   body.appendChild(makeEl('div', 'note', `별가루 <b>✦ ${game.gold}</b> — 배틀과 퀘스트로 모아요!`));
   SHOP_ITEMS.forEach(it => {
-    const item = ITEMS[it.key], cnt = game.bag[it.key] || 0;
+    const item = it.egg ? { name: EGG_INFO[it.egg].name, desc: '부화장에서 개봉! ' + EGG_ODDS_TEXT[it.egg] } : ITEMS[it.key];
+    const cnt = it.egg ? game.eggs.filter(e => e.rarity === it.egg).length : (game.bag[it.key] || 0);
     const row = makeEl('div', 'shoprow');
-    row.appendChild(makeEl('div', 'sinfo', `<div class="sname">${item.name} <span class="scost">보유 ×${cnt}</span></div><div class="sdesc">${item.desc}</div>`));
+    row.appendChild(makeEl('div', 'sinfo', `<div class="sname">${item.name} <span class="scost">보유 ${it.egg ? '알' : ''} ×${cnt}</span></div><div class="sdesc">${item.desc}</div>`));
     const b = makeEl('button', 'btn sm', `✦ ${it.price} 구매`);
     b.dataset.buy = it.key;
     b.disabled = game.gold < it.price;
@@ -5081,10 +5266,12 @@ function renderShop() {
 function buyShopItem(key) {
   const it = SHOP_ITEMS.find(s => s.key === key); if (!it) return;
   if (game.gold < it.price) { toast('별가루가 부족해요!'); return; }
-  game.gold -= it.price; addItem(key, 1);
+  game.gold -= it.price;
+  if (it.egg) addEgg(it.egg, 1); else addItem(key, 1);
   game.stats.shopBuys = (game.stats.shopBuys || 0) + 1;
   if (key === 'ballNormal') game.story.counters.boughtBallNormal = (game.story.counters.boughtBallNormal || 0) + 1;
-  sfx('coin'); toast(`🛍️ ${ITEMS[key].name} 구매 완료! (보유 ${game.bag[key]}개)`);
+  const boughtName = it.egg ? EGG_INFO[it.egg].name : ITEMS[key].name;
+  sfx('coin'); toast(`🛍️ ${boughtName} 구매 완료! (${it.egg ? '보유 알' : '보유'} ${it.egg ? game.eggs.filter(e => e.rarity === it.egg).length : game.bag[key]}개)`);
   updateHUD(); updateQuestChip(); checkHiddenUnlocks();
   if (modalMode === 'shop') renderShop(); else renderMenu();
   autoSave();
@@ -5267,6 +5454,8 @@ function loop(ts) {
   if (game.state === 'title') { worldT += dt; }
   else updateWorld(dt);
   renderFrame(t, dt);
+  updateFieldGuide();
+  if (game.state === 'menu' && modalTab === 'eggs') refreshIncubatorDom();
   musicTick();
 }
 function enterGame() {
@@ -5305,14 +5494,11 @@ function bindInput() {
     else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'b' || e.key === 'B') { if (!e.repeat) pressB(); }
   });
   window.addEventListener('keyup', (e) => { keyDir(e, false); });
-  window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = false; });
-  document.querySelectorAll('.dp').forEach(btn => {
-    const dir = btn.dataset.dir;
-    const down = (e) => { e.preventDefault(); dpadHeld[dir] = true; btn.classList.add('on'); if (game.state === 'battle') advanceMessage(); };
-    const up = (e) => { dpadHeld[dir] = false; btn.classList.remove('on'); };
-    btn.addEventListener('pointerdown', down);
-    btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
-  });
+  window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = false; joyReset(); });
+  // v1.1.1: 터치 드래그 조이스틱 (포인터 이동·놓기·취소는 윈도우에서 추적)
+  window.addEventListener('pointermove', joyMove);
+  window.addEventListener('pointerup', joyEnd);
+  window.addEventListener('pointercancel', (e) => { if (joy.active && e.pointerId === joy.id) joyReset(); });
   const bindPush = (el, fn) => {
     if (!el) return;
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('on'); fn(); });
@@ -5327,6 +5513,7 @@ function bindInput() {
   $('modalClose').addEventListener('click', closeModal);
   $('modalBackdrop').addEventListener('click', closeModal);
   $('questChip').addEventListener('click', () => { if (game.state === 'world') openQuestModal(); });
+  const eb = $('eggBadge'); if (eb) eb.addEventListener('click', () => { if (game.state === 'world') { openMenu('eggs'); } });
   document.querySelectorAll('#panelMain .cmd').forEach(b => {
     b.addEventListener('click', () => {
       if (!battle || battle.phase !== 'menu') return;
@@ -5534,7 +5721,7 @@ function doMix(uidA, uidB, opts = {}) {
 }
 
 /* ───────────── 36. v1.1.0 오픈필드: 동행 펫 · 야생 몬스터 · 영혼석 코어 ───────────── */
-const field = { mons: [], cores: [], pets: [], trail: [[0, 0]], zoneKey: null, spawnT: 2, uidSeq: 1, coreSeq: 1 };
+const field = { mons: [], eggs: [], pets: [], trail: [[0, 0]], zoneKey: null, spawnT: 2, uidSeq: 1, eggSeq: 1 };
 
 function followTargets() {
   const t = (game.followTeam || []).filter(uid => game.party.some(c => c.uid === uid));
@@ -5562,7 +5749,7 @@ function syncFieldPets() {
 function resetFieldForMap(p, dir) {
   if (!p) return;
   field.trail = initTrail(p.px, p.py, dir || 'down');
-  field.pets = []; field.cores = []; field.mons = [];
+  field.pets = []; field.eggs = []; field.mons = [];
   syncFieldPets();
   field.zoneKey = curMap ? curMap.key : null;
   field.spawnT = FIELD.RESPAWN;
@@ -5570,7 +5757,24 @@ function resetFieldForMap(p, dir) {
 }
 function fieldMonCap() {
   if (!curMap || game.zone === 'town') return 0;
-  return clamp(Math.round((curMap.w * curMap.h) / 95), 3, 7);
+  return clamp(Math.round((curMap.w * curMap.h) / 85), 4, 6);   // v1.1.1: 필드마다 4~6마리
+}
+function fieldPickSpawnNear(p, minTiles, maxTiles) {
+  // v1.1.1: 필드 입장 직후 플레이어 시야 안(가까운 거리)에 야생 몬스터가 이미 살아 움직이게
+  const rt = curMap; if (!rt || !p) return null;
+  const cands = [];
+  for (let y = 0; y < rt.h; y++) for (let x = 0; x < rt.w; x++) {
+    if (!canWalk(x, y)) continue;
+    if (rt.tiles[y][x] === 'm') continue;
+    const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy);
+    if (d < minTiles || d > maxTiles) continue;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 4) continue;   // 화면(시야) 안
+    if (field.mons.some(m => m.x === x && m.y === y)) continue;
+    if (rt.objects.some(o => (o.type === 'exit' || o.type === 'stairs' || o.type === 'shrine' || o.type === 'portal' || o.type === 'clue' || o.type === 'plate' || o.type === 'chest') && o.x === x && o.y === y)) continue;
+    cands.push([x, y]);
+  }
+  if (!cands.length) return null;
+  return cands[Math.floor(Math.random() * cands.length)];
 }
 function fieldWalkable(px, py) {
   const rt = curMap; if (!rt) return false;
@@ -5612,38 +5816,43 @@ function makeFieldMonster(species, level, tx, ty, opts = {}) {
     px: tx * TILE + TILE / 2, py: ty * TILE + TILE / 2, x: tx, y: ty, homeX: tx, homeY: ty,
     tx: tx, ty: ty, dir: 'down', hp, maxHp: hp, state: 'wander', mt: 0, target: null,
     spawnT: 0.45, flashT: 0, hurtT: 0, kx: 0, ky: 0, atkCd: 0.4, bob: Math.random() * 6,
-    stun: 0, coreForce: !!opts.core,
+    stun: 0, eggForce: !!(opts.egg || opts.core),
     size: rar === 'legend' ? 46 : rar === 'rare' ? 42 : rar === 'uncommon' ? 38 : 36,
   };
   field.mons.push(m);
   return m;
 }
 function spawnInitialMonsters() {
-  const cap = fieldMonCap(); if (!cap) return;
+  // v1.1.1: 필드 입장 직후 가까운 거리(시야 안)에 4~6마리가 이미 살아 움직이게 배치 → 나가자마자 동행 펫이 반응
+  const cap = fieldMonCap(); if (!cap || !game.player) return;
   for (let i = 0; i < cap; i++) {
     const pick = fieldPickWild();
-    const t = fieldPickSpawn(5.2);
-    if (t) makeFieldMonster(pick.s, pick.level, t[0], t[1]);
+    let t = fieldPickSpawnNear(game.player, 1.7, i === 0 ? 3.0 : 4.2);
+    if (!t) t = fieldPickSpawnNear(game.player, 1.2, 5.5);
+    if (!t) t = fieldPickSpawn(3.0);
+    if (t) { const m = makeFieldMonster(pick.s, pick.level, t[0], t[1]); if (m) m.spawnT = 0.3; }
   }
 }
-function spawnCoreDrop(species, level, px, py, opts = {}) {
-  const core = {
-    id: field.coreSeq++, species, level: level | 0 || 5, px, py, z: 12, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 30,
+/* v1.1.1: 처치 시 동료 즉시 합류 대신 등급별 「펫 알」이 떨어져 자석 루팅 → game.eggs 보관함 (부화장에서 가챠 부화!) */
+function spawnEggDrop(eggRarity, px, py, opts = {}) {
+  const info = EGG_INFO[eggRarity] || EGG_INFO.common;
+  const egg = {
+    id: field.eggSeq++, rarity: info.id, px, py, z: 14, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 30,
     t: 0, grace: opts.grace !== undefined ? opts.grace : FIELD.CORE_GRACE, magnet: false, seed: Math.random() * 6,
   };
-  field.cores.push(core);
-  spawnFloater(px, py - 38, '💠 영혼석!', '#c9b6ff', 1.15);
+  field.eggs.push(egg);
+  spawnFloater(px, py - 38, '🥚 ' + info.name + '!', '#fff1b8', 1.15);
   sfx('evolve');
-  return core;
+  return egg;
 }
-function updateCores(dt) {
+function updateEggs(dt) {
   const p = game.player; if (!p) return;
-  for (let i = field.cores.length - 1; i >= 0; i--) {
-    const c = field.cores[i];
+  for (let i = field.eggs.length - 1; i >= 0; i--) {
+    const c = field.eggs[i];
     c.t += dt;
     if (c.t < 0.5) {
       c.px += c.vx * dt; c.py += c.vy * dt; c.vx *= (1 - 2.2 * dt); c.vy *= (1 - 2.2 * dt);
-      c.z = Math.max(0, 12 * (1 - c.t / 0.5));
+      c.z = Math.max(0, 14 * (1 - c.t / 0.5));
     } else c.z = 0;
     if (c.t < c.grace) continue;
     const dx = p.px - c.px, dy = p.py - 8 - c.py, d = Math.hypot(dx, dy) || 1;
@@ -5652,32 +5861,26 @@ function updateCores(dt) {
     if (c.magnet) {
       const sp = Math.min(d, (220 + (c.t - c.grace) * 260) * dt);
       c.px += dx / d * sp; c.py += dy / d * sp;
-      if (d <= FIELD.CORE_PICK) collectCore(c, i);
+      if (d <= FIELD.CORE_PICK) collectEgg(c, i);
     }
   }
 }
-function collectCore(core, idx) {
-  if (idx === undefined) idx = field.cores.indexOf(core);
-  if (idx >= 0) field.cores.splice(idx, 1);
-  const sid = core.species, sp = SPECIES[sid]; if (!sp) return;
-  game.cores[sid] = (game.cores[sid] || 0) + 1;
-  game.stats.fieldCores = (game.stats.fieldCores || 0) + 1;
-  game.stats.catches = (game.stats.catches || 0) + 1;
-  const z = game.zone;
-  game.stats.catchesByZone[z] = (game.stats.catchesByZone[z] || 0) + 1;
-  dexMarkCaught(sid);
-  const c = createCritter(sid, core.level);
-  if (game.box.length < 80) game.box.push(c); else game.box[game.box.length - 1] = c;
+function collectEgg(egg, idx) {
+  if (idx === undefined) idx = field.eggs.indexOf(egg);
+  if (idx >= 0) field.eggs.splice(idx, 1);
+  const info = EGG_INFO[egg.rarity] || EGG_INFO.common;
+  if (game.eggs.length >= 60) { toast('알 보관함이 가득 찼어요! (최대 60개)', 1800); return; }
+  game.eggs.push({ id: game.eggSeq++, rarity: info.id });
+  game.stats.eggsFound = (game.stats.eggsFound || 0) + 1;
+  game.stats.fieldCores = (game.stats.fieldCores || 0) + 1;   // 구 세이브 호환 카운터
   const p = game.player;
   sfx('catch');
   if (p) {
-    spawnRing(p.px, p.py - 6, TYPES[sp.type].deep, 0.4);
-    spawnParts(p.px, p.py - 10, ['#b79cff', '#7fe8d4', '#fff6b0'], 14, 'star', 1.1);
-    spawnFloater(p.px, p.py - 46, '💠 ' + sp.name + ' 합류!', '#e6dcff', 1.4);
+    spawnRing(p.px, p.py - 6, info.color, 0.4);
+    spawnParts(p.px, p.py - 10, [info.color, info.glow, '#fff6b0'], 14, 'star', 1.1);
+    spawnFloater(p.px, p.py - 46, '🥚 ' + info.name + ' 획득!', '#fff6b0', 1.4);
   }
-  toast(`💠 ${josa(sp.name, '을', '를')} 영혼석에서 되살렸다! 보관함에 새 동료 합류 (보유 코어 ${game.cores[sid]})`, 2300);
-  onCatchStory(z);
-  checkDexMilestones(); checkHiddenUnlocks();
+  toast(`🥚 ${josa(info.name, '을', '를')} 주웠어요! 메뉴 「부화」 부화장에 넣어 부화시켜 보세요 (보유 알 ${eggsOwnedCount()})`, 2200);
   updateHUD(); updateQuestChip(); autoSave();
 }
 function fieldGainExp(c, amt) {
@@ -5744,10 +5947,13 @@ function killFieldMonster(m, killer) {
   const ty = TYPES[m.type];
   spawnParts(m.px, m.py - 10, [ty.deep, ty.soft, '#fff6b0'], 16, 'star', 1.3);
   spawnRing(m.px, m.py - 8, ty.deep, 0.45);
-  const drops = [{ label: '+' + gold + ' ✦', color: '#ffd166' }];
+  const dust = 1 + Math.max(0, RARITY_ORDER.indexOf(m.rarity));
+  addStardust(dust);
+  const drops = [{ label: '+' + gold + ' ✦', color: '#ffd166' }, { label: '+' + dust + ' ✨', color: '#c9b6ff' }];
   if (game.player) spawnLootBurst(m.px, m.py - 12, drops, { x: game.player.px, y: game.player.py - 16 });
-  const chance = m.coreForce ? 1 : (MIX_CORE_CHANCE[m.rarity] || 0.5);
-  if (Math.random() < chance) spawnCoreDrop(m.species, m.level, m.px, m.py);
+  const chance = m.eggForce ? 1 : (MIX_CORE_CHANCE[m.rarity] || 0.5);
+  if (Math.random() < chance) spawnEggDrop(m.rarity, m.px, m.py);
+  incubatorBattleWin();   // v1.1.1: 필드 사냥 1승 → 부화장 슬롯 시간 단축!
   sfx('coin');
   updateHUD();
 }
@@ -5789,7 +5995,7 @@ function moveMonsterTowards(m, tx, ty, speed, dt) {
 function updateField(dt) {
   if (!curMap || !game.player || game.state !== 'world') return;
   const p = game.player;
-  if (field.zoneKey !== curMap.key) { field.zoneKey = curMap.key; field.mons = []; field.cores = []; }
+  if (field.zoneKey !== curMap.key) { field.zoneKey = curMap.key; field.mons = []; field.eggs = []; }
   field.spawnT -= dt;
   if (field.spawnT <= 0) {
     field.spawnT = FIELD.RESPAWN;
@@ -5806,6 +6012,7 @@ function updateField(dt) {
     m.flashT = Math.max(0, m.flashT - dt);
     m.hurtT = Math.max(0, m.hurtT - dt);
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
+    if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); continue; }   // v1.1.1: 선제 기절 중에는 멈춤
     if (Math.abs(m.kx) > 4 || Math.abs(m.ky) > 4) {
       const nx = m.px + m.kx * dt, ny = m.py + m.ky * dt;
       if (fieldWalkable(nx, m.py)) m.px = nx; else m.kx = 0;
@@ -5852,7 +6059,7 @@ function updateField(dt) {
     const gx = m.tx * TILE + TILE / 2, gy = m.ty * TILE + TILE / 2;
     if (Math.hypot(gx - m.px, gy - m.py) > 6) moveMonsterTowards(m, gx, gy, FIELD.MON_SPEED, dt);
   }
-  updateCores(dt);
+  updateEggs(dt);
 }
 function updatePet(pet, i, dt, inWorld) {
   const p = game.player, c = partyCritter(pet.uid);
@@ -6047,29 +6254,36 @@ function drawFieldMonster(ctx, m, t) {
   }
   ctx.restore();
 }
-function drawFieldCore(ctx, c, t) {
-  const sp = SPECIES[c.species]; if (!sp) return;
-  const ty = TYPES[sp.type];
+function drawFieldEgg(ctx, c, t) {
+  const info = EGG_INFO[c.rarity] || EGG_INFO.common;
   const bob = Math.sin(t * 4 + c.seed) * 3;
-  const x = c.px, y = c.py - 10 - (c.z || 0) + bob;
+  const x = c.px, y = c.py - 12 - (c.z || 0) + bob;
   ctx.save();
   ctx.globalAlpha = 0.3; ctx.fillStyle = '#1a2230';
   ctx.beginPath(); ctx.ellipse(c.px, c.py + 8, 10, 4, 0, 0, TAU); ctx.fill();
-  const g = ctx.createRadialGradient(x, y, 1, x, y, 24);
-  g.addColorStop(0, 'rgba(220,205,255,0.85)'); g.addColorStop(0.5, 'rgba(183,156,255,0.35)'); g.addColorStop(1, 'rgba(183,156,255,0)');
-  ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.fillRect(x - 26, y - 26, 52, 52);
+  const g = ctx.createRadialGradient(x, y, 1, x, y, 26);
+  g.addColorStop(0, info.glow); g.addColorStop(0.55, info.color); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = 0.5; ctx.fillStyle = g; ctx.fillRect(x - 28, y - 28, 56, 56);
   ctx.globalAlpha = 1;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2 + c.seed) * 0.25);
-  cTri(ctx, [[0, -13], [11, -3], [0, 13]], ty.deep, { lw: 2.4 });
-  cTri(ctx, [[0, -13], [-11, -3], [0, 13]], ty.soft, { lw: 2.4 });
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(-3, -5, 2.2, 0, TAU); ctx.fill();
+  // 달걀 모양 (등급별 색상 · 반점 · 광택)
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2 + c.seed) * 0.16);
+  ctx.beginPath(); ctx.ellipse(0, 0, 10.5, 13.5, 0, 0, TAU);
+  ctx.fillStyle = '#fffaf0'; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.globalAlpha = 0.55; ctx.fillStyle = info.color; ctx.beginPath(); ctx.ellipse(0, 9, 12, 9, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.strokeStyle = OL; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.fillStyle = info.color; ctx.beginPath(); ctx.ellipse(-4, 3, 2.6, 2.2, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(4, 7, 2.2, 1.8, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1, -5, 1.8, 1.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(-3, -6.5, 2, 0, TAU); ctx.fill();
   ctx.restore();
   for (let i = 0; i < 3; i++) {
     const a = t * 3 + i * 2.1 + c.seed;
     ctx.globalAlpha = 0.5 + Math.sin(t * 7 + i * 2) * 0.4;
-    ctx.fillStyle = i % 2 ? '#fff6b0' : '#d9c9ff';
-    const sx = x + Math.cos(a) * 15, sy = y + Math.sin(a * 1.4) * 12;
-    ctx.beginPath(); for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; const rr = k % 2 ? 1.1 : 3.2; ctx.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = i % 2 ? '#fff6b0' : info.glow;
+    const sx = x + Math.cos(a) * 17, sy = y + Math.sin(a * 1.4) * 13;
+    ctx.beginPath(); for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; const rr = k % 2 ? 1.1 : 3.2; ctx.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an * 1) * rr); } ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
@@ -6092,7 +6306,9 @@ function mixPetRow(c, selected) {
   row.dataset.mixPet = c.uid;
   row.appendChild(makeMixThumb(c, 40));
   const info = makeEl('div', 'minfo');
-  const mixBadge = c.mix ? `<span class="mixbadge" style="background:${c.mix.aura}">${c.mix.mutation ? '✦ ' : ''}합성 ${c.mix.tier}</span>` : '';
+  const mixBadge = c.mix ? (c.mix.hatched
+    ? `<span class="mixbadge" style="background:${c.mix.aura}">✦ 별빛 변이</span>`
+    : `<span class="mixbadge" style="background:${c.mix.aura}">${c.mix.mutation ? '✦ ' : ''}합성 ${c.mix.tier}</span>`) : '';
   info.innerHTML = `<div class="mname">${c.name}${mixBadge}</div><div class="msub">Lv.${c.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${rar.name} · ⚡${critterPower(c)}</div>`;
   row.appendChild(info);
   if (selected) row.appendChild(makeEl('span', 'msel', selected));
@@ -6174,7 +6390,7 @@ function mixRecipeBook() {
   const wrap = makeEl('div', '');
   const recs = game.mixRecipes || {};
   const keys = Object.keys(recs);
-  wrap.appendChild(makeEl('div', 'sec-title', `📖 조합 레시피 북 <small>발견 ${keys.length}개 · 보유 코어 💠${coresTotal()}</small>`));
+  wrap.appendChild(makeEl('div', 'sec-title', `📖 조합 레시피 북 <small>발견 ${keys.length}개 · 보유 알 🥚${eggsBadgeCount()}</small>`));
   wrap.appendChild(makeEl('div', 'note', '같은 등급 2마리 → 등급 한 단계 ▲ · 다른 속성 2마리 → 시너지 칭호(폭풍의 · 심해 · 새벽 · 화산의 …)와 전용 기술 · 매 조합 12% 확률로 별빛 히든 변이!'));
   if (!keys.length) wrap.appendChild(makeEl('div', 'card', '<div style="font-size:11px;color:#7a6855">아직 기록된 조합이 없어요. 첫 합성을 하면 여기에 레시피가 기록돼요!</div>'));
   keys.sort((x, y) => (recs[y].count || 0) - (recs[x].count || 0)).forEach(k => {
@@ -6215,7 +6431,7 @@ function renderMixTab(body) {
     body.appendChild(mixRecipeBook());
     return;
   }
-  body.appendChild(makeEl('div', 'note', `🧬 <b>펫 합성소</b> — 펫 2마리를 합쳐 더 강한 펫으로! 같은 등급이면 <b>등급 한 단계 ▲</b>, 속성이 다르면 <b>시너지 칭호</b>와 전용 기술이 붙어요.<br>보유 코어 💠${coresTotal()} · 합성 ${game.stats.mixes || 0}회 · 레시피 ${Object.keys(game.mixRecipes || {}).length}개 발견`));
+  body.appendChild(makeEl('div', 'note', `🧬 <b>펫 합성소</b> — 펫 2마리를 합쳐 더 강한 펫으로! 같은 등급이면 <b>등급 한 단계 ▲</b>, 속성이 다르면 <b>시너지 칭호</b>와 전용 기술이 붙어요.<br>보유 알 🥚${eggsBadgeCount()} · 합성 ${game.stats.mixes || 0}회 · 레시피 ${Object.keys(game.mixRecipes || {}).length}개 발견`));
   body.appendChild(makeEl('div', 'sec-title', `재료 펫 선택 <small>${mixSel.length}/2 · 파티 ${game.party.length} · 보관함 ${game.box.length}</small>`));
   const grid = makeEl('div', 'mix-grid');
   all.forEach(c => grid.appendChild(mixPetRow(c, mixSel.indexOf(c.uid) === 0 ? 'A' : mixSel.indexOf(c.uid) === 1 ? 'B' : '')));
@@ -6247,6 +6463,299 @@ function renderMixTab(body) {
     body.appendChild(makeEl('div', 'note', `재료 펫을 ${2 - mixSel.length}마리 더 골라 주세요.`));
   }
   body.appendChild(mixRecipeBook());
+}
+
+/* ───────────── 39. v1.1.1 펫 알 · 부화장(올 랜덤 가챠 · 시간/전투 부화 · 별빛 가루 즉시 부화) ───────────── */
+let hatchAnim = null;   // null | { slot, egg:{id,rarity}, phase:'shake'|'glow'|'result', outcome, result }
+let hatchT1 = null, hatchT2 = null;
+let _incTickT = 0, _incLastReady = '';
+function hatchResetState() {
+  clearTimeout(hatchT1); clearTimeout(hatchT2);
+  hatchAnim = null;
+}
+function eggsOwnedCount() { return (game.eggs || []).length; }
+function eggsInSlotsCount() { return (game.incubatorSlots || []).filter(Boolean).length; }
+function eggsBadgeCount() { return eggsOwnedCount() + eggsInSlotsCount(); }
+function eggRemainingMs(slot, now) {
+  if (!slot) return 0;
+  const n = now === undefined ? Date.now() : now;
+  return Math.max(0, slot.total - (n - slot.startAt));
+}
+function incubatorReadyAny() { return (game.incubatorSlots || []).some(s => s && eggRemainingMs(s) <= 0); }
+function fmtClock(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function eggEquip(eggId) {
+  const i = (game.eggs || []).findIndex(e => e.id === eggId); if (i < 0) return -1;
+  if (!Array.isArray(game.incubatorSlots)) game.incubatorSlots = [null, null, null];
+  const free = game.incubatorSlots.findIndex(s => !s);
+  if (free < 0) { toast('부화장 슬롯이 가득 찼어요! (3칸 모두 사용 중)', 1700); return -1; }
+  const egg = game.eggs.splice(i, 1)[0];
+  game.incubatorSlots[free] = { id: egg.id, rarity: egg.rarity, startAt: Date.now(), total: EGG_INFO[egg.rarity].time * 1000 };
+  const info = EGG_INFO[egg.rarity];
+  sfx('ok');
+  toast(`🥚 ${josa(info.name, '을', '를')} 부화장 ${free + 1}번 슬롯에 넣었어요! ⏱ ${info.time}초 · 전투 1승 −${info.reduce}초`, 2000);
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+  return free;
+}
+function eggUnequip(slotIdx) {
+  const s = game.incubatorSlots[slotIdx]; if (!s) return false;
+  game.incubatorSlots[slotIdx] = null;
+  game.eggs.push({ id: s.id, rarity: s.rarity });
+  sfx('cancel'); toast('🥚 알을 슬롯에서 꺼내 보관함에 넣었어요');
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+  return true;
+}
+function eggInstant(slotIdx) {
+  const s = game.incubatorSlots[slotIdx]; if (!s) return false;
+  if (eggRemainingMs(s) <= 0) return true;
+  const info = EGG_INFO[s.rarity];
+  if ((game.stardust || 0) < info.powder) {
+    toast(`✨ 별빛 가루가 부족해요! (필요 ${info.powder} · 보유 ${game.stardust || 0}) — 필드 사냥·퀘스트로 모아요!`, 1900);
+    sfx('cancel'); return false;
+  }
+  addStardust(-info.powder);
+  s.startAt = Date.now() - s.total;
+  sfx('levelup');
+  toast(`✨ 별빛 가루 ${info.powder}개로 즉시 부화 준비 완료! 「🥚 깨우기」를 눌러 주세요!`, 2000);
+  updateHUD(); updateModalCur(); autoSave();
+  if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+  return true;
+}
+function incubatorBattleWin() {
+  const slots = game.incubatorSlots || [];
+  let any = false, becameReady = false, reduced = 0;
+  const now = Date.now();
+  for (const s of slots) {
+    if (!s) continue;
+    const rem = eggRemainingMs(s, now);
+    if (rem <= 0) continue;
+    const info = EGG_INFO[s.rarity];
+    s.startAt -= Math.min(rem, info.reduce * 1000);
+    any = true; reduced = Math.max(reduced, info.reduce);
+    if (eggRemainingMs(s, now) <= 0) becameReady = true;
+  }
+  if (any && game.player) spawnFloater(game.player.px, game.player.py - 62, '🥚 -' + reduced + '초', '#ffe58a', 1.0);
+  if (becameReady) toast('🥚 알이 부화할 준비가 됐어요! 상단 알 배지 → 부화장에서 「🥚 깨우기」를 눌러 주세요!', 2300);
+  if (any) { updateHUD(); autoSave(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); }
+}
+function eggOutcomeRarity(grade, rand) {
+  const table = EGG_ODDS[grade]; if (!table) return 'common';
+  const r = clamp(rand(), 0, 0.999999); let acc = 0, out = table[table.length - 1].r;
+  for (const row of table) { acc += row.p; if (r < acc - 1e-9) { out = row.r; break; } }
+  return out;
+}
+function eggPoolFor(rarity) { return DEX_ORDER.filter(s => SPECIES[s] && SPECIES[s].rarity === rarity); }
+// 올 랜덤 가챠 추첨: 알 등급 → 결과 희귀도 확률표 → 24종 풀 균등 → 별빛 변이 3% (+ 행운 게이지 천장)
+function rollEggHatch(grade, opts = {}) {
+  const rand = opts.rand || Math.random;
+  let rarity = opts.forceRarity || eggOutcomeRarity(grade, rand);
+  let pityHit = false;
+  const pity = opts.pity !== undefined ? opts.pity : (game.hatchPity || 0);
+  if (!opts.forceRarity && pity >= EGG_PITY_MAX - 1 && (rarity === 'common' || rarity === 'uncommon')) { rarity = 'rare'; pityHit = true; }
+  const pool = eggPoolFor(rarity);
+  const species = opts.forceSpecies || pool[Math.floor(clamp(rand(), 0, 0.999999) * pool.length) % pool.length] || 'quokka';
+  const mutation = opts.forceMutation !== undefined ? !!opts.forceMutation : (rand() < EGG_MUTATION_CHANCE);
+  return { rarity, species, mutation, pityHit };
+}
+function eggReadySlot(slotIdx) {
+  const s = game.incubatorSlots[slotIdx];
+  if (!s) { toast('슬롯에 알이 없어요'); return null; }
+  if (eggRemainingMs(s) > 0) { toast('⏳ 아직 부화 중이에요! (남은 시간 ' + fmtClock(eggRemainingMs(s)) + ' · 전투 1승 −' + EGG_INFO[s.rarity].reduce + '초 / ✨ 별빛 가루 즉시 부화)', 2000); return null; }
+  return s;
+}
+function startHatchFlow(slotIdx) {
+  if (hatchAnim) return false;
+  const s = eggReadySlot(slotIdx); if (!s) return false;
+  hatchAnim = { slot: slotIdx, egg: { id: s.id, rarity: s.rarity }, phase: 'shake', outcome: null, result: null };
+  sfx('evolve');
+  if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+  clearTimeout(hatchT1); clearTimeout(hatchT2);
+  hatchT1 = setTimeout(() => {
+    if (!hatchAnim) return;
+    hatchAnim.phase = 'glow';
+    hatchAnim.outcome = rollEggHatch(hatchAnim.egg.rarity);
+    if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+    sfx('levelup');
+  }, 700);
+  hatchT2 = setTimeout(() => {
+    if (!hatchAnim) return;
+    if (!hatchAnim.outcome) hatchAnim.outcome = rollEggHatch(hatchAnim.egg.rarity);
+    hatchAnim.result = performHatch(hatchAnim.slot, hatchAnim.outcome);
+    hatchAnim.phase = 'result';
+    if (game.state === 'menu' && modalTab === 'eggs') renderMenu();
+    sfx('fanfare');
+  }, 1450);
+  return true;
+}
+function performHatch(slotIdx, outcome) {
+  const s = game.incubatorSlots[slotIdx]; if (!s) return null;
+  const out = outcome || rollEggHatch(s.rarity);
+  const sp = SPECIES[out.species]; if (!sp) return null;
+  game.incubatorSlots[slotIdx] = null;
+  const wasCaught = !!game.dex.caught[sp.dex];
+  const info = EGG_INFO[s.rarity];
+  const c = createCritter(out.species, info.hatchLevel);
+  if (out.mutation) {
+    c.bonus = { hp: (c.bonus.hp || 0) + MIX_MUTATION.bonus.hp, atk: (c.bonus.atk || 0) + MIX_MUTATION.bonus.atk, def: (c.bonus.def || 0) + MIX_MUTATION.bonus.def };
+    c.mix = { tier: 0, rankUp: false, prefixId: 'starlight', title: '', aura: MIX_MUTATION.aura, colors: MIX_MUTATION.colors, mutation: true, hatched: true, hatchedFrom: s.rarity, at: Date.now() };
+    addMoveSilent(c, MIX_MUTATION.move);
+    c.hp = bossMaxHp(c);
+  }
+  applyCritterName(c);
+  if (game.box.length < 80) game.box.push(c); else game.box[game.box.length - 1] = c;
+  dexMarkCaught(out.species);
+  game.stats.catches = (game.stats.catches || 0) + 1;
+  game.stats.eggsHatched = (game.stats.eggsHatched || 0) + 1;
+  const z = game.zone;
+  game.stats.catchesByZone[z] = (game.stats.catchesByZone[z] || 0) + 1;
+  let dupDust = 0;
+  if (wasCaught) { dupDust = EGG_DUP_DUST[out.rarity] || 4; addStardust(dupDust); }
+  if (out.rarity === 'rare' || out.rarity === 'legend') game.hatchPity = 0;
+  else game.hatchPity = Math.min(EGG_PITY_MAX, (game.hatchPity || 0) + 1);
+  onCatchStory(z);   // 이슬 풀숲에서 알 부화 → 「알 부화로 친구 만나기」 퀘스트 카운트!
+  checkDexMilestones(); checkHiddenUnlocks();
+  updateHUD(); updateQuestChip(); updateModalCur(); autoSave();
+  return { species: out.species, name: c.name, level: c.level, rarity: out.rarity, mutation: !!out.mutation, duplicate: wasCaught, dupDust, uid: c.uid, pityHit: !!out.pityHit, slot: slotIdx, eggRarity: s.rarity };
+}
+function refreshIncubatorDom() {
+  if (hatchAnim) return;
+  const now = Date.now();
+  if (now - _incTickT < 250) return; _incTickT = now;
+  const slots = game.incubatorSlots || [];
+  const readyKey = slots.map(s => (s && eggRemainingMs(s, now) <= 0) ? '1' : '0').join('');
+  if (readyKey !== _incLastReady) { _incLastReady = readyKey; renderMenu(); return; }
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i]; if (!s) continue;
+    const rem = eggRemainingMs(s, now);
+    const te = document.querySelector(`[data-inc-time="${i}"]`);
+    if (te) te.textContent = rem <= 0 ? '✨ 부화 완료!' : '⏳ ' + fmtClock(rem);
+    const bar = document.querySelector(`[data-inc-bar="${i}"]`);
+    if (bar) bar.style.width = (clamp(1 - rem / s.total, 0, 1) * 100).toFixed(1) + '%';
+  }
+}
+function eggShellHtml(info, cls) {
+  return `<div class="inc-egg ${cls || ''}" style="--egg:${info.color};--eggGlow:${info.glow}"><i></i><i></i><i></i></div>`;
+}
+function renderHatchStage(H) {
+  const info = EGG_INFO[H.egg.rarity];
+  if (H.phase === 'result' && H.result) return renderHatchResult(H);
+  const stage = makeEl('div', 'hatch-stage ' + H.phase);
+  stage.dataset.hatchPhase = H.phase;
+  if (H.outcome) stage.dataset.outcome = H.outcome.rarity;
+  if (H.phase === 'glow') {
+    const fl = EGG_INFO[H.outcome ? H.outcome.rarity : 'common'].flash;
+    const glow = makeEl('div', 'hatch-burst');
+    glow.style.background = `radial-gradient(circle, #ffffff 0%, ${fl[0]} 28%, ${fl[1]} 52%, rgba(255,255,255,0) 72%)`;
+    stage.appendChild(glow);
+  }
+  const egg = makeEl('div', 'hatch-egg');
+  egg.style.cssText = `--egg:${info.color};--eggGlow:${info.glow}`;
+  egg.innerHTML = '<i></i><i></i><i></i>';
+  stage.appendChild(egg);
+  const or = H.outcome ? H.outcome.rarity : null;
+  const cap = H.phase === 'shake' ? '🥚 알이 흔들흔들…!'
+    : or === 'legend' ? '🌟 황금빛이 터져 나온다…!'
+    : or === 'rare' ? '💜 보랏빛이 번쩍…!'
+    : or === 'uncommon' ? '💙 파란빛이 반짝…!'
+    : (H.phase === 'glow' ? '✨ 빛이 새어 나온다…!' : '✨ 두근두근…!');
+  stage.appendChild(makeEl('div', 'hatch-cap', cap));
+  return stage;
+}
+function renderHatchResult(H) {
+  const r = H.result, sp = SPECIES[r.species], ty = TYPES[sp.type], job = JOBS[sp.job], rar = RARITY[r.rarity];
+  const c = findCritter(r.uid) || game.box[game.box.length - 1];
+  const wrap = makeEl('div', 'hatch-result');
+  wrap.dataset.hatchResult = r.species;
+  wrap.dataset.rarity = r.rarity;
+  const head = makeEl('div', 'hatch-res-head');
+  head.innerHTML = `<span class="rar ${rar.cls}">${rar.name}</span><b class="hatch-pang">팡! 부화 성공!</b>${r.mutation ? '<span class="hatch-mut">✦ 별빛 변이!</span>' : ''}${r.pityHit ? '<span class="hatch-pity">🍀 행운 보장!</span>' : ''}`;
+  wrap.appendChild(head);
+  const main = makeEl('div', 'hatch-res-main');
+  if (c) { const th = makeMixThumb(c, 92); th.classList.add('hatch-res-thumb'); main.appendChild(th); }
+  const info = makeEl('div', 'rnfo');
+  info.innerHTML = `<div class="rn">${r.name}</div>
+    <div class="rs">Lv.${r.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${job.icon} ${job.name} · ⚡${c ? critterPower(c) : '-'}</div>
+    <div class="rs">${EGG_INFO[r.eggRarity].name} → <b>${rar.name}</b>${r.mutation ? ' · 별빛 변이(+HP' + MIX_MUTATION.bonus.hp + '/ATK' + MIX_MUTATION.bonus.atk + '/DEF' + MIX_MUTATION.bonus.def + ' · 「' + MOVES[MIX_MUTATION.move].name + '」)' : ''}</div>
+    <div class="rs">📦 보관함에 새 동료 합류! · 📖 도감 등록!</div>
+    ${r.duplicate ? `<div class="rs dup">🔁 중복 보너스 ✨ 별빛 가루 +${r.dupDust} · 합성소 재료로 딱!</div>` : ''}`;
+  main.appendChild(info);
+  wrap.appendChild(main);
+  const ok = makeEl('button', 'btn alt', '🥚 확인');
+  ok.style.cssText = 'width:100%;margin-top:8px';
+  ok.dataset.hatchClose = '1';
+  ok.onclick = () => { hatchAnim = null; sfx('select'); renderMenu(); };
+  wrap.appendChild(ok);
+  return wrap;
+}
+function renderEggsTab(body) {
+  if (hatchAnim) {
+    const st = renderHatchStage(hatchAnim);
+    if (st) { body.appendChild(st); return; }
+  }
+  body.appendChild(makeEl('div', 'note', `🥚 <b>부화장</b> — 알을 슬롯(3칸)에 넣으면 시간이 흐르며 부화해요! <b>필드 사냥·배틀 1승</b>마다 남은 시간이 줄고, <b>✨ 별빛 가루</b>로 즉시 부화할 수 있어요.<br>✨ 별빛 가루 <b>${game.stardust || 0}</b> · 보유 알 <b>${eggsOwnedCount()}</b>개 · 부화 누적 <b>${game.stats.eggsHatched || 0}</b>회`));
+  body.appendChild(makeEl('div', 'sec-title', `부화 슬롯 <small>기본 ${EGG_SLOT_MAX}칸 · 시간 + 전투로 부화</small>`));
+  const grid = makeEl('div', 'inc-grid');
+  const now = Date.now();
+  for (let i = 0; i < EGG_SLOT_MAX; i++) {
+    const s = game.incubatorSlots[i];
+    const card = makeEl('div', 'inc-slot ' + (s ? 'on' : 'empty'));
+    card.dataset.slot = i;
+    if (!s) {
+      card.innerHTML = `<div class="inc-empty"><b>＋</b><small>빈 슬롯 ${i + 1}</small></div>`;
+    } else {
+      const info = EGG_INFO[s.rarity];
+      const rem = eggRemainingMs(s, now), ready = rem <= 0;
+      const pct = clamp(1 - rem / s.total, 0, 1) * 100;
+      card.dataset.ready = ready ? '1' : '0';
+      card.innerHTML = `<div class="inc-eggwrap">${eggShellHtml(info)}</div>
+        <div class="inc-name">${info.name}</div>
+        <div class="inc-time" data-inc-time="${i}">${ready ? '✨ 부화 완료!' : '⏳ ' + fmtClock(rem)}</div>
+        <div class="inc-bar"><i data-inc-bar="${i}" style="width:${pct.toFixed(1)}%"></i></div>
+        ${ready
+          ? `<button class="btn sm alt wake" data-wake="${i}">🥚 깨우기!</button>`
+          : `<button class="btn sm" data-instant="${i}" ${((game.stardust || 0) < info.powder) ? 'disabled' : ''}>✨ 즉시 부화 · ${info.powder}</button>`}
+        <button class="inc-out" data-unequip="${i}">슬롯에서 빼기</button>`;
+    }
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  body.querySelectorAll('[data-wake]').forEach(b => { b.onclick = () => { sfx('select'); startHatchFlow(+b.dataset.wake); }; });
+  body.querySelectorAll('[data-instant]').forEach(b => { b.onclick = () => { eggInstant(+b.dataset.instant); }; });
+  body.querySelectorAll('[data-unequip]').forEach(b => { b.onclick = () => { eggUnequip(+b.dataset.unequip); }; });
+  body.appendChild(makeEl('div', 'note', `🍀 <b>행운 게이지</b> ${Math.min(EGG_PITY_MAX, game.hatchPity || 0)}/${EGG_PITY_MAX} — 20회 안에 희귀 이상 1회 보장! (희귀·전설이 나오면 0으로 초기화)`));
+  body.appendChild(makeEl('div', 'sec-title', `보유 알 <small>${eggsOwnedCount()}개 · 알을 슬롯에 장착</small>`));
+  if (!game.eggs.length) body.appendChild(makeEl('div', 'card', '<div style="font-size:11px;color:#7a6855">보유한 알이 없어요. 필드에서 야생 몬스터를 쓰러뜨리거나 상점·퀘스트 보상으로 알을 모아 보세요!</div>'));
+  const freeSlot = game.incubatorSlots.findIndex(s => !s);
+  game.eggs.forEach(e => {
+    const info = EGG_INFO[e.rarity];
+    const row = makeEl('div', 'egg-row');
+    row.dataset.eggId = e.id;
+    row.innerHTML = `${eggShellHtml(info, 'mini')}
+      <div class="grow"><div class="egg-name">${info.name} <span class="rar ${RARITY[e.rarity].cls}">${RARITY[e.rarity].name}</span></div>
+      <div class="egg-desc">${EGG_ODDS_TEXT[e.rarity]}</div>
+      <div class="egg-desc">⏱ ${info.time}초 · 전투 1승 −${info.reduce}초 · ✨ 즉시 ${info.powder}</div></div>`;
+    const b = makeEl('button', 'btn sm', freeSlot < 0 ? '슬롯 가득' : '슬롯에 넣기');
+    b.dataset.equipEgg = e.id; b.disabled = freeSlot < 0;
+    b.onclick = () => eggEquip(e.id);
+    row.appendChild(b);
+    body.appendChild(row);
+  });
+  body.appendChild(makeEl('div', 'sec-title', '🥚 부화 확률표 <small>올 랜덤 가챠 · 24종 균등 · 별빛 변이 3%</small>'));
+  const odds = makeEl('div', 'odds-card');
+  EGG_ORDER.forEach(g => {
+    const info = EGG_INFO[g];
+    const line = makeEl('div', 'odds-row');
+    line.dataset.odds = g;
+    line.innerHTML = `<span class="rar ${RARITY[g].cls}">${RARITY[g].name}</span><b>${info.name}</b><small>${EGG_ODDS_TEXT[g]}</small>`;
+    odds.appendChild(line);
+  });
+  odds.appendChild(makeEl('div', 'odds-note', `✦ 별빛 변이 확률 3% — 「별빛」 오라 + 스탯 보너스(HP+${MIX_MUTATION.bonus.hp}·ATK+${MIX_MUTATION.bonus.atk}·DEF+${MIX_MUTATION.bonus.def}) + 전용 기술 「${MOVES[MIX_MUTATION.move].name}」으로 태어나요! · 확률은 실제 추첨 로직과 동일합니다. · 현금 결제 없는 인게임 성장형 가챠예요.`));
+  body.appendChild(odds);
+  _incLastReady = game.incubatorSlots.map(s => (s && eggRemainingMs(s, now) <= 0) ? '1' : '0').join('');
 }
 
 function makeHooks() {
@@ -6329,15 +6838,40 @@ function makeHooks() {
     fieldInfo() {
       return {
         zone: game.zone, key: curMap ? curMap.key : null, cap: fieldMonCap(),
-        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), state: m.state, rarity: m.rarity, coreForce: m.coreForce })),
-        cores: field.cores.map(c => ({ id: c.id, species: c.species, level: c.level, x: Math.round(c.px), y: Math.round(c.py), magnet: !!c.magnet, t: c.t })),
+        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), state: m.state, rarity: m.rarity, stun: m.stun || 0, eggForce: m.eggForce })),
+        eggDrops: field.eggs.map(c => ({ id: c.id, rarity: c.rarity, x: Math.round(c.px), y: Math.round(c.py), magnet: !!c.magnet, t: c.t })),
         pets: field.pets.map(p => { const c = partyCritter(p.uid); return { uid: p.uid, name: c ? c.name : null, x: Math.round(p.px), y: Math.round(p.py), state: p.state, target: p.target, downT: p.downT, hp: c ? c.hp : 0, maxHp: c ? bossMaxHp(c) : 0 }; }),
-        kills: game.stats.fieldKills || 0, coreTotal: coresTotal(), boxLen: game.box.length, partyLen: game.party.length,
+        kills: game.stats.fieldKills || 0, eggsOwned: eggsOwnedCount(), eggsInSlots: eggsInSlotsCount(), stardust: game.stardust || 0,
+        boxLen: game.box.length, partyLen: game.party.length,
       };
     },
-    fieldClear() { field.mons = []; field.cores = []; },
+    fieldClear() { field.mons = []; field.eggs = []; },
     fieldSpawn(species, level, tx, ty, opts) { const m = makeFieldMonster(species, level, tx, ty, opts || {}); return m ? { id: m.id, hp: m.hp, maxHp: m.maxHp, x: m.px, y: m.py } : null; },
-    fieldSpawnCore(species, level, grace) { const p = game.player; const c = spawnCoreDrop(species, level || 5, p.px + 54, p.py - 6, { grace: grace !== undefined ? grace : 2.5 }); return c.id; },
+    fieldSpawnEgg(rarity, grace) { const p = game.player; const e = spawnEggDrop(rarity || 'common', p.px + 54, p.py - 6, { grace: grace !== undefined ? grace : 1.2 }); return e.id; },
+    // ── v1.1.1 알 · 부화장 훅 ──
+    eggInfo() {
+      const now = Date.now();
+      return {
+        stardust: game.stardust || 0, pity: game.hatchPity || 0, pityMax: EGG_PITY_MAX, mutationChance: EGG_MUTATION_CHANCE,
+        eggs: game.eggs.map(e => ({ id: e.id, rarity: e.rarity })),
+        slots: game.incubatorSlots.map(s => s ? { id: s.id, rarity: s.rarity, total: s.total, remainingMs: eggRemainingMs(s, now), ready: eggRemainingMs(s, now) <= 0, progress: clamp(1 - eggRemainingMs(s, now) / s.total, 0, 1) } : null),
+        found: game.stats.eggsFound || 0, hatched: game.stats.eggsHatched || 0, readyAny: incubatorReadyAny(),
+        odds: JSON.parse(JSON.stringify(EGG_ODDS)), oddsText: Object.assign({}, EGG_ODDS_TEXT), info: JSON.parse(JSON.stringify(EGG_INFO)),
+      };
+    },
+    addEgg(rarity, n) { const r = addEgg(rarity, n); updateHUD(); updateModalCur(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); return r; },
+    addStardust(n) { addStardust(n); updateHUD(); updateModalCur(); if (game.state === 'menu' && modalTab === 'eggs') renderMenu(); return game.stardust; },
+    eggEquip(eggId) { return eggEquip(eggId); },
+    eggUnequip(slotIdx) { return eggUnequip(slotIdx); },
+    eggInstant(slotIdx) { return eggInstant(slotIdx); },
+    eggSetRemaining(slotIdx, ms) { const s = game.incubatorSlots[slotIdx]; if (!s) return false; s.startAt = Date.now() - (s.total - Math.max(0, ms)); return true; },
+    hatchStart(slotIdx) { return startHatchFlow(slotIdx); },
+    hatchNow(slotIdx, opts) { const s = game.incubatorSlots[slotIdx]; if (!s) return null; return performHatch(slotIdx, opts ? rollEggHatch(s.rarity, opts) : undefined); },
+    hatchOpen() { if (hatchAnim) return true; if (game.state !== 'world') return false; openMenu('eggs'); return true; },
+    hatchState() { return hatchAnim ? { slot: hatchAnim.slot, phase: hatchAnim.phase, eggRarity: hatchAnim.egg.rarity, outcome: hatchAnim.outcome ? { rarity: hatchAnim.outcome.rarity, species: hatchAnim.outcome.species, mutation: hatchAnim.outcome.mutation, pityHit: !!hatchAnim.outcome.pityHit } : null, result: hatchAnim.result || null } : null; },
+    eggOdds() { return { odds: JSON.parse(JSON.stringify(EGG_ODDS)), text: Object.assign({}, EGG_ODDS_TEXT), mutation: EGG_MUTATION_CHANCE, pityMax: EGG_PITY_MAX, info: JSON.parse(JSON.stringify(EGG_INFO)) }; },
+    rollEgg(grade, opts) { return rollEggHatch(grade, opts || {}); },
+    incubatorBattleWin() { incubatorBattleWin(); },
     fieldKills() { return game.stats.fieldKills || 0; },
     followUids() { return followTargets(); },
     toggleFollow(uid) { toggleFollow(uid); },

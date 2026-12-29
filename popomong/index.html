@@ -58,7 +58,7 @@
       <button id="btnContinue" class="btn-big continue" hidden>이어하기</button>
       <button id="btnNew" class="btn-big primary">모험 시작</button>
     </div>
-    <div class="start-keys">이동 <b>십자 패드</b>·방향키 &nbsp;|&nbsp; 확인 <b>A</b>·Enter &nbsp;|&nbsp; 메뉴 <b>B</b>·Esc</div>
+    <div class="start-keys">이동 <b>화면을 드래그</b>·방향키 &nbsp;|&nbsp; 확인 <b>A</b>·Enter &nbsp;|&nbsp; 메뉴 <b>B</b>·Esc</div>
     <a class="pwa-legal" href="privacy.html">개인정보처리방침</a>
   </div>
 </section>
@@ -77,16 +77,18 @@
     </div>
     <div class="hud-cur">
       <span class="cur gold" aria-label="별가루"><i>✦</i><b id="goldVal">300</b></span>
-      <span class="cur orb" aria-label="우정 구슬"><i></i><b id="ballVal">5</b></span>
+      <button id="eggBadge" class="cur orb" type="button" aria-label="펫 알 · 부화장 열기" title="🥚 부화장 열기"><i>🥚</i><b id="ballVal">0</b><em id="eggReadyDot" hidden>!</em></button>
     </div>
     <button id="btnMenu" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
   </header>
 
   <main id="stage">
     <canvas id="cv" aria-label="모험 무대"></canvas>
+    <div id="joy" hidden aria-hidden="true"><div class="joy-base"><div class="joy-knob" id="joyKnob"></div></div></div>
 
     <!-- 월드 오버레이 -->
     <button id="questChip" type="button" hidden aria-label="퀘스트 목록 열기"><span id="questChipText"></span><em>›</em></button>
+    <div id="fieldGuide" hidden><span id="fieldGuideText"></span></div>
     <div id="hintChip" hidden><b>A</b><span id="hintText">살펴보기</span></div>
     <div id="zoneTitle" hidden><span id="zoneTitleIcon"></span><b id="zoneTitleName"></b><small id="zoneTitleSub"></small></div>
     <div id="dialogBox" hidden>
@@ -144,15 +146,8 @@
     </div>
   </div>
 
-  <!-- 하단 조작부 -->
+  <!-- 하단 조작부 (v1.1.1: D-pad 삭제 → 화면 터치 드래그 조이스틱 · 우하단 핵심 버튼만 컴팩트 오버레이) -->
   <footer id="controls">
-    <div id="dpad" role="group" aria-label="이동 십자 패드">
-      <button class="dp up" data-dir="up" aria-label="위로">▲</button>
-      <button class="dp left" data-dir="left" aria-label="왼쪽">◀</button>
-      <div class="dp-core" aria-hidden="true"></div>
-      <button class="dp right" data-dir="right" aria-label="오른쪽">▶</button>
-      <button class="dp down" data-dir="down" aria-label="아래로">▼</button>
-    </div>
     <div class="rightpad">
       <div class="toggles">
         <button id="btnTransform" class="tbtn" aria-pressed="false" aria-label="교감 변신 토글"><span>✨</span><b>변신</b></button>
