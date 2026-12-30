@@ -853,13 +853,19 @@
   }
   /* v4: S.aug.* 는 이제 ‘누적 % 수치’ (등급별 차등 증강: 예 EX 피해 일반 +5 ~ 전설 +35) */
   function critChance() {
-    return Math.min(0.85, 0.05 + 0.03 * upgLv('crit') + (S.aug.crit || 0) / 100);
+    /* v7: 일일 도전 '정밀 조준' — 치명타 확률 +15%p */
+    return Math.min(0.85, 0.05 + 0.03 * upgLv('crit') + (S.aug.crit || 0) / 100 + (dailyRuleKey() === 'focus' ? 0.15 : 0));
   }
   function reactionMult() {
     return (1 + 0.10 * metaLv('reaction')) * (1 + (S.aug.reaction || 0) / 100);
   }
   function goldMult() {
-    return 1 + (S.aug.gold || 0) / 100;
+    let m = 1 + (S.aug.gold || 0) / 100;
+    /* v7: 일일 도전 규칙 — '강철 파동' 골드 +25% / '고속 웨이브' 골드 +20% */
+    const dk = dailyRuleKey();
+    if (dk === 'steel') m *= 1.25;
+    else if (dk === 'blitz') m *= 1.20;
+    return m;
   }
   function mythicActive() {
     for (const u of S.board) if (u && u.mythic) return true;
@@ -1006,6 +1012,192 @@
     }
     return targets.length;
   }
+
+  /* ── v7: 일일 도전(오늘의 규칙) — KST 날짜 시드로 매일 1개 규칙을 자동 선정 ──
+     · 매일 0시(KST) 기준 날짜가 바뀌면 규칙도 바뀐다 (같은 날은 항상 같은 규칙 = 결정적).
+     · 첫 클리어(10W) 보상은 하루 1회만 지급 (pd.dailyChallenge 단일 키에 날짜·횟수 기록).
+     · 규칙 수치는 실제 전투·스폰·보상 계산에 반영된다. */
+  const DAILY_GOAL_WAVE = 10;        // 클리어 목표: 10W 돌파
+  const DAILY_REWARD_GEMS = 50;      // 첫 클리어 보상: 황금 젬 +50
+  const DAILY_SAVE_KEY = 'pd.dailyChallenge';
+  const DAILY_RULES = [
+    { key: 'firelight', icon: '🔥', name: '불·빛 공명', short: '불·빛 공명', color: '#F97316',
+      effect: '불·빛 슬라임 피해 +30%', desc: '불과 빛 원소 슬라임의 공격 피해가 30% 강해져요.' },
+    { key: 'stormhast', icon: '⚡', name: '폭풍 가속', short: '폭풍 가속', color: '#38BDF8',
+      effect: '번개·물 공격속도 +25%', desc: '번개와 물 원소 슬라임의 공격 속도가 25% 빨라져요.' },
+    { key: 'frost', icon: '❄️', name: '서리 결계', short: '서리 결계', color: '#60A5FA',
+      effect: '적 이동속도 -15% · 적 HP +20%', desc: '모든 적이 15% 느려지는 대신 체력이 20% 높아요.' },
+    { key: 'steel', icon: '🛡️', name: '강철 파동', short: '강철 파동', color: '#94A3B8',
+      effect: '장갑 적 1W부터 등장 · 골드 +25%', desc: '초반부터 장갑 몬스터(탱커)가 등장하는 대신 골드를 25% 더 받아요.' },
+    { key: 'goldrush', icon: '👑', name: '황금 보스 러시', short: '황금 보스', color: '#FACC15',
+      effect: '5W 보스 체력 +30% · 클리어 보상 젬 2배', desc: '5웨이브마다 보스가 30% 더 단단해지는 대신 클리어 보상 황금 젬이 2배예요.' },
+    { key: 'mix', icon: '💎', name: '원소 혼합', short: '원소 혼합', color: '#A78BFA',
+      effect: '조합 시너지 피해 +25%', desc: '폭풍·융해 조합 시너지가 켜져 있는 동안 모든 피해가 25% 증가해요.' },
+    { key: 'blitz', icon: '⏱️', name: '고속 웨이브', short: '고속 웨이브', color: '#F472B6',
+      effect: '스폰 속도 ×1.25 · 골드 +20%', desc: '적이 25% 더 빠르게 쏟아지는 대신 골드를 20% 더 받아요.' },
+    { key: 'focus', icon: '🎯', name: '정밀 조준', short: '정밀 조준', color: '#34D399',
+      effect: '치명타 확률 +15%p', desc: '모든 슬라임의 치명타 확률이 15%p 올라가요.' }
+  ];
+  const DAILY_MAP = {};
+  DAILY_RULES.forEach(function (r) { DAILY_MAP[r.key] = r; });
+
+  /* KST(UTC+9) 날짜 문자열 YYYY-MM-DD — 기기 시간대와 무관하게 항상 한국 날짜 기준 */
+  function kstDateStr(ms) {
+    const t = (ms === undefined ? Date.now() : ms) + 9 * 3600 * 1000;
+    const d = new Date(t);
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, dd = d.getUTCDate();
+    return y + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+  function dailyDayNum(dateStr) {
+    const p = String(dateStr).split('-');
+    return Math.floor(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)) / 86400000);
+  }
+  /* 날짜 시드 → 규칙 인덱스: 하루마다 3칸씩(+6일마다 1칸) 이동해 연속 같은 날이 없는 8종 순환 */
+  function dailySeed(dateStr) {
+    const dn = dailyDayNum(dateStr || kstDateStr());
+    return dn * 3 + Math.floor(dn / 6);
+  }
+  function dailyIndex(dateStr) {
+    const n = DAILY_RULES.length;
+    return ((dailySeed(dateStr) % n) + n) % n;
+  }
+  function dailyRule(dateStr) {
+    return DAILY_RULES[dailyIndex(dateStr || kstDateStr())];
+  }
+  function dailyReward(rule) {
+    const r = rule || dailyRule();
+    return r && r.key === 'goldrush' ? DAILY_REWARD_GEMS * 2 : DAILY_REWARD_GEMS;
+  }
+  function dailyState() {
+    try {
+      const raw = LS.get(DAILY_SAVE_KEY, '');
+      if (!raw) return { last: '', count: 0 };
+      const o = JSON.parse(raw);
+      return { last: (o && typeof o.last === 'string') ? o.last : '', count: Math.max(0, Math.floor((o && o.count) || 0)) };
+    } catch (e) { return { last: '', count: 0 }; }
+  }
+  function saveDailyState(st) {
+    LS.set(DAILY_SAVE_KEY, JSON.stringify({ last: (st && st.last) || '', count: (st && st.count) || 0 }));
+  }
+  function dailyDoneToday(dateStr) { return dailyState().last === (dateStr || kstDateStr()); }
+  function dailyRuleKey() { return (S.daily && S.daily.key) ? S.daily.key : ''; }
+  function dailyActive() { return !!dailyRuleKey(); }
+  function dailyAtkMul(u) {
+    return (dailyRuleKey() === 'firelight' && u && (u.type === 'fire' || u.type === 'light')) ? 1.30 : 1;
+  }
+  function dailyAspdMul(u) {
+    return (dailyRuleKey() === 'stormhast' && u && (u.type === 'lightning' || u.type === 'water')) ? 1.25 : 1;
+  }
+  function dailyHasCombo() { return synTier('storm') > 0 || synTier('melt') > 0; }
+
+  /* 일일 도전 목표 웨이브(10W) 클리어 → 오늘 첫 클리어 보상 지급 (하루 1회 · 중복 방지) */
+  function dailyClear() {
+    const rule = S.daily;
+    if (!rule) return { first: false, gems: 0 };
+    const today = kstDateStr();
+    const st = dailyState();
+    const first = st.last !== today;
+    let gems = 0;
+    if (first) {
+      gems = dailyReward(rule);
+      st.last = today;
+      st.count = (st.count || 0) + 1;
+      saveDailyState(st);
+      addGems(gems);
+    }
+    S.dailyDone = true;
+    const cx = W / 2, cy = BOTTOM_Y + 60;
+    if (first) {
+      addFloater(cx, cy - 70, '📅 오늘의 도전 클리어!', '#FFE066', 22, 1.9, true);
+      addFloater(cx, cy - 44, '💎 황금 젬 +' + gems, '#A5F3FC', 22, 1.9, true);
+      coinBurst(cx, cy, 18, 1.2);
+      celebrate(30, ['#FFD84D', '#7DD3FC', '#FFFFFF']);
+      SFX.fanfare();
+      toast('📅 오늘의 도전 클리어! 💎 황금 젬 +' + gems + ' (오늘 완료 ✅)', 3200);
+    } else {
+      addFloater(cx, cy - 60, '📅 도전 재클리어! (보상은 하루 1회)', '#E2E8F0', 17, 1.6, true);
+      toast('📅 오늘의 도전 다시 클리어! 보상은 하루에 한 번만 지급돼요', 2800);
+    }
+    renderDailyBar();
+    syncHUD();
+    return { first: first, gems: gems };
+  }
+
+  function startDailyRun() {
+    const rule = dailyRule();
+    forceCloseModal();
+    S.daily = rule;
+    S.dailyDone = dailyDoneToday();
+    startRun();
+    toast('📅 오늘의 도전 시작! ' + rule.icon + ' ' + rule.name + ' — ' + rule.effect, 3000);
+  }
+
+  function openDailyModal() {
+    openModal({
+      kind: 'daily', closable: true, cls: 'daily-sheet',
+      html: function () {
+        const rule = dailyRule();
+        const done = dailyDoneToday();
+        const reward = dailyReward(rule);
+        const today = kstDateStr();
+        const dp = today.split('-');
+        const wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(Date.UTC(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10))).getUTCDay()];
+        return '<div class="sheet-head"><h2>📅 오늘의 도전</h2><button class="x-btn" data-act="close" aria-label="닫기">' + ic('close') + '</button></div>' +
+          '<div class="daily-date">' + parseInt(dp[1], 10) + '월 ' + parseInt(dp[2], 10) + '일 ' + wd + '요일 · 매일 0시(KST) 새 규칙</div>' +
+          '<div class="daily-card" style="--dc:' + rule.color + '">' +
+            '<div class="daily-ic" aria-hidden="true">' + rule.icon + '</div>' +
+            '<div class="daily-name">' + rule.name + '</div>' +
+            '<div class="daily-fx">' + rule.effect + '</div>' +
+            '<p class="daily-desc">' + rule.desc + '</p>' +
+          '</div>' +
+          '<div class="daily-goals">' +
+            '<div class="daily-goal-row"><span>클리어 목표</span><b>' + DAILY_GOAL_WAVE + 'W 돌파</b></div>' +
+            '<div class="daily-goal-row"><span>첫 클리어 보상</span><b>💎 황금 젬 +' + reward + '</b></div>' +
+          '</div>' +
+          (done
+            ? '<div class="daily-done-row"><b>오늘 완료 ✅</b><span>내일 0시에 새 규칙이 열려요 · 재도전은 보상 없이 가능해요</span></div>'
+            : '<p class="muted">1탄 1웨이브부터 시작해 <b>' + DAILY_GOAL_WAVE + 'W</b>를 클리어하면 오늘 첫 보상이 지급돼요. 보상은 하루 1회!</p>') +
+          '<button class="btn btn-key" data-act="dailystart">' + (done ? '🔁 다시 도전' : '▶ 오늘의 도전 시작') + '</button>' +
+          '<button class="btn btn-ghost" data-act="close">닫기</button>';
+      },
+      onAction: function (act) {
+        if (act === 'dailystart') { SFX.click(); startDailyRun(); }
+      }
+    });
+  }
+
+  /* 도전 모드 전투 중 상단 규칙 칩 (일반 모드에서는 숨김) */
+  function renderDailyBar() {
+    const bar = $('dailyBar');
+    if (!bar) return;
+    const r = S.daily;
+    const show = !!r && S.phase !== 'title';
+    if (bar.hidden !== !show) { bar.hidden = !show; bar.dataset.sig = ''; fitCanvas(); }
+    if (!show) return;
+    const done = !!S.dailyDone || dailyDoneToday();
+    const reward = dailyReward(r);
+    const wp = Math.min(Math.max(1, S.wave || 1), DAILY_GOAL_WAVE);
+    const sig = r.key + '|' + done + '|' + reward + '|' + wp;
+    if (bar.dataset.sig === sig) return;
+    bar.dataset.sig = sig;
+    bar.innerHTML = '<span class="daily-chip" style="--dc:' + r.color + '"><span class="dc-ic" aria-hidden="true">' + r.icon + '</span><b>' + r.short + '</b></span>' +
+      '<span class="daily-goal">' + wp + '/' + DAILY_GOAL_WAVE + 'W' + (done ? ' · <i class="daily-ok">오늘 완료 ✅</i>' : '') + '</span>' +
+      '<span class="daily-rew">💎+' + reward + '</span>';
+  }
+
+  /* 타이틀 '오늘의 도전' 버튼 라벨 (오늘 규칙 · 목표 · 보상 · 완료 배지) */
+  function updateDailyEntry() {
+    const rule = dailyRule();
+    const done = dailyDoneToday();
+    const reward = dailyReward(rule);
+    const txt = $('dailyBtnRule');
+    if (txt) txt.textContent = rule.icon + ' ' + rule.name + ' · ' + DAILY_GOAL_WAVE + 'W · 💎+' + reward;
+    const badge = $('dailyBtnBadge');
+    if (badge) badge.hidden = !done;
+    const btn = $('btnDaily');
+    if (btn) btn.classList.toggle('done', done);
+  }
+
   function refreshSynergy(silent) {
     computeSynergy();
     const act = [];
@@ -1039,7 +1231,7 @@
   function unitAtkMult(u) {
     let m = atkMult();
     if (u && isPlayerUnit(u)) {
-      m *= (1 + UNIT_LV_ATK * (u.lv || 0)) * elemAtkMul(u.type) * synAtkMul(u) * (1 + lightAuraBonus(u));
+      m *= (1 + UNIT_LV_ATK * (u.lv || 0)) * elemAtkMul(u.type) * synAtkMul(u) * (1 + lightAuraBonus(u)) * dailyAtkMul(u);
       if (u.mythic) m *= (1 + (S.aug.mythic || 0) / 100);
     } else if (u && u.mythic) m *= (1 + (S.aug.mythic || 0) / 100);
     return m;
@@ -1323,7 +1515,9 @@
     bossTierLabel: '',
     waveTotal: 0,
     /* v6 */
-    stormBursts: 0
+    stormBursts: 0,
+    /* v7 */
+    daily: null, dailyDone: false
   };
 
   /* ───────────────────────── 7. 일일 미션 ───────────────────────── */
@@ -2890,6 +3084,8 @@
         setTxt('coopLimit', '몬스터 ' + S.enemies.length + '/' + maxEnemies());
       }
     }
+    /* v7: 일일 도전 규칙 칩 */
+    renderDailyBar();
   }
 
   /* ───────────────────────── 11. 타일 · 유닛 동작 ───────────────────────── */
@@ -3449,6 +3645,8 @@
     const pool = [];
     const add = function (k, w) { if (w > 0) pool.push({ k: k, w: w }); };
     add('rock', 5);
+    /* v7: 일일 도전 '강철 파동' — 초반부터 장갑 몬스터(탱커) 등장 */
+    if (dailyRuleKey() === 'steel' && t < 10) add('tanker', 1.2);
     if (t >= 2) add('slime', 2.2 + t * 0.015);
     if (t >= 4) add('dust', 1.1);
     if (t >= 6) add('runner', 1.1 + t * 0.02);
@@ -3494,11 +3692,15 @@
   function spawnEnemy(kind, distOverride, hpOverride) {
     const n = Math.max(1, S.wave);
     const k = KIND[kind] || KIND.rock;
-    const hp = Math.max(1, Math.round(hpOverride || hpScale(n) * k.hpMul));
+    let hp = Math.max(1, Math.round(hpOverride || hpScale(n) * k.hpMul));
+    /* v7: 일일 도전 규칙 수치 — 서리 결계(HP +20% · 이동속도 -15%) / 황금 보스 러시(보스 HP +30%) */
+    const dk = dailyRuleKey();
+    if (dk === 'frost') hp = Math.max(1, Math.round(hp * 1.20));
+    else if (dk === 'goldrush' && k.boss) hp = Math.max(1, Math.round(hp * 1.30));
     const gim = bossGimmick(kind, n);
     const e = {
       id: ++idSeq, kind: kind, r: k.r,
-      speed: k.speed * rand(0.94, 1.06),
+      speed: k.speed * rand(0.94, 1.06) * (dk === 'frost' ? 0.85 : 1),
       hp: hp, maxHp: hp, dist: distOverride !== undefined ? Math.max(0, distOverride) : 0,
       x: PATH[0].x, y: PATH[0].y,
       ox: k.boss ? 0 : rand(-5, 5), oy: k.boss ? 0 : rand(-5, 5),
@@ -3612,6 +3814,8 @@
     S.spawnQueue = buildWave(n);
     S.waveTotal = S.spawnQueue.length;
     S.spawnInterval = Math.max(0.28, 0.58 - local * 0.004);
+    /* v7: 일일 도전 '고속 웨이브' — 스폰 간격 ×0.8 (스폰 속도 ×1.25) */
+    if (dailyRuleKey() === 'blitz') S.spawnInterval = Math.max(0.2, S.spawnInterval * 0.80);
     S.spawnTimer = 0.5;
     S.interT = 0;
     const isFinal = local === STAGE_LEN;
@@ -3680,6 +3884,8 @@
       if (S.augmentOffer) openAugmentModal();
     }
     checkAchievements();
+    /* v7: 일일 도전 목표 웨이브(10W) 클리어 → 오늘 첫 클리어 보상 (도전과제 토스트 뒤에 보상 토스트가 보이도록 마지막에) */
+    if (S.daily && S.wave === DAILY_GOAL_WAVE) dailyClear();
     syncHUD();
   }
 
@@ -3842,6 +4048,8 @@
   function damageEnemy(e, dmg, crit, color, quietNum, el, src, exTag) {
     if (!e || e.dead) return;
     dmg = Math.max(1, dmg);
+    /* v7: 일일 도전 '원소 혼합' — 폭풍·융해 조합 시너지 발동 중 모든 피해 +25% */
+    if (dailyRuleKey() === 'mix' && dailyHasCombo()) dmg *= 1.25;
     /* v4: 원소 상성 — 약점 ×1.6 / 저항 ×0.5 */
     let weakHit = false;
     if (el && e.weak && e.weak === el) { dmg *= 1.6; weakHit = true; }
@@ -4402,7 +4610,7 @@
       if (!best) { if (u.cd < 0) u.cd = 0; continue; }
       const syn = 1 + 0.10 * linkCount(u.idx);
       /* v4: 원소별 강화(영구·현장) + 유닛 개별 레벨 + 물 시너지 공속 */
-      const unitSpd = baseSpd * syn * elemAspdMul(u.type) * (1 + UNIT_LV_ASPD * (u.lv || 0)) * synAspdMul(u);
+      const unitSpd = baseSpd * syn * elemAspdMul(u.type) * (1 + UNIT_LV_ASPD * (u.lv || 0)) * synAspdMul(u) * dailyAspdMul(u);
       u.cd = Math.max(0, u.cd) + def.cd * GRADES[u.grade].cdMul / unitSpd;
       u.shots++;
       const iceCrit = u.type === 'ice' ? (0.10 + [0, 0.10, 0.22][synTier('ice')]) : 0;
@@ -4586,11 +4794,15 @@
     hideTileInfo();
     hideEmote();
     hideSynBanner();
+    S.daily = null; S.dailyDone = false;
     setupTitleScene();
     S.synSig = ''; S.synPrevT = {};
     refreshSynergy(true);
     $('titleScreen').classList.add('show');
     document.body.classList.add('title-open');
+    updateDailyEntry();
+    renderDailyBar();
+    fitCanvas();
     syncHUD();
   }
 
@@ -4662,13 +4874,16 @@
     S.splitQueue = []; S.stageClear = null;
     S.waveTotal = 0;
     S.stormBursts = 0; S.stormFxT = -9;
+    /* v7: 일일 도전 상태(규칙은 startDailyRun에서 설정 · 판 도중 유지) */
+    if (S.daily) S.dailyDone = dailyDoneToday();
     hideSynBanner();
     S.synSig = ''; S.synPrevT = {};
     S.coop = coopOn;
     /* v4: 선택한 탄의 시작 웨이브 = (탄−1)×50 + 1, 선택한 맵 적용 */
-    const st = startStage;
-    const startW = (st - 1) * STAGE_LEN + 1;
-    CUR_MAP = MAPS[LS.get('pd.map', CUR_MAP)] ? LS.get('pd.map', CUR_MAP) : stageMap(st);
+    /* v7: 일일 도전은 항상 1탄 1웨이브 · 클래식 루프에서 시작 */
+    const st = S.daily ? 1 : startStage;
+    const startW = S.daily ? 1 : (st - 1) * STAGE_LEN + 1;
+    CUR_MAP = S.daily ? 'classic' : (MAPS[LS.get('pd.map', CUR_MAP)] ? LS.get('pd.map', CUR_MAP) : stageMap(st));
     if (LS.num('pd.stat.stageMax', 1) < st) LS.set('pd.stat.stageMax', String(st));
     fitCanvas();
     syncMapUI();
@@ -7910,6 +8125,11 @@
     if (btnEvent) btnEvent.addEventListener('click', function () {
       ensureAudio(); SFX.click(); springTap(this); openEvents();
     });
+    /* v7: 오늘의 도전 모달 */
+    const btnDaily = $('btnDaily');
+    if (btnDaily) btnDaily.addEventListener('click', function () {
+      ensureAudio(); SFX.click(); springTap(this); openDailyModal();
+    });
     const btnMythic = $('btnMythic');
     if (btnMythic) btnMythic.addEventListener('click', function () {
       ensureAudio();
@@ -8148,6 +8368,13 @@
     initCoopRun: initCoopRun, signalTap: signalTap, aiSlotPos: aiSlotPos, maxEnemies: maxEnemies,
     updateAiPartner: updateAiPartner, updateAiTowers: updateAiTowers, renderCoopDock: renderCoopDock,
     syncHUD: syncHUD,
+    /* v7: 일일 도전 훅 */
+    DAILY_RULES: DAILY_RULES, DAILY_MAP: DAILY_MAP, DAILY_GOAL_WAVE: DAILY_GOAL_WAVE, DAILY_REWARD_GEMS: DAILY_REWARD_GEMS, DAILY_SAVE_KEY: DAILY_SAVE_KEY,
+    kstDateStr: kstDateStr, dailyDayNum: dailyDayNum, dailySeed: dailySeed, dailyIndex: dailyIndex, dailyRule: dailyRule, dailyReward: dailyReward,
+    dailyState: dailyState, saveDailyState: saveDailyState, dailyDoneToday: dailyDoneToday, dailyRuleKey: dailyRuleKey, dailyActive: dailyActive,
+    dailyAtkMul: dailyAtkMul, dailyAspdMul: dailyAspdMul, dailyHasCombo: dailyHasCombo, dailyClear: dailyClear,
+    startDailyRun: startDailyRun, openDailyModal: openDailyModal, renderDailyBar: renderDailyBar, updateDailyEntry: updateDailyEntry,
+    goldMult: goldMult,
     waveProgress: waveProgress, showSynBanner: showSynBanner, hideSynBanner: hideSynBanner,
     critMult: critMult, critChance: critChance, reactionMult: reactionMult,
     atkMult: atkMult, atkSpeedMult: atkSpeedMult, summonCost: summonCost, maxLives: maxLives,

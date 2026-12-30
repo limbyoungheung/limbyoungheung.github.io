@@ -519,18 +519,20 @@ button:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
 .title-rules li::before { content: none; }
 
 @media (max-height: 700px) {
-  .stage-overlay { gap: 4px; padding: 4px 16px calc(4px + env(safe-area-inset-bottom)); }
-  .hero-slime { width: 46px; height: 46px; }
-  .hero-slime:nth-child(3) { width: 60px; height: 60px; }
-  .game-title { font-size: 32px; }
+  .stage-overlay { gap: 2px; padding: 2px 16px calc(2px + env(safe-area-inset-bottom)); }
+  .hero-slime { width: 42px; height: 42px; }
+  .hero-slime:nth-child(3) { width: 54px; height: 54px; }
+  .game-title { font-size: 29px; }
   .game-sub { font-size: 12.5px; padding: 2px 10px; }
-  .btn-start { height: 50px; min-height: 50px; font-size: 19px; margin-top: 4px; }
+  .btn-start { height: 50px; min-height: 50px; font-size: 19px; margin-top: 0; }
+  .btn-daily { height: 44px; min-height: 44px; }
+  .btn-daily .bd-rule { font-size: 10px; max-width: 168px; }
   .title-rules { font-size: 10.5px; gap: 4px; }
   .title-rules li { min-height: 28px; padding: 3px 6px; }
   .title-rules li .ic { width: 13px; height: 13px; }
   .stage-row, .map-row { width: min(100%, 330px); }
   .stage-pill, .map-pill { min-height: 44px; padding: 2px 3px; }
-  .mode-pill { min-height: 46px; padding: 4px 6px; }
+  .mode-pill { min-height: 44px; padding: 4px 6px; }
 }
 
 /* ───────── 하단 버튼 ───────── */
@@ -1792,6 +1794,93 @@ body.title-open .controls { opacity: .42; filter: saturate(.5); pointer-events: 
   .tab-btn { padding: 0 5px; font-size: 12px; }
   .syn-banner .sb-name { font-size: 15px; }
 }
+
+/* ═════════ v7: 일일 도전 (타이틀 진입 버튼 · 상단 규칙 칩 · 모달) ═════════ */
+.btn-daily {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 330px);
+  height: 44px;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0 10px;
+  border: 1px solid rgba(125, 211, 252, .55);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1C2D5E 0%, #15224A 100%);
+  color: #EAF2FF;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.btn-daily:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .38); }
+.btn-daily .bd-ic { flex: none; font-size: 18px; line-height: 1; }
+.btn-daily .bd-main { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; line-height: 1.15; }
+.btn-daily .bd-main b { font-family: Jua, Pretendard, sans-serif; font-weight: 400; font-size: 14px; color: #FFE066; }
+.btn-daily .bd-rule { font-size: 10.5px; font-weight: 700; color: #C7D6F2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.btn-daily .bd-badge { flex: none; margin-left: auto; padding: 3px 7px; border-radius: 999px; background: rgba(134, 239, 172, .16); border: 1px solid rgba(134, 239, 172, .5); font-size: 10.5px; font-weight: 700; color: #86EFAC; white-space: nowrap; }
+.btn-daily .bd-badge[hidden] { display: none; }
+.btn-daily.done { border-color: rgba(134, 239, 172, .6); }
+
+/* 도전 모드 중 상단 규칙 칩 바 (시너지 바 아래 · 캔버스 위) */
+.daily-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: linear-gradient(90deg, rgba(22, 30, 68, .96) 0%, rgba(44, 26, 66, .96) 100%);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+  color: #EAF2FF;
+}
+.daily-bar[hidden] { display: none; }
+.daily-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: 1.5px solid var(--dc, #FFD166);
+  background: color-mix(in srgb, var(--dc, #FFD166) 28%, rgba(12, 20, 44, .9));
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  color: #FFFFFF;
+}
+.daily-chip .dc-ic { font-size: 13px; line-height: 1; }
+.daily-chip b { font-weight: 400; }
+.daily-goal { font-size: 10.5px; font-weight: 700; color: #D7E2F7; }
+.daily-goal .daily-ok { font-style: normal; color: #86EFAC; }
+.daily-rew { font-size: 10.5px; font-weight: 700; color: #A5F3FC; }
+
+/* 오늘의 도전 모달 */
+.sheet.daily-sheet .daily-date { margin: -2px 0 8px; text-align: center; font-size: 12px; font-weight: 700; color: var(--quiet); }
+.daily-card {
+  padding: 14px 12px 12px;
+  border-radius: 16px;
+  border: 2px solid var(--dc, #FFD166);
+  background: color-mix(in srgb, var(--dc, #FFD166) 16%, var(--fill));
+  text-align: center;
+}
+.daily-card .daily-ic { font-size: 40px; line-height: 1; }
+.daily-card .daily-name { margin-top: 4px; font-family: Jua, Pretendard, sans-serif; font-size: 22px; line-height: 1.2; color: var(--text); }
+.daily-card .daily-fx { margin-top: 4px; font-size: 13.5px; font-weight: 800; color: var(--text); }
+.daily-card .daily-desc { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--quiet); }
+.daily-goals { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.daily-goal-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-radius: 12px; background: var(--fill); font-size: 12.5px; color: var(--quiet); }
+.daily-goal-row b { font-size: 14px; color: var(--text); }
+.daily-done-row { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border-radius: 12px; background: rgba(134, 239, 172, .16); border: 1px solid rgba(134, 239, 172, .45); text-align: center; }
+.daily-done-row b { font-size: 14px; color: var(--text); }
+.daily-done-row span { font-size: 11px; color: var(--quiet); }
+.daily-sheet .btn { margin-top: 8px; }
 
 @media (prefers-color-scheme: dark) {
   .wave-chip { color: #FFD166; }
