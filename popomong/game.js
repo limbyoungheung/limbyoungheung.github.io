@@ -480,7 +480,29 @@ const MIX_TYPE_SYNERGY = {
 const MIX_SAME_SYNERGY = { id: 'golden', title: '황금', aura: '#b98206', colors: ['#ffd166', '#fff1b8', '#ffffff'], bonus: { hp: 6, atk: 2, def: 2 }, move: null };
 const MIX_MUTATION = { id: 'starlight', title: '별빛', aura: '#8e63e8', colors: ['#b79cff', '#7fe8d4', '#fff6b0'], bonus: { hp: 4, atk: 2, def: 2 }, move: 'starMagic' };
 const MIX_MUTATION_CHANCE = 0.12;
-const MIX_CORE_CHANCE = { common: 0.46, uncommon: 0.52, rare: 0.62, legend: 0.8 };   // 몬스터 등급별 알 드랍 확률
+/* ───────────── v2.1.2: 알 드랍 밸런스 — 등급별 기본 확률 × 지역 배율 × 정예(×3) · 수호자 확정 ─────────────
+   v2.1.1까지는 몬스터 등급별 46/52/62/80%로 너무 잘 떨어졌다("알 드랍률 밸런스패치하고 너무잘떠").
+   이제 일반 야생은 지역 평균 9~14% 수준으로 확 낮아져 「오! 알 떴다!」 하는 반가움이 생긴다. */
+const GAME_VERSION = '2.1.2';
+const EGG_DROP_BASE = { common: 0.10, uncommon: 0.065, rare: 0.035, legend: 0.02 };   // 몬스터 등급별 기본 알 드랍 확률 (기존 46/52/62/80% → 대폭 하향)
+const EGG_DROP_ZONE = { meadow: 1.0, cave1: 1.15, cave2: 1.35, cave3: 1.75, ruins: 1.85, abyss: 1.8 };   // 지역 배율: 광산 심층·용암 다리·무한 심층일수록 더 잘 뜸
+const EGG_DROP_ELITE_CHANCE = 0.10;   // 야생 몬스터 중 ★정예 출현 확률
+const EGG_DROP_ELITE_MULT = 3.0;       // ★정예 몬스터 알 드랍 확률 배수
+const EGG_DROP_CAP = 0.75;             // 배율을 모두 더해도 이 상한을 넘지 않게
+function eggDropChance(monsterRarity, zone, opts = {}) {
+  const base = EGG_DROP_BASE[monsterRarity] !== undefined ? EGG_DROP_BASE[monsterRarity] : EGG_DROP_BASE.common;
+  const zm = EGG_DROP_ZONE[zone] !== undefined ? EGG_DROP_ZONE[zone] : 1.0;
+  const em = opts.elite ? EGG_DROP_ELITE_MULT : 1;
+  return Math.min(EGG_DROP_CAP, Math.round(base * zm * em * 10000) / 10000);
+}
+function eggDropZoneRate(zone) {
+  // 지역 야생 몬스터 1마리 처치당 평균 알 드랍 확률 (서식지 등급 분포 가중 평균 × 지역 배율, 정예 제외)
+  if (!EGG_DROP_ZONE[zone]) return 0;
+  const table = zone === 'abyss' ? ABYSS_SPECIES.map(s => ({ s, w: 10 })) : (HABITATS[zone] || []);
+  let tot = 0, sum = 0;
+  for (const e of table) { const sp = SPECIES[e.s]; if (!sp) continue; const w = e.w || 1; tot += w; sum += w * (EGG_DROP_BASE[sp.rarity] !== undefined ? EGG_DROP_BASE[sp.rarity] : EGG_DROP_BASE.common); }
+  return tot ? Math.round(sum / tot * EGG_DROP_ZONE[zone] * 1000) / 1000 : 0;
+}
 
 /* ───────────── 8-C. v1.1.1 펫 알 · 부화장(올 랜덤 가챠 · 시간/전투 부화) 데이터 ───────────── */
 const EGG_ORDER = ['common', 'uncommon', 'rare', 'legend'];
@@ -3522,9 +3544,9 @@ function shakeShrub(o) {
   for (const c of cand) { if (c[0] >= 0 && c[1] >= 0 && c[0] < curMap.w && c[1] < curMap.h && canWalk(c[0], c[1]) && curMap.tiles[c[1]][c[0]] !== 'm') { t = c; break; } }
   if (!t) { toast('풀숲이 조용해요…'); return; }
   const pick = fieldPickWild();
-  const m = makeFieldMonster(pick.s, pick.level, t[0], t[1]);
+  const m = makeWildMonster(pick.s, pick.level, t[0], t[1]);
   if (m) { m.spawnT = 0.2; m.state = 'chase'; m.mt = 0; }
-  toast(`🌿 흔들리는 풀숲에서 야생 ${josa(SPECIES[pick.s].name, '이', '가')} 튀어나왔다!`, 1700);
+  toast(`🌿 흔들리는 풀숲에서 야생 ${m && m.elite ? '★정예 ' : ''}${josa(SPECIES[pick.s].name, '이', '가')} 튀어나왔다!`, 1700);
 }
 function useHealSpot(o, isSpring) {
   const name = o.name || (isSpring ? '회복의 샘' : '회복 수정');
@@ -4549,8 +4571,16 @@ async function onEnemyFaint() {
   if (Math.random() < 0.28) { addItem('berry', 1); drops.push({ label: '+ 회복 열매', color: '#ff8fa3' }); }
   if (Math.random() < 0.12 || isBoss) { addItem('boost', 1); drops.push({ label: '+ 강화약', color: '#ff9a5a' }); }
   if (Math.random() < 0.22 || isBoss) { const sn = isBoss ? 3 : 1; addShard(sn); drops.push({ label: '+ 별빛 조각 ×' + sn, color: '#b79cff' }); }
+  // v2.1.2: 수호자(보스) 격파 → 알 확정 드랍 (무한 심층 10층 단위 수호자는 전설 알 · 나머지는 희귀 알)
+  let bossEgg = null;
+  if (isBoss) {
+    bossEgg = (battle.abyssBoss && ((battle.abyssFloor || 0) % 10 === 0)) ? 'legend' : 'rare';
+    addEgg(bossEgg, 1);
+    drops.push({ label: '+ ' + EGG_INFO[bossEgg].name, color: EGG_INFO[bossEgg].color });
+  }
   spawnLootBurst(view.w * 0.68, view.h * 0.34, drops, { x: view.w * 0.29, y: view.h * 0.60 });
   await say(`별가루 ${gold}개를 얻었다!`, 640);
+  if (bossEgg) await say(`수호자 격파 보상! 🥚 ${josa(EGG_INFO[bossEgg].name, '을', '를')} 얻었다!`, 820);
   await gainExpFlow(me, exp);
   if (battle.flag) game.flags[battle.flag] = true;
   if (battle.seal && !game.seals[battle.seal]) {
@@ -5375,10 +5405,18 @@ const TABS = [
 let modalTab = 'party';
 let modalMode = 'menu'; // menu | shop | quest
 let _modalScrollKey = null;  // v2.2: 같은 모달(모드:탭)을 다시 그릴 때 보던 스크롤 위치를 유지하기 위한 기억
+let _modalScrollTop = 0;     // v2.1.2: 부화 연출처럼 내용이 짧아져 scrollTop이 clamp(0)되는 순간에도 목표 스크롤 위치를 잃지 않도록 따로 기억
+let _modalHatchView = false; // v2.1.2: 지금 모달 본문이 알 부화 연출/결과 화면인지 (길이 0 → 스크롤 clamp됨)
 function modalKeepStart(body) {
   const key = modalMode + ':' + modalTab;
-  const keep = (_modalScrollKey === key) ? Math.max(0, body.scrollTop) : 0;
+  let keep = 0;
+  if (_modalScrollKey === key) {
+    // v2.1.2: 부화 연출/결과 화면은 내용이 짧아 scrollTop이 0으로 clamp되므로 직전 목표 위치(_modalScrollTop)를 그대로 이어 간다
+    keep = _modalHatchView ? _modalScrollTop : Math.max(0, body.scrollTop);
+  }
   _modalScrollKey = key;
+  _modalScrollTop = keep;
+  _modalHatchView = false;
   body.innerHTML = '';
   return keep;
 }
@@ -5671,7 +5709,8 @@ function renderSaveTab(body) {
      장소: ${meta.icon} ${meta.name} · 플레이 시간 ${fmtTime(game.playTime)}<br>
      도감 ${dexCaughtCount()}/24종 · 전투력 ⚡${partyPowerForMode(game.arena.mode, game.party)}<br>
      투기장 — 1:1 ${game.arena.solo.rp} RP (${tierOf(game.arena.solo.rp).name}) / 팀전 ${game.arena.team.rp} RP (${tierOf(game.arena.team.rp).name})<br>
-     마지막 저장: ${d.toLocaleTimeString('ko-KR')}</div>`);
+     마지막 저장: ${d.toLocaleTimeString('ko-KR')}<br>
+     포포몽 v${GAME_VERSION}</div>`);
   body.appendChild(card);
   const row = makeEl('div', 'rowline'); row.style.gap = '8px'; row.style.flexWrap = 'wrap';
   const bs = makeEl('button', 'btn'); bs.textContent = '💾 지금 저장'; bs.onclick = () => { saveGame(true); sfx('ok'); renderMenu(); };
@@ -6318,18 +6357,23 @@ function makeFieldMonster(species, level, tx, ty, opts = {}) {
   const lv = clamp(level | 0 || 1, 1, MAX_LEVEL);
   const rar = sp.rarity || 'common';
   const hpMult = rar === 'legend' ? 1.0 : rar === 'rare' ? 0.9 : 0.8;
-  const hp = Math.max(14, Math.round((sp.base.hp * (1 + 0.11 * (lv - 1)) + 6) * hpMult));
+  const hp0 = Math.max(14, Math.round((sp.base.hp * (1 + 0.11 * (lv - 1)) + 6) * hpMult));
+  const hp = opts.elite ? Math.round(hp0 * 1.4) : hp0;   // v2.1.2: ★정예는 HP ×1.4
   const m = {
     id: field.uidSeq++, species, level: lv, name: sp.name, type: sp.type, rarity: rar,
     px: tx * TILE + TILE / 2, py: ty * TILE + TILE / 2, x: tx, y: ty, homeX: tx, homeY: ty,
     tx: tx, ty: ty, dir: 'down', hp, maxHp: hp, state: 'wander', mt: 0, target: null,
     spawnT: 0.45, flashT: 0, hurtT: 0, kx: 0, ky: 0, atkCd: 0.4, bob: Math.random() * 6,
-    stun: 0, eggForce: !!(opts.egg || opts.core),
+    stun: 0, eggForce: !!(opts.egg || opts.core), elite: !!opts.elite,
     size: rar === 'legend' ? 46 : rar === 'rare' ? 42 : rar === 'uncommon' ? 38 : 36,
     yaw: dirYaw('down'), movingNow: false, walkT: 0,
   };
   field.mons.push(m);
   return m;
+}
+function makeWildMonster(species, level, tx, ty) {
+  // v2.1.2: 자연 출현 야생 몬스터는 10% 확률로 「★정예」 (금빛 오라 · HP ×1.4 · 알 드랍 ×3 · 별가루/경험치 ×1.5)
+  return makeFieldMonster(species, level, tx, ty, { elite: Math.random() < EGG_DROP_ELITE_CHANCE });
 }
 function spawnInitialMonsters() {
   // v1.1.1: 필드 입장 직후 가까운 거리(시야 안)에 4~6마리가 이미 살아 움직이게 배치 → 나가자마자 동행 펫이 반응
@@ -6339,7 +6383,7 @@ function spawnInitialMonsters() {
     let t = fieldPickSpawnNear(game.player, 1.7, i === 0 ? 3.0 : 4.2);
     if (!t) t = fieldPickSpawnNear(game.player, 1.2, 5.5);
     if (!t) t = fieldPickSpawn(3.0);
-    if (t) { const m = makeFieldMonster(pick.s, pick.level, t[0], t[1]); if (m) m.spawnT = 0.3; }
+    if (t) { const m = makeWildMonster(pick.s, pick.level, t[0], t[1]); if (m) m.spawnT = 0.3; }
   }
 }
 /* v1.1.1: 처치 시 동료 즉시 합류 대신 등급별 「펫 알」이 떨어져 자석 루팅 → game.eggs 보관함 (부화장에서 가챠 부화!) */
@@ -6350,7 +6394,7 @@ function spawnEggDrop(eggRarity, px, py, opts = {}) {
     t: 0, grace: opts.grace !== undefined ? opts.grace : FIELD.CORE_GRACE, magnet: false, seed: Math.random() * 6,
   };
   field.eggs.push(egg);
-  spawnFloater(px, py - 38, '🥚 ' + info.name + '!', '#fff1b8', 1.15);
+  spawnFloater(px, py - 38, '🥚 ' + info.name + (opts.elite ? ' ★정예' : '') + '!', opts.elite ? '#ffe066' : '#fff1b8', 1.15);
   sfx('evolve');
   return egg;
 }
@@ -6508,9 +6552,9 @@ function killFieldMonster(m, killer) {
   const idx = field.mons.indexOf(m); if (idx >= 0) field.mons.splice(idx, 1);
   game.stats.fieldKills = (game.stats.fieldKills || 0) + 1;
   dailyBump('kill', 1);
-  const gold = 6 + m.level * 3 + Math.floor(Math.random() * 5);
+  const gold = Math.round((6 + m.level * 3 + Math.floor(Math.random() * 5)) * (m.elite ? 1.5 : 1));
   addGold(gold);
-  const exp = 6 + m.level * 2;
+  const exp = Math.round((6 + m.level * 2) * (m.elite ? 1.5 : 1));
   if (killer) fieldGainExp(killer, exp);
   const lead = game.party[0];
   if (lead && lead !== killer) fieldGainExp(lead, Math.floor(exp * 0.5));
@@ -6521,8 +6565,9 @@ function killFieldMonster(m, killer) {
   addStardust(dust);
   const drops = [{ label: '+' + gold + ' ✦', color: '#ffd166' }, { label: '+' + dust + ' ✨', color: '#c9b6ff' }];
   if (game.player) spawnLootBurst(m.px, m.py - 12, drops, { x: game.player.px, y: game.player.py - 16 });
-  const chance = m.eggForce ? 1 : (MIX_CORE_CHANCE[m.rarity] || 0.5);
-  if (Math.random() < chance) spawnEggDrop(m.rarity, m.px, m.py);
+  // v2.1.2: 알 드랍 밸런스 — 등급별 기본 확률 × 지역 배율 × 정예 ×3 (일반 야생 한 자리 수~10%대)
+  const chance = m.eggForce ? 1 : eggDropChance(m.rarity, game.zone, { elite: !!m.elite });
+  if (Math.random() < chance) spawnEggDrop(m.rarity, m.px, m.py, { elite: !!m.elite });
   incubatorBattleWin();   // v1.1.1: 필드 사냥 1승 → 부화장 슬롯 시간 단축!
   sfx('coin');
   updateHUD();
@@ -6574,7 +6619,7 @@ function updateField(dt) {
     if (cap && field.mons.length < cap) {
       const pick = fieldPickWild();
       const t = fieldPickSpawn(5.5);
-      if (t) makeFieldMonster(pick.s, pick.level, t[0], t[1]);
+      if (t) makeWildMonster(pick.s, pick.level, t[0], t[1]);
     }
   }
   for (let i = field.mons.length - 1; i >= 0; i--) {
@@ -6817,6 +6862,12 @@ function drawFieldMonster(ctx, m, t) {
     ctx.beginPath(); ctx.ellipse(m.px, m.py + 14, sz * 0.44, sz * 0.16, 0, 0, TAU); ctx.fill();
   }
   ctx.restore();
+  if (m.elite) {
+    // v2.1.2: ★정예 금빛 점선 링 — 일반 몬스터와 한눈에 구별
+    ctx.save(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.globalAlpha = 0.72 + Math.sin(t * 5 + m.bob) * 0.2;
+    ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 18;
+    ctx.beginPath(); ctx.ellipse(m.px, m.py + 14, sz * 0.58, sz * 0.23, 0, 0, TAU); ctx.stroke(); ctx.restore();
+  }
   if (m.state === 'chase') {
     ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ff6b5a'; ctx.font = 'bold 15px Jua, Pretendard'; ctx.textAlign = 'center';
     ctx.fillText('!', m.px, m.py - sz * 0.72 - 8 + Math.sin(t * 12) * 1.5); ctx.restore();
@@ -6836,7 +6887,7 @@ function drawFieldMonster(ctx, m, t) {
     ctx.fillStyle = pct < 0.3 ? '#ff7a6a' : pct < 0.6 ? '#ffd166' : '#6fe08a';
     ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, bw * pct), 4, 2); ctx.fill();
     ctx.font = '700 9px Pretendard'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const lbl = `${m.name} Lv.${m.level}`;
+    const lbl = `${m.elite ? '★정예 ' : ''}${m.name} Lv.${m.level}`;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,22,32,0.82)'; ctx.strokeText(lbl, m.px, by - 4);
     ctx.fillStyle = '#fff7e6'; ctx.fillText(lbl, m.px, by - 4);
   }
@@ -6990,7 +7041,23 @@ function renderMixBoard() {
   cl.dataset.mixClear = '1'; cl.onclick = mixClearMaterials; cl.disabled = mats.length === 0;
   acts.appendChild(af); acts.appendChild(cl);
   matCol.appendChild(acts);
-  board.appendChild(mainCol); board.appendChild(matCol);
+  // v2.1.2: 합성 버튼을 보드 안(슬롯 바로 아래)으로 — 메인 1마리 + 재료 1마리 이상이면 바로 활성화!
+  //  (예전에는 펫 목록·미리보기 아래 맨 끝에 있어서 재료를 1마리만 올리면 버튼이 안 보였다)
+  const plan = mainC && mats.length ? mixPlan(mainC.uid, mats.map(c => c.uid)) : null;
+  let goTxt, goOk = false, goTitle = '';
+  if (!mainC) { goTxt = '🧬 메인 펫을 먼저 골라 주세요'; }
+  else if (!mats.length) { goTxt = '🧬 합성 시작! · 재료 펫 1마리 이상 골라 주세요'; }
+  else if (plan && plan.ok) { goOk = true; goTxt = `🧬 합성 시작! (재료 ${plan.n}마리)`; }
+  else { goTxt = '🧬 합성 조건 확인'; goTitle = (plan && plan.reason) || ''; }
+  const go = makeEl('button', 'btn alt mx-go', goTxt);
+  go.dataset.doMix = '1';
+  go.disabled = !goOk;
+  if (goTitle) go.title = goTitle;
+  go.style.cssText = 'width:100%;margin-top:8px';
+  go.onclick = () => startMixFlow();
+  const cols = makeEl('div', 'mx-cols');
+  cols.appendChild(mainCol); cols.appendChild(matCol);
+  board.appendChild(cols); board.appendChild(go);
   return board;
 }
 function startMixFlow() {
@@ -7133,14 +7200,8 @@ function renderMixTab(body) {
         </div>`;
     }
     body.appendChild(card);
-    const go = makeEl('button', 'btn alt', `🧬 합성 시작! (${pv.ok ? '재료 ' + pv.n + '마리 일괄 합성' : '조건 확인'})`);
-    go.style.cssText = 'width:100%;margin:6px 0 4px';
-    go.dataset.doMix = '1';
-    go.disabled = !pv.ok;
-    go.onclick = () => startMixFlow();
-    body.appendChild(go);
   } else {
-    body.appendChild(makeEl('div', 'note', mixSel.length === 1 ? `재료 펫을 1마리 이상(최대 ${MIX_MAX_MATERIALS}마리) 더 골라 주세요.` : '아래 목록에서 메인 펫 1마리와 재료 펫을 골라 주세요.'));
+    body.appendChild(makeEl('div', 'note', mixSel.length === 1 ? `🧬 재료 펫을 <b>1마리 이상</b>(최대 ${MIX_MAX_MATERIALS}마리) 더 골라 주세요 — 1마리만 올려도 위 <b>[🧬 합성 시작!]</b> 버튼으로 바로 합성할 수 있어요.` : '아래 목록에서 메인 펫 1마리와 재료 펫을 골라 주세요. 첫 탭 = 메인 · 다음 탭부터 = 재료!'));
   }
   body.appendChild(mixRecipeBook());
 }
@@ -7457,7 +7518,7 @@ function renderHatchResult(H) {
 function renderEggsTab(body) {
   if (hatchAnim) {
     const st = renderHatchStage(hatchAnim);
-    if (st) { body.appendChild(st); return; }
+    if (st) { body.appendChild(st); _modalHatchView = true; return; }
   }
   const lv = incubatorLvOf(), charmOn = charmActive(), buffed = lv > 1 || charmOn;
   const info2 = incubatorInfo();
@@ -7513,6 +7574,14 @@ function renderEggsTab(body) {
     : `✦ 별빛 변이 확률 3% — 「별빛」 오라 + 스탯 보너스(HP+${MIX_MUTATION.bonus.hp}·ATK+${MIX_MUTATION.bonus.atk}·DEF+${MIX_MUTATION.bonus.def}) + 전용 기술 「${MOVES[MIX_MUTATION.move].name}」으로 태어나요! · 확률은 실제 추첨 로직과 동일합니다. · 현금 결제 없는 인게임 성장형 가챠예요.`;
   odds.appendChild(makeEl('div', 'odds-note', mutTxt));
   body.appendChild(odds);
+
+  /* ── v2.1.2: 알 드랍 확률 안내 (지역 평균 · 정예 ×3 · 수호자 확정) ── */
+  const dropNames = [['meadow', '이슬 풀숲'], ['cave1', '광산 1층'], ['cave2', '광산 2층'], ['cave3', '광산 3층'], ['ruins', '용암 다리'], ['abyss', '무한 심층']];
+  const dropRows = dropNames.map(([z, nm]) => `${nm} <b>${(eggDropZoneRate(z) * 100).toFixed(1).replace(/\.0$/, '')}%</b>`).join(' · ');
+  const bpct = (v) => String(+(v * 100).toFixed(2)) + '%';
+  const dropNote = makeEl('div', 'note egg-drop-note', `🎯 <b>필드 알 드랍 확률</b> (야생 1마리 처치당 평균) — ${dropRows}<br>★정예 몬스터는 <b>×${EGG_DROP_ELITE_MULT}</b> · 등급별 기본: 일반 ${bpct(EGG_DROP_BASE.common)} · 드문 ${bpct(EGG_DROP_BASE.uncommon)} · 희귀 ${bpct(EGG_DROP_BASE.rare)} · 전설 ${bpct(EGG_DROP_BASE.legend)}(지역 배율 적용) · <b>수호자 격파 시 알 확정</b>(무한 심층 10층 단위는 전설 알)!`);
+  dropNote.dataset.eggDropNote = '1';
+  body.appendChild(dropNote);
 
   body.appendChild(makeEl('div', 'sec-title', `부화 슬롯 <small>기본 ${EGG_SLOT_MAX}칸 · 시간 + 전투로 부화${lv > 1 ? ` · 강화 Lv.${lv} (−${info2.timeReducePct}%)` : ''}</small>`));
   const grid = makeEl('div', 'inc-grid');
@@ -7822,13 +7891,28 @@ function makeHooks() {
     openChestById(id) { const o = curMap && curMap.objects.find(q => q.id === id); if (o) objInteract(o); },
     saveGame, loadGame, newGame, hasSave, deleteSave,
     fps() { return fpsAvg; },
+    version() { return GAME_VERSION; },
+    eggDropChance(rarity, zone, opts) { return eggDropChance(rarity || 'common', zone || game.zone, opts || {}); },
+    eggDropZoneRate(zone) { const o = {}; Object.keys(EGG_DROP_ZONE).forEach(z => { o[z] = eggDropZoneRate(z); }); return zone ? eggDropZoneRate(zone) : o; },
+    eggDropInfo() { return { version: GAME_VERSION, base: Object.assign({}, EGG_DROP_BASE), zone: Object.assign({}, EGG_DROP_ZONE), eliteChance: EGG_DROP_ELITE_CHANCE, eliteMult: EGG_DROP_ELITE_MULT, cap: EGG_DROP_CAP, zoneRate: Object.keys(EGG_DROP_ZONE).reduce((o, z) => { o[z] = eggDropZoneRate(z); return o; }, {}) }; },
+    eggDropSample(zone, n, seed) {
+      // 실제 처치 드랍 공식(등급·지역·정예)으로 n마리 처치를 시뮬레이션
+      const rng = mulberry32(seed || 12345); const out = { n: n | 0, drops: 0, elites: 0, common: 0, uncommon: 0, rare: 0, legend: 0 };
+      for (let i = 0; i < out.n; i++) {
+        const pick = pickFromTable(zone || game.zone, rng); const rar = (SPECIES[pick.s] && SPECIES[pick.s].rarity) || 'common';
+        const elite = rng() < EGG_DROP_ELITE_CHANCE; if (elite) out.elites++;
+        if (rng() < eggDropChance(rar, zone || game.zone, { elite })) { out.drops++; out[rar]++; }
+      }
+      out.rate = out.n ? out.drops / out.n : 0;
+      return out;
+    },
     lootChest(id) { if (!curMap) return; const o = curMap.objects.find(q => q.id === id); if (o) openChest(o); },
     // ── v1.1.0 오픈필드 · 합성 훅 ──
     field,
     fieldInfo() {
       return {
         zone: game.zone, key: curMap ? curMap.key : null, cap: fieldMonCap(),
-        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), fx: m.px, fy: m.py, state: m.state, rarity: m.rarity, stun: m.stun || 0, eggForce: m.eggForce })),
+        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), fx: m.px, fy: m.py, state: m.state, rarity: m.rarity, stun: m.stun || 0, eggForce: m.eggForce, elite: !!m.elite })),
         eggDrops: field.eggs.map(c => ({ id: c.id, rarity: c.rarity, x: Math.round(c.px), y: Math.round(c.py), fx: c.px, fy: c.py, magnet: !!c.magnet, t: c.t })),
         pets: field.pets.map(p => { const c = partyCritter(p.uid); return { uid: p.uid, name: c ? c.name : null, x: Math.round(p.px), y: Math.round(p.py), fx: p.px, fy: p.py, state: p.state, target: p.target, downT: p.downT, hp: c ? c.hp : 0, maxHp: c ? bossMaxHp(c) : 0 }; }),
         kills: game.stats.fieldKills || 0, eggsOwned: eggsOwnedCount(), eggsInSlots: eggsInSlotsCount(), stardust: game.stardust || 0,
