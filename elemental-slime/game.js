@@ -596,6 +596,33 @@
   const BOSS_KINDS = ['boss', 'midboss1', 'midboss2', 'midboss3', 'king', 'king2', 'king3'];
   const ELEM_MOB_KEYS = ['ember', 'tide', 'frost', 'volt', 'shade'];
 
+  /* ── v6: 보스 기믹 3종 — 보스 웨이브(5W→쉴드, 10W→소환, 15W→강인함 …)마다 순서대로 순환 ──
+     shield  : 최대 체력의 18% 에너지 쉴드 전개, 파괴 후 9초마다 재전개 (쉴드 바 별도 표시 · 파괴 연출)
+     summon  : 7초마다 보스 주변에 미니 젤리 소환 (보스 위치 기준 뒤쪽 트랙에 스폰 + 소환 고리 이펙트)
+     slowres : 둔화·속박의 강도와 지속 시간을 75% 경감 (강인함 배지 표시) */
+  const GIM_SHIELD_FRAC = 0.18;
+  const GIM_SHIELD_CD = 9;
+  const GIM_SUMMON_CD = 7;
+  const GIM_SUMMON_FIRST = 4;
+  const GIM_SLOW_RES = 0.75;
+  const BOSS_GIM = {
+    shield:  { key: 'shield',  icon: '🛡️', short: '쉴드', name: '에너지 쉴드', color: '#38BDF8',
+               desc: '최대 체력의 18% 쉴드를 두르고, 부순 뒤 9초마다 다시 전개해요' },
+    summon:  { key: 'summon',  icon: '👥', short: '소환', name: '미니 소환', color: '#C084FC',
+               desc: '7초마다 보스 주변에 미니 젤리를 소환해요' },
+    slowres: { key: 'slowres', icon: '🧊', short: '강인', name: '강인함', color: '#60A5FA',
+               desc: '둔화·속박의 강도와 지속 시간을 75% 경감해요' }
+  };
+  const GIM_ROT = ['shield', 'summon', 'slowres'];
+  function bossGimmick(kind, wave) {
+    const k = KIND[kind];
+    if (!k || !k.boss) return null;
+    /* 탄(스테이지)마다 지역 웨이브 기준으로 순환: 5W=쉴드 · 10W=소환 · 15W=강인함 … */
+    const lw = ((Math.max(1, wave) - 1) % STAGE_LEN) + 1;
+    const idx = Math.floor(lw / 5) - 1;
+    return GIM_ROT[idx % 3];
+  }
+
   /* ── v4: 웨이브 체력 곡선 — 초반 긴장감 ↑, 후반 급상승(×1.11 가속) 제거 → 매끄러운 단일 지수 곡선 ──
      hpScale(n) = HP_BASE × HP_GROWTH^(n−1) × (1 + 0.025n + 0.0004n²)   (n = 전역 웨이브: 1탄 1~50, 2탄 51~100 …)
      연속 웨이브 배율은 1.21~1.22 사이에서 완만하게 변한다 (뜬금없는 점프 없음) */
@@ -660,6 +687,13 @@
       desc: ['빛 오라 효과 ×1.25 · 빛 공격력 +10%', '빛 오라 효과 ×1.6 · 빛 공격력 +25%'] },
     { key: 'dark', name: '심연', icon: '🌑', color: '#C026D3', tiers: [2, 3],
       desc: ['어둠 골드 확률 ×1.5 · 공격력 +12%', '어둠 골드 확률 ×2.2 · 공격력 +30%'] },
+    /* ── v6: 조합 시너지 2종 — 서로 다른 두 원소가 같은 수 이상 있을 때 발동 ── */
+    { key: 'storm', name: '폭풍', icon: '🌩️', color: '#0284C7', combo: ['lightning', 'water'], tiers: [2, 3],
+      desc: ['번개 2 + 물 2: 번개 연쇄 +1 · 물 슬라임 공격속도 +10% · 둔화된 적을 번개로 치면 연쇄 폭발(피해의 25%)',
+             '번개 3 + 물 3: 번개 연쇄 +2 · 물 슬라임 공격속도 +18% · 연쇄 폭발(피해의 50%)'] },
+    { key: 'melt', name: '융해', icon: '🌋', color: '#F97316', combo: ['fire', 'ice'], tiers: [2, 3],
+      desc: ['불 2 + 얼음 2: 불·얼음 공격이 적 장갑 25% 무시 · 보호막(쉴드)에 +25% 추가 피해',
+             '불 3 + 얼음 3: 불·얼음 공격이 적 장갑 50% 무시 · 보호막(쉴드)에 +50% 추가 피해'] },
     { key: 'harmony', name: '원소 조화', icon: '🌈', color: '#0EA5E9', tiers: [3, 5], distinct: true,
       desc: ['서로 다른 원소 3종 이상: 전체 공격력 +8%', '서로 다른 원소 5종 이상: 전체 공격력 +20%'] },
     { key: 'prism', name: '태초의 융합', icon: '💎', color: '#F0ABFC', tiers: [1], exOnly: true,
@@ -667,6 +701,16 @@
   ];
   const SYN_MAP = {};
   SYNERGIES.forEach(function (sg) { SYN_MAP[sg.key] = sg; });
+  /* v6: 시너지 조건 라벨 — 조합 시너지는 ‘번개 2 + 물 2’처럼 표시 */
+  function synTierTag(sg, i) {
+    if (sg.combo) return sg.combo.map(function (t) { return TYPES[t].el + ' ' + sg.tiers[i]; }).join(' + ');
+    return sg.tiers[i] + '개';
+  }
+  /* 조합 시너지 설명은 배너·토스트용으로 조건이 앞에 붙어 있어, 조건을 이미 따로 보여주는 패널에서는 조건 머리말을 뗀다 */
+  function synDescClean(sg, i) {
+    const d = (sg.desc && sg.desc[i]) || '';
+    return sg.combo ? d.replace(/^[^:]+:\s*/, '') : d;
+  }
 
   /* ── v4: 도전과제 (영구 저장 · 클릭 수령) ── */
   function seenCnt(types, grade) {
@@ -876,6 +920,18 @@
     for (const k of TYPE_KEYS) if (counts[k]) distinct++;
     const tier = {};
     for (const sg of SYNERGIES) {
+      if (sg.combo) {
+        /* v6: 조합 시너지 — 지정한 원소들이 모두 tiers[i]개 이상일 때 i+1단계 */
+        let t = 0;
+        for (let i = 0; i < sg.tiers.length; i++) {
+          const nd = sg.tiers[i];
+          let ok = true;
+          for (const ty of sg.combo) if ((counts[ty] || 0) < nd) { ok = false; break; }
+          if (ok) t = i + 1;
+        }
+        tier[sg.key] = t;
+        continue;
+      }
       const cnt = sg.exOnly ? exCount : (sg.distinct ? distinct : (counts[sg.key] || 0));
       let t = 0;
       for (let i = 0; i < sg.tiers.length; i++) if (cnt >= sg.tiers[i]) t = i + 1;
@@ -889,6 +945,12 @@
     if (!S.syn) return 0;
     const sg = SYN_MAP[key];
     if (!sg) return 0;
+    if (sg.combo) {
+      /* v6: 조합 시너지는 두 원소 중 적은 쪽 수를 진행도로 표시 */
+      let m = 1e9;
+      for (const ty of sg.combo) m = Math.min(m, S.syn.counts[ty] || 0);
+      return m === 1e9 ? 0 : m;
+    }
     return sg.exOnly ? S.syn.exCount : (sg.distinct ? S.syn.distinct : (S.syn.counts[key] || 0));
   }
   function synNextNeed(key) {
@@ -914,7 +976,35 @@
   }
   function synAspdMul(u) {
     if (!isPlayerUnit(u)) return 1;
-    return u.type === 'water' ? [1, 1.12, 1.30][synTier('water')] : 1;
+    /* v6: 물 시너지 + 조합 시너지 '폭풍'의 물 공속 가속 */
+    return u.type === 'water' ? [1, 1.12, 1.30][synTier('water')] * [1, 1.10, 1.18][synTier('storm')] : 1;
+  }
+  /* ── v6: 조합 시너지 전투 효과 ──
+     폭풍(번개+물): 번개 연쇄 수 + n, 둔화된 적 타격 시 연쇄 폭발 / 융해(불+얼음): 장갑 관통 + 보호막 추가 피해 */
+  function stormChainBonus() { return synTier('storm'); }
+  function stormBurstMul() { return [0, 0.25, 0.50][synTier('storm')]; }
+  function meltPierce() { return [0, 0.25, 0.50][synTier('melt')]; }
+  function stormExplode(src, dmg) {
+    if (!src || !(dmg > 0)) return 0;
+    const R = 54;
+    const targets = [];
+    for (const en of S.enemies) {
+      if (en.dead || en === src) continue;
+      if (Math.hypot(en.x - src.x, en.y - src.y) <= R + en.r) targets.push(en);
+    }
+    /* 주변에 적이 없으면 폭발 자체가 일어나지 않는다 (불필요한 이펙트 방지) */
+    if (!targets.length) return 0;
+    for (const en of targets) damageEnemy(en, dmg, false, '#7DD3FC', true, null);
+    S.stormBursts = (S.stormBursts || 0) + 1;
+    /* 무리 중첩 시 부하를 막기 위해 고리 이펙트·문구는 가볍게 제한 */
+    if (S.effects.length < 20) S.effects.push({ kind: 'ring', x: src.x, y: src.y, maxR: R, color: '#7DD3FC', lw: 3.2, life: 0.24, max: 0.24 });
+    const now = S.time || 0;
+    const lastFx = S.stormFxT === undefined ? -9 : S.stormFxT;
+    if (now - lastFx > 0.25) {
+      S.stormFxT = now;
+      addFloater(src.x, src.y - src.r - 16, '🌩️ 연쇄 폭발!', '#BAE6FD', 12.5, 0.7, true);
+    }
+    return targets.length;
   }
   function refreshSynergy(silent) {
     computeSynergy();
@@ -1231,7 +1321,9 @@
     splitQueue: [],
     stageClear: null,
     bossTierLabel: '',
-    waveTotal: 0
+    waveTotal: 0,
+    /* v6 */
+    stormBursts: 0
   };
 
   /* ───────────────────────── 7. 일일 미션 ───────────────────────── */
@@ -1767,9 +1859,20 @@
           traitRows +
           '<div class="sec-label">원소 시너지 (보드에 모으면 자동 발동)</div>' +
           SYNERGIES.map(function (sg) {
+            const needTxt = sg.combo
+              ? sg.combo.map(function (t) { return TYPES[t].el; }).join(' + ') + ' ' + sg.tiers.join(' / ') + '개씩'
+              : sg.tiers.join(' / ') + '개';
             return '<div class="urow" style="padding:7px 10px"><div class="uinfo"><div class="uname">' + sg.icon + ' ' + sg.name +
-              '<span class="ulv">' + sg.tiers.join(' / ') + '개</span></div>' +
-              '<div class="udesc">' + sg.desc.join(' → ') + '</div></div></div>';
+              '<span class="ulv">' + needTxt + (sg.combo ? ' 조합' : '') + '</span></div>' +
+              '<div class="udesc">' + sg.desc.map(function (_, i) { return synDescClean(sg, i); }).join(' → ') + '</div></div></div>';
+          }).join('') +
+          '<div class="sec-label">보스 기믹 (탄 5W·10W·15W… 순환)</div>' +
+          ['shield', 'summon', 'slowres'].map(function (gk) {
+            const g = BOSS_GIM[gk];
+            const exW = ['5·20·35W', '10·25·40W', '15·30·45W'][GIM_ROT.indexOf(gk)];
+            return '<div class="urow" style="padding:7px 10px"><div class="uinfo"><div class="uname">' + g.icon + ' ' + g.name +
+              '<span class="ulv">' + exW + ' 보스</span></div>' +
+              '<div class="udesc">' + g.desc + '</div></div></div>';
           }).join('') +
           '<div class="sec-label">원소 정령 해금 이벤트</div>' +
           '<p class="muted">특별한 원소 정령을 해금하면 소환 풀에 합류해요. 일반 슬라임보다 조금 낮은 확률로 등장!</p>' +
@@ -1847,7 +1950,7 @@
       return;
     }
     const groups = [];
-    const showOrder = ['fire', 'water', 'grass', 'lightning', 'ice', 'light', 'dark', 'harmony'];
+    const showOrder = ['fire', 'water', 'grass', 'lightning', 'ice', 'light', 'dark', 'storm', 'melt', 'harmony'];
     for (const k of showOrder) {
       const cnt = synCount(k);
       const t = synTier(k);
@@ -1892,7 +1995,7 @@
           const tag = t > 0 ? ('발동 ' + (t === 1 ? 'I' : 'II')) : '대기';
           let d = '';
           for (let i = 0; i < sg.desc.length; i++) {
-            d += '<div><b>[' + sg.tiers[i] + '개' + (t > i ? ' ✓' : '') + ']</b> ' + sg.desc[i] + '</div>';
+            d += '<div><b>[' + synTierTag(sg, i) + (t > i ? ' ✓' : '') + ']</b> ' + synDescClean(sg, i) + '</div>';
           }
           return '<div class="syn-row ' + (t > 0 ? 't' + t : '') + (selKey === sg.key ? ' sel' : '') + '" data-syn-row="' + sg.key + '" style="--sc:' + sg.color + '">' +
             '<span class="syn-row-ic">' + sg.icon + '</span>' +
@@ -3392,6 +3495,7 @@
     const n = Math.max(1, S.wave);
     const k = KIND[kind] || KIND.rock;
     const hp = Math.max(1, Math.round(hpOverride || hpScale(n) * k.hpMul));
+    const gim = bossGimmick(kind, n);
     const e = {
       id: ++idSeq, kind: kind, r: k.r,
       speed: k.speed * rand(0.94, 1.06),
@@ -3411,10 +3515,58 @@
       weak: k.weak || '', resist: k.resist || '', weakT: 0,
       soul: k.soul || 0
     };
+    {
+      /* v6: 보스 기믹 */
+      e.gim = gim;
+      e.gimCd = gim === 'shield' ? GIM_SHIELD_CD : GIM_SUMMON_FIRST;
+      e.gimCount = 0;
+      e.slowRes = gim === 'slowres' ? GIM_SLOW_RES : 0;
+      if (gim === 'shield') {
+        const amt = Math.max(1, Math.round(hp * GIM_SHIELD_FRAC));
+        if (amt > e.shieldHp) { e.shieldHp = amt; e.shieldMax = amt; }
+      }
+    }
     if (e.dist > 0) { const p0 = posAt(e.dist); e.x = p0.x; e.y = p0.y; }
     S.enemies.push(e);
     if (k.boss) { S.boss = e; S.bossGhost = 1; SFX.boss(); }
     return e;
+  }
+
+  /* ── v6: 보스 기믹 동작 ── */
+  function regenGimShield(e) {
+    if (!e || e.dead) return 0;
+    const amt = Math.max(1, Math.round(e.maxHp * GIM_SHIELD_FRAC));
+    e.shieldHp = amt; e.shieldMax = amt;
+    e.gimCd = GIM_SHIELD_CD;
+    e.gimCount = (e.gimCount || 0) + 1;
+    S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 2.4, color: '#38BDF8', lw: 5, life: 0.45, max: 0.45 });
+    S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 1.7, color: '#E0F2FE', lw: 3, life: 0.35, max: 0.35 });
+    addFloater(e.x, e.y - e.r - 30, '🛡️ 쉴드 전개!', '#7DD3FC', 15, 1.0, true);
+    burst(e.x, e.y, 12, '#7DD3FC', 0.9);
+    tone(520, 0.12, 'triangle', 0.04, 0, 880);
+    return amt;
+  }
+  function gimSummon(e) {
+    if (!e || e.dead) return 0;
+    const n = 2 + Math.min(2, Math.floor((Math.max(1, S.wave) - 1) / 50));
+    let made = 0;
+    if (S.enemies.length + S.splitQueue.length < 55) {
+      for (let i = 0; i < n; i++) {
+        S.splitQueue.push({
+          kind: 'mini',
+          dist: clamp(e.dist - rand(10, 26) - i * 6, 0, Math.max(0, pathLen - 2)),
+          hp: Math.max(1, Math.round(hpScale(S.wave) * KIND.mini.hpMul * 1.15))
+        });
+        made++;
+      }
+    }
+    e.gimCount = (e.gimCount || 0) + 1;
+    S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 2.2, color: '#C084FC', lw: 4.5, life: 0.42, max: 0.42 });
+    S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 1.5, color: '#F0ABFC', lw: 3, life: 0.32, max: 0.32 });
+    addFloater(e.x, e.y - e.r - 30, '👥 미니 소환!', '#E9D5FF', 14, 0.95, true);
+    burst(e.x, e.y, 10, '#C084FC', 0.9);
+    tone(240, 0.14, 'triangle', 0.035, 0, 420);
+    return made;
   }
 
   /* ── 원소 해금 이벤트 ── */
@@ -3475,7 +3627,8 @@
       S.bossWarn = {
         t: 2.3, life: 2.3, wave: n, local: local, kind: kind,
         label: isFinal ? '최종 대왕 보스 출현!' : (isMid ? '중간 보스 출현!' : '거대 보스 출현!'),
-        name: KIND[kind].name
+        name: KIND[kind].name,
+        gim: bossGimmick(kind, n)
       };
       SFX.bossWarn();
       /* v5: 보스 등장 순간 붉은 섬광 + 짧은 흔들림으로 경각심 */
@@ -3586,6 +3739,8 @@
 
   function applySlow(e, f, dur) {
     if (!f) return;
+    /* v6: 강인함 기믹 보스는 둔화 강도·지속을 75% 경감 */
+    if (e.slowRes > 0) { const k = 1 - e.slowRes; f *= k; dur *= k; if (!(f > 0) || !(dur > 0)) return; }
     if (e.kind === 'boss') {
       if (e.slowT <= 0 || f >= e.slowF) e.slowF = Math.min(0.35, f);
       e.slowT = Math.max(e.slowT, dur * 0.6);
@@ -3596,6 +3751,8 @@
   }
   function snare(e, dur, strength) {
     if (!e || e.dead) return;
+    if (e.slowRes > 0) { const k = 1 - e.slowRes; dur *= k; strength *= k; }
+    if (!(dur > 0) || !(strength > 0)) return;
     e.slowF = Math.max(e.slowF, strength);
     e.slowT = Math.max(e.slowT, dur);
     e.rootT = Math.max(e.rootT || 0, dur);
@@ -3690,19 +3847,46 @@
     if (el && e.weak && e.weak === el) { dmg *= 1.6; weakHit = true; }
     else if (el && e.resist && e.resist === el) dmg *= 0.5;
     if (e.superT > 0) dmg *= 1 + 0.35 * reactionMult();
+    /* v6: 조합 시너지 '융해' — 불·얼음 공격은 장갑 일부 무시 + 보호막(실드)에 추가 피해 */
+    const meltT = (el === 'fire' || el === 'ice') ? synTier('melt') : 0;
+    const meltP = meltT ? [0, 0.25, 0.50][meltT] : 0;
+    if (meltP > 0 && e.armor > 0 && (e.meltFxT || 0) <= 0) {
+      e.meltFxT = 1.2;
+      addFloater(e.x + rand(-6, 6), e.y - e.r - 24, '🌋 융해 관통!', '#FDBA74', 11.5, 0.7, true);
+    }
     /* v4: 장갑 — 받는 피해 감소 */
-    if (e.armor > 0) dmg *= (1 - e.armor);
+    if (e.armor > 0) dmg *= (1 - e.armor * (1 - meltP));
     /* v4: 보호막(실드) — HP보다 먼저 흡수 */
     if (e.shieldHp > 0) {
+      if (meltP) {
+        dmg *= 1 + meltP;
+        if ((e.meltFxT || 0) <= 0) {
+          e.meltFxT = 1.2;
+          addFloater(e.x + rand(-6, 6), e.y - e.r - 24, '🌋 융해!', '#FDBA74', 11.5, 0.7, true);
+        }
+        if (S.particles.length < 120 && Math.random() < 0.35) addParticle(e.x + rand(-e.r * 0.5, e.r * 0.5), e.y - e.r * 0.4, rand(-10, 10), rand(-40, -14), 0.36, rand(2.2, 3.4), Math.random() < 0.5 ? '#FDBA74' : '#93C5FD', { g: -40 });
+      }
       const ab = Math.min(e.shieldHp, dmg);
       e.shieldHp -= ab;
       dmg -= ab;
       e.hitFlash = Math.max(e.hitFlash, 0.12);
       e.hitPop = Math.max(e.hitPop || 0, 0.08);
       if (e.shieldHp <= 0) {
-        S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 2, color: '#38BDF8', lw: 4, life: 0.35, max: 0.35 });
-        addFloater(e.x, e.y - e.r - 16, '실드 파괴!', '#7DD3FC', 14, 0.9, true);
-        burst(e.x, e.y, 10, '#7DD3FC', 1.0);
+        if (e.gim === 'shield') {
+          /* v6: 보스 기믹 쉴드 파괴 연출 (큰 이중 고리 + 파편 + 짧은 충격) */
+          S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 2.8, color: '#38BDF8', lw: 6, life: 0.5, max: 0.5 });
+          S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 2.0, color: '#E0F2FE', lw: 3, life: 0.38, max: 0.38 });
+          addFloater(e.x, e.y - e.r - 16, '🛡️ 쉴드 파괴!', '#7DD3FC', 16, 1.05, true);
+          burst(e.x, e.y, 16, '#7DD3FC', 1.2);
+          S.shake = Math.max(S.shake, 0.16);
+          S.hitStop = Math.max(S.hitStop, 0.03);
+          e.gimCd = GIM_SHIELD_CD;
+          e.gimBroken = (e.gimBroken || 0) + 1;
+        } else {
+          S.effects.push({ kind: 'ring', x: e.x, y: e.y, maxR: e.r * 2, color: '#38BDF8', lw: 4, life: 0.35, max: 0.35 });
+          addFloater(e.x, e.y - e.r - 16, '실드 파괴!', '#7DD3FC', 14, 0.9, true);
+          burst(e.x, e.y, 10, '#7DD3FC', 1.0);
+        }
         SFX.hitHeavy();
       }
       if (dmg <= 0.5) return;
@@ -3861,6 +4045,9 @@
         life: ult ? 0.34 : (hero ? 0.26 : 0.2), max: ult ? 0.34 : (hero ? 0.26 : 0.2)
       });
       damageEnemy(cur, d, isCrit, '#FDE047', i > 0, 'lightning', undefined, exU);
+      /* v6: 조합 시너지 '폭풍' — 둔화된 적을 번개로 치면 주변에 연쇄 폭발 */
+      const sbMul = stormBurstMul();
+      if (sbMul > 0 && cur.slowT > 0) stormExplode(cur, d * sbMul);
       if (ult) cur.hitFlash = Math.max(cur.hitFlash, 0.24);
       burst(cur.x, cur.y, ult ? 8 : (hero ? 5 : 3), '#FEF08A', 0.65);
       px = cur.x; py = cur.y;
@@ -4106,15 +4293,17 @@
     }
     if (u.type === 'lightning') {
       SFX.shoot(def.proj);
+      /* v6: 조합 시너지 '폭풍' — 번개 연쇄 대상 +1 / +2 */
+      const stormAdd = stormChainBonus();
       if (ultReady) {
-        const hits = r >= 4 ? 7 : 5;
+        const hits = (r >= 4 ? 7 : 5) + stormAdd;
         strikeChain(tp, target, base * (r >= 4 ? 1.1 : 1), hits, r >= 4, crit, true, exU);
         addFloater(tp.x, tp.y - 34, r >= 4 ? '연쇄 낙뢰!' : '번개 폭풍!', '#FDE047', r >= 4 ? 18 : 15, 1.15, true);
         S.flash = Math.max(S.flash, 0.16); S.flashColor = '#FFF7C2';
         SFX.ult('lightning');
         return;
       }
-      const hits = epic ? (r >= 4 ? 4 : 3) : (r >= 1 ? 2 : 1);
+      const hits = (epic ? (r >= 4 ? 4 : 3) : (r >= 1 ? 2 : 1)) + stormAdd;
       strikeChain(tp, target, base, hits, false, crit, epic, exU);
       return;
     }
@@ -4472,6 +4661,7 @@
     S.mythicPair = null; S.lastWheel = null; S.wheelCount = 0; S.coopReactions = 0;
     S.splitQueue = []; S.stageClear = null;
     S.waveTotal = 0;
+    S.stormBursts = 0; S.stormFxT = -9;
     hideSynBanner();
     S.synSig = ''; S.synPrevT = {};
     S.coop = coopOn;
@@ -4615,6 +4805,17 @@
       if (e.rxCd > 0) e.rxCd -= dt;
       if (e.superT > 0) e.superT -= dt;
       if (e.weakT > 0) e.weakT -= dt;
+      if (e.meltFxT > 0) e.meltFxT -= dt;
+      /* v6: 보스 기믹 — 쉴드 재전개 / 미니 소환 */
+      if (e.gim === 'shield') {
+        if (e.shieldHp <= 0) {
+          e.gimCd -= dt;
+          if (e.gimCd <= 0) regenGimShield(e);
+        }
+      } else if (e.gim === 'summon') {
+        e.gimCd -= dt;
+        if (e.gimCd <= 0) { e.gimCd = GIM_SUMMON_CD; gimSummon(e); }
+      }
       /* v4: 재생형 — 체력을 서서히 회복 */
       if (e.regRate > 0 && e.hp < e.maxHp) {
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.regRate * dt);
@@ -6780,6 +6981,23 @@
     ctx.beginPath(); ctx.arc(x, y, e.r + 10, 0, 7); ctx.stroke();
     ctx.restore();
   }
+  function drawGimShieldBubble(e, x, y, t) {
+    if (e.gim !== 'shield' || !(e.shieldHp > 0)) return;
+    const pct = clamp(e.shieldHp / (e.shieldMax || 1), 0, 1);
+    const pul = 0.5 + 0.5 * Math.sin(t * 4 + e.seed);
+    const r = e.r + 12 + pul * 1.5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(56,189,248,' + (0.10 + 0.14 * pct).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(186,230,253,' + (0.55 + 0.35 * pct).toFixed(2) + ')'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    /* 회전하는 하이라이트 호 */
+    const a0 = t * 1.8 + e.seed;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y, r, a0, a0 + 0.55); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, a0 + Math.PI, a0 + Math.PI + 0.55); ctx.stroke();
+    ctx.restore();
+  }
   function drawAffinityBadges(e, x, y) {
     if (!e.weak && !e.resist) return;
     const ECOL = { fire: '#EF4444', water: '#2563EB', grass: '#16A34A', lightning: '#EAB308', ice: '#7C3AED', light: '#FACC15', dark: '#7C3AED' };
@@ -6854,6 +7072,7 @@
     else if (e.kind === 'king3') drawBoss(e, x, y, t, { a: '#7DD3FC', b: '#0C4A6E', eye: '#FDE047', glow: '14,165,233', horn: '#BAE6FD', crown: '#FDE047', king: true });
     else drawBoss(e, x, y, t);
     drawShieldRing(e, x, y, t);
+    drawGimShieldBubble(e, x, y, t);
     if (e.hitFlash > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(0.62, e.hitFlash * 3.8);
@@ -7351,6 +7570,38 @@
       const label = (enraged ? '⚠ 격노! ' : (S.coop ? '공유 보스 · ' : '보스 · ')) + bname + '  ' + Math.ceil(pct * 100) + '%';
       ctx.strokeText(label, W / 2, y + 9.5);
       ctx.fillStyle = enraged ? '#FFE1DC' : '#FFF3E0'; ctx.fillText(label, W / 2, y + 9.5);
+      /* v6: 현재 보스 기믹 배지 (쉴드/소환/강인) — HP 바 왼쪽(왕관 바깥)에 한눈에
+         (오른쪽은 탄 진행률 라벨이 덮으므로 왼쪽에 52px 배지로 배치) */
+      const gim = e.gim ? BOSS_GIM[e.gim] : null;
+      if (gim) {
+        const bw = 52, bh = 21, bx = 2, byy = y - 2;
+        const live = gim.key !== 'shield' || e.shieldHp > 0;
+        ctx.save();
+        rrect(ctx, bx, byy, bw, bh, 9);
+        ctx.fillStyle = live ? 'rgba(18,26,48,.92)' : 'rgba(18,26,48,.68)';
+        ctx.fill();
+        ctx.globalAlpha = live ? 1 : 0.7;
+        ctx.lineWidth = 1.6; ctx.strokeStyle = gim.color;
+        rrect(ctx, bx, byy, bw, bh, 9); ctx.stroke();
+        ctx.font = '400 10.5px Jua, Pretendard, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = live ? '#F8FBFF' : '#C3CFE2';
+        ctx.fillText(gim.icon + ' ' + gim.short, bx + bw / 2, byy + bh / 2 + 0.5);
+        ctx.restore();
+      }
+      /* v6: 별도 쉴드 바 — 쉴드가 있으면 남은 양, 없으면 재전개 진행도 */
+      if (e.gim === 'shield' || e.shieldHp > 0) {
+        const sy = y + 19.5, shh = 3.5;
+        const up = e.shieldHp > 0;
+        const ratio = up ? clamp(e.shieldHp / (e.shieldMax || 1), 0, 1) : clamp(1 - (e.gimCd || 0) / GIM_SHIELD_CD, 0, 1);
+        ctx.save();
+        rrect(ctx, x, sy, w, shh, 2); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
+        if (ratio > 0) {
+          rrect(ctx, x, sy, Math.max(2, w * ratio), shh, 2);
+          ctx.fillStyle = up ? '#38BDF8' : 'rgba(148,163,184,.75)'; ctx.fill();
+        }
+        ctx.restore();
+      }
       ctx.restore();
     }
     /* ── 보스 경고 배너 (v5: 스케일 인 · 경고 아이콘 · 맥동) ── */
@@ -7399,7 +7650,8 @@
       ctx.fillStyle = '#FFE066'; ctx.fillText(wtxt, W / 2, cy - 2);
       ctx.font = '400 12.5px Jua, Pretendard, sans-serif';
       ctx.strokeStyle = 'rgba(30,4,8,.9)'; ctx.lineWidth = 3.5;
-      const sub = '웨이브 ' + (b.local || localWave(b.wave || S.wave)) + ' · ' + (b.name || '') + ' · 기지를 지켜라!';
+      const gimW = b.gim ? BOSS_GIM[b.gim] : null;
+      const sub = '웨이브 ' + (b.local || localWave(b.wave || S.wave)) + ' · ' + (b.name || '') + (gimW ? ' · ' + gimW.icon + ' ' + gimW.short : '') + ' · 기지를 지켜라!';
       ctx.strokeText(sub, W / 2, cy + 19); ctx.fillStyle = '#FFE3E0'; ctx.fillText(sub, W / 2, cy + 19);
       ctx.restore();
     }
@@ -7836,6 +8088,12 @@
     elemFieldLv: elemFieldLv, elemFieldCost: elemFieldCost, elemAtkMul: elemAtkMul, elemAspdMul: elemAspdMul,
     SYNERGIES: SYNERGIES, SYN_MAP: SYN_MAP, computeSynergy: computeSynergy, refreshSynergy: refreshSynergy,
     synTier: synTier, synCount: synCount, synNextNeed: synNextNeed, synAtkMul: synAtkMul, synAspdMul: synAspdMul,
+    /* v6: 조합 시너지 · 보스 기믹 훅 */
+    synTierTag: synTierTag, stormChainBonus: stormChainBonus, stormBurstMul: stormBurstMul, meltPierce: meltPierce,
+    stormExplode: stormExplode, strikeChain: strikeChain, applySlow: applySlow, snare: snare,
+    BOSS_GIM: BOSS_GIM, GIM_ROT: GIM_ROT, bossGimmick: bossGimmick, GIM_SHIELD_FRAC: GIM_SHIELD_FRAC,
+    GIM_SHIELD_CD: GIM_SHIELD_CD, GIM_SUMMON_CD: GIM_SUMMON_CD, GIM_SUMMON_FIRST: GIM_SUMMON_FIRST, GIM_SLOW_RES: GIM_SLOW_RES,
+    regenGimShield: regenGimShield, gimSummon: gimSummon,
     renderSynergyBar: renderSynergyBar, openSynergyModal: openSynergyModal,
     ACHIEVEMENTS: ACHIEVEMENTS, achUnlocked: achUnlocked, achClaimed: achClaimed, achProgress: achProgress,
     checkAchievements: checkAchievements, claimAchievement: claimAchievement, openAchievements: openAchievements,

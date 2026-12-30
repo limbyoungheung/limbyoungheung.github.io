@@ -1,0 +1,201 @@
+/* ═════════ bh-cloud.css — BH 게임즈 클라우드 저장 UI (포포몽 · 원소 슬라임 디펜스 공용) ═════════
+ *  · 웹(GitHub Pages)에서만 표시된다. 오프라인·Pickle 미니앱에서는 bh-cloud.js가 UI를 만들지 않는다.
+ *  · 클래스 접두사 bhc- 로 게임 스타일과 충돌하지 않는다. */
+
+html[data-bh-game="popomong"] {
+  --bhc-accent: #ffd166;
+  --bhc-accent-ink: #3a2a00;
+  --bhc-panel: #12293b;
+  --bhc-panel-2: #0d2030;
+  --bhc-line: rgba(255, 255, 255, .14);
+  --bhc-text: #fff7e6;
+  --bhc-sub: #a9c8bf;
+  --bhc-chip: rgba(255, 255, 255, .08);
+}
+html[data-bh-game="elemental-slime"] {
+  --bhc-accent: #ffd84d;
+  --bhc-accent-ink: #241a05;
+  --bhc-panel: #141e3c;
+  --bhc-panel-2: #0c1329;
+  --bhc-line: rgba(160, 190, 255, .22);
+  --bhc-text: #eef4ff;
+  --bhc-sub: #a8bada;
+  --bhc-chip: rgba(160, 190, 255, .10);
+}
+
+/* ───────── 시작(타이틀) 화면 구석의 작은 클라우드 진입 칩 ───────── */
+#bhCloudPill.bhc-pill {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .30);
+  background: rgba(8, 20, 34, .58);
+  color: var(--bhc-text, #fff7e6);
+  font: 700 12.5px/1 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  letter-spacing: -.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .28);
+  transition: transform .12s ease, background .15s ease, border-color .15s ease;
+}
+#bhCloudPill.bhc-pill:active { transform: scale(.96); background: rgba(8, 20, 34, .82); }
+#bhCloudPill.bhc-pill[hidden] { display: none !important; }
+#bhCloudPill .bhc-ic { width: 16px; height: 16px; flex: none; display: block; }
+#bhCloudPill .bhc-pill-txt { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78px; }
+#bhCloudPill .bhc-dot {
+  width: 7px; height: 7px; flex: none; border-radius: 50%;
+  background: var(--bhc-accent, #ffd166);
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, .25);
+}
+#bhCloudPill .bhc-dot[hidden] { display: none !important; }
+#bhCloudPill[data-signed="1"] { border-color: rgba(255, 209, 102, .58); }
+html[data-bh-game="popomong"] #bhCloudPill { top: max(12px, env(safe-area-inset-top, 0px)); right: 12px; }
+html[data-bh-game="elemental-slime"] #bhCloudPill { top: 4px; right: 6px; padding: 0 10px 0 8px; font-size: 11.5px; height: 36px; }
+html[data-bh-game="elemental-slime"] #bhCloudPill .bhc-ic { width: 15px; height: 15px; }
+html[data-bh-game="elemental-slime"] #bhCloudPill .bhc-pill-txt { max-width: 62px; }
+
+/* ───────── 바텀시트 ───────── */
+#bhCloudSheet.bhc-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  color: var(--bhc-text, #fff7e6);
+  text-align: left;
+}
+#bhCloudSheet.bhc-sheet[hidden] { display: none !important; }
+#bhCloudSheet, #bhCloudSheet * { box-sizing: border-box; }
+#bhCloudSheet .bhc-back {
+  position: absolute; inset: 0;
+  background: rgba(3, 8, 16, .62);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+#bhCloudSheet.on .bhc-back { opacity: 1; }
+#bhCloudSheet .bhc-panel {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--bhc-panel, #12293b), var(--bhc-panel-2, #0d2030));
+  color: var(--bhc-text, #fff7e6);
+  border: 1px solid var(--bhc-line, rgba(255, 255, 255, .14));
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .45);
+  padding: 8px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(24px);
+  opacity: 0;
+  transition: transform .22s ease, opacity .22s ease;
+  text-align: left;
+}
+#bhCloudSheet.on .bhc-panel { transform: none; opacity: 1; }
+.bhc-grab { width: 40px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .22); margin: 2px auto 6px; flex: none; }
+#bhCloudSheet .bhc-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+#bhCloudSheet .bhc-head h2 {
+  margin: 0; padding: 0;
+  font-family: inherit; font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3;
+  color: inherit;
+  display: flex; align-items: center; gap: 7px;
+}
+#bhCloudSheet .bhc-head h2 .bhc-ic { width: 20px; height: 20px; color: var(--bhc-accent, #ffd166); }
+#bhCloudSheet .bhc-x {
+  width: 44px; height: 44px; margin-right: -10px;
+  border: none; background: transparent; color: inherit;
+  font-size: 17px; line-height: 1; cursor: pointer; border-radius: 12px; opacity: .72;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#bhCloudSheet .bhc-x:active { opacity: 1; background: var(--bhc-chip, rgba(255, 255, 255, .08)); }
+#bhCloudSheet .bhc-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 0 2px; display: flex; flex-direction: column; gap: 10px; }
+#bhCloudSheet .bhc-lead { margin: 2px 0; font-size: 14px; line-height: 1.55; color: var(--bhc-text); font-weight: 600; word-break: keep-all; }
+#bhCloudSheet .bhc-note { margin: 0; font-size: 12px; line-height: 1.62; color: var(--bhc-sub); font-weight: 500; word-break: keep-all; }
+#bhCloudSheet .bhc-login-btns { display: flex; flex-direction: column; gap: 9px; }
+
+#bhCloudSheet .bhc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; min-height: 50px; padding: 0 14px; margin: 0;
+  border-radius: 14px; border: none; cursor: pointer;
+  font: 700 15px/1.2 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; letter-spacing: -.01em;
+  text-align: center;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform .1s ease, filter .15s ease;
+}
+#bhCloudSheet .bhc-btn:active { transform: scale(.985); filter: brightness(.96); }
+#bhCloudSheet .bhc-btn:disabled { opacity: .5; cursor: default; }
+#bhCloudSheet .bhc-btn .bhc-ic, #bhCloudSheet .bhc-btn svg { width: 19px; height: 19px; flex: none; }
+#bhCloudSheet .bhc-google { background: #ffffff; color: #1f1f1f; box-shadow: 0 3px 0 #c9d2dd; }
+#bhCloudSheet .bhc-kakao { background: #FEE500; color: #191600; box-shadow: 0 3px 0 #c9b400; }
+#bhCloudSheet .bhc-primary { background: var(--bhc-accent, #ffd166); color: var(--bhc-accent-ink, #3a2a00); box-shadow: 0 3px 0 rgba(0, 0, 0, .32); }
+#bhCloudSheet .bhc-ghost { background: var(--bhc-chip, rgba(255, 255, 255, .08)); color: var(--bhc-text); border: 1px solid var(--bhc-line, rgba(255, 255, 255, .14)); }
+#bhCloudSheet .bhc-btn.bhc-hot { box-shadow: 0 0 0 2px var(--bhc-accent, #ffd166), 0 3px 0 rgba(0, 0, 0, .32); }
+
+#bhCloudSheet .bhc-who {
+  display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
+  border-radius: 14px; background: var(--bhc-chip, rgba(255, 255, 255, .08)); border: 1px solid var(--bhc-line, rgba(255, 255, 255, .14));
+}
+#bhCloudSheet .bhc-avatar {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #ffffff; color: #1f1f1f; font-weight: 800; font-size: 16px;
+}
+#bhCloudSheet .bhc-avatar.kakao { background: #FEE500; color: #191600; }
+#bhCloudSheet .bhc-who-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+#bhCloudSheet .bhc-who-txt b { font-size: 15px; font-weight: 800; color: var(--bhc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bhCloudSheet .bhc-who-txt span { font-size: 12px; color: var(--bhc-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bhCloudSheet .bhc-linkbtn {
+  border: none; background: transparent; color: var(--bhc-sub);
+  font: 700 12.5px/1.2 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; letter-spacing: -.01em;
+  padding: 10px 6px; min-height: 40px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  border-radius: 10px; flex: none;
+}
+#bhCloudSheet .bhc-linkbtn:active { color: var(--bhc-text); }
+#bhCloudSheet .bhc-danger { color: #ff9f9f; text-decoration: none; }
+
+#bhCloudSheet .bhc-status {
+  display: flex; flex-direction: column;
+  border-radius: 14px; background: var(--bhc-chip, rgba(255, 255, 255, .08)); border: 1px solid var(--bhc-line, rgba(255, 255, 255, .14));
+  padding: 3px 12px;
+}
+#bhCloudSheet .bhc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; font-size: 13px; line-height: 1.3; }
+#bhCloudSheet .bhc-row + .bhc-row { border-top: 1px solid var(--bhc-line, rgba(255, 255, 255, .14)); }
+#bhCloudSheet .bhc-row span { color: var(--bhc-sub); flex: none; font-weight: 600; }
+#bhCloudSheet .bhc-row b { font-weight: 700; text-align: right; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#bhCloudSheet .bhc-banner { border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; font-weight: 600; }
+#bhCloudSheet .bhc-banner.ok { background: rgba(60, 190, 130, .16); border: 1px solid rgba(60, 190, 130, .42); color: #b6f3d6; }
+#bhCloudSheet .bhc-banner.err { background: rgba(255, 90, 90, .15); border: 1px solid rgba(255, 120, 120, .45); color: #ffd4d4; }
+#bhCloudSheet .bhc-banner.info { background: var(--bhc-chip, rgba(255, 255, 255, .08)); border: 1px solid var(--bhc-line, rgba(255, 255, 255, .14)); color: var(--bhc-text); }
+
+#bhCloudSheet .bhc-confirm {
+  border-radius: 14px; border: 1px solid var(--bhc-accent, #ffd166);
+  background: rgba(255, 209, 102, .10); padding: 12px;
+  display: flex; flex-direction: column; gap: 9px;
+}
+#bhCloudSheet .bhc-confirm p { margin: 0; font-size: 13.5px; line-height: 1.5; font-weight: 700; color: var(--bhc-text); }
+#bhCloudSheet .bhc-confirm p small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--bhc-sub); }
+#bhCloudSheet .bhc-confirm .bhc-2btn { display: flex; gap: 8px; }
+#bhCloudSheet .bhc-confirm .bhc-2btn .bhc-btn { min-height: 46px; flex: 1; }
+
+#bhCloudSheet .bhc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+#bhCloudSheet .bhc-link { color: var(--bhc-sub); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; padding: 10px 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #bhCloudSheet .bhc-panel, #bhCloudSheet .bhc-back, #bhCloudPill.bhc-pill, #bhCloudSheet .bhc-btn { transition: none; }
+}
