@@ -664,9 +664,9 @@ const MAPS = {
     rows: [
       'TTTTTTTTTTTTTTTTTTTT',
       'TT...f...pp.f....TTT',
-      'T..ww..f.pp..TTT...T',
-      'T.fww....pp..TTT.f.T',
-      'T...ppppppppppp....T',
+      'T.www..f.pp..TTT...T',
+      'Twwww....pp..TTT.f.T',
+      'Twwwppppppppppp....T',
       'T...p....pp.TT..p..T',
       'T...p.f..pp..f..p..T',
       'T..ppppppppppppppppp',
@@ -722,9 +722,9 @@ const MAPS = {
       'pppppppppppppppppppppppppp',
       'T.............f..........T',
       'T.,,,,,,,....,,,,,,,,,,,.T',
-      'T.,,,,,,,,mm.,.,,,,,,,,,.T',
-      'T.,,,,,,,,mm.,,,,T,,,,,,.T',
-      'T.,,TT,,,,...,,,,,T,,,,,.T',
+      'T.,,,,,,mmmm.,.,,,,,,,,,.T',
+      'T.,,,,,mmmmmmm,,,T,,,,,,.T',
+      'T.,,TT,,,mmm.,,,,,T,,,,,.T',
       'T.,,,,,,,,...,,,,,,,,,,,.T',
       'T.,,,,,,,,...,,,,,,,,,,,.T',
       'T........................T',
@@ -753,27 +753,27 @@ const MAPS = {
     id: 'cave1', kind: 'cave', w: 22, h: 15,
     rows: [
       '######################',
-      '#ccccccc########cgccc#',
-      '#cgccccc#######cccgcc#',
-      '#ccgcccc#######c######',
-      '#ccccccc###ccccccc####',
+      '######################',
+      '#ccccccc######cccccccc',
+      '#ccccccc######cccccccc',
+      '#ccccccc#######c######',
+      '##cccccc###ccccccc####',
       '####cc#####ccccccc####',
-      '####cc#####cccccgc####',
-      '####cc#####cggccgc####',
-      '#cccccccc##cgccccc####',
+      '####cc#####ccccccc####',
+      '####cc#####ccccccc####',
       '#cccccccc##ccccccc####',
-      '#cccccgcccccc#########',
-      '#cgccccgccccc#########',
-      '#cccccccc#############',
+      '#cccccccccccccccc#####',
+      '#cccccccccccc#########',
+      '#cccccccccccc#########',
       '#cccccccc#############',
       '######################',
     ],
     objects: [
       { type: 'stairs', id: 'c1down', x: 3, y: 12, to: 'meadow', tx: 13, ty: 1, dir: 'down', label: '이슬 풀숲으로' },
-      { type: 'stairs', id: 'c1up', x: 18, y: 1, to: 'cave2', tx: 2, ty: 12, dir: 'down', label: '2층으로' },
+      { type: 'stairs', id: 'c1up', x: 18, y: 2, to: 'cave2', tx: 2, ty: 12, dir: 'down', label: '2층으로' },
       { type: 'plate', id: 'p1', x: 3, y: 9, group: 'g1' },
       { type: 'plate', id: 'p2', x: 4, y: 2, group: 'g1' },
-      { type: 'gate', id: 'gate1', x: 15, y: 3, group: 'g1', name: '수정 문' },
+      { type: 'gate', id: 'gate1', x: 15, y: 4, group: 'g1', name: '수정 문' },
       { type: 'chest', id: 'cave1Chest1', x: 7, y: 12, loot: [['berry', 2], ['ballNormal', 3], ['gold', 150]] },
       { type: 'chest', id: 'cave1Chest2', x: 13, y: 5, loot: [['ballBright', 1], ['boost', 1], ['gold', 180]] },
       { type: 'sign', id: 'cave1Sign', x: 4, y: 13, lines: ['수정 동굴 1층. 반짝이는 이끼(g) 위를 걸으면 야생 친구를 만난다.', '두 개의 발판을 모두 밟으면 어딘가의 수정 문이 열린다.'] },
@@ -802,7 +802,7 @@ const MAPS = {
       '######################',
     ],
     objects: [
-      { type: 'stairs', id: 'c2down', x: 2, y: 12, to: 'cave1', tx: 18, ty: 1, dir: 'down', label: '1층으로' },
+      { type: 'stairs', id: 'c2down', x: 2, y: 12, to: 'cave1', tx: 18, ty: 2, dir: 'down', label: '1층으로' },
       { type: 'stairs', id: 'c2up', x: 9, y: 2, to: 'cave3', tx: 2, ty: 12, dir: 'down', label: '3층으로' },
       { type: 'plate', id: 'p1', x: 15, y: 10, group: 'g1' },
       { type: 'gate', id: 'gate1', x: 17, y: 5, group: 'g1', name: '수정 문' },
@@ -841,26 +841,29 @@ const MAPS = {
     ],
   },
 
+  /* v2.2: 용암 다리 — 2.5D 일러스트(map-ruins.jpg)의 실제 용암·다리·제단 위치를 그대로 픽셀 분석해 타일을 재정렬.
+     왼쪽 다리(8~9행) · 중앙 제단(8~14열 6~11행) · 오른쪽 제단(18~24열 5~11행) · 두 제단을 잇는 다리(15~17열 8~9행).
+     '~' = 용암/용암 위 다리 아치 벽(절대 진입 불가) — 4개 용암 웅덩이를 이미지 그대로 덮는다. */
   ruins: {
     id: 'ruins', kind: 'ruins', w: 26, h: 18,
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTT',
-      'T,,,,..,,,,,,,,......,,,,T',
-      'T,,,,r.,rr,,,,,.~~~~~,,r,T',
-      'T,~~~~~,,,r,,r,r~~~~~,,,,T',
-      'T,~~~~~,,,,,,,,.~~~~~,r,,T',
-      'T,~~~~~...........sssssssT',
-      'T,~~~~~.sssssss...sssssssT',
-      'T,~~~~~.sssssss...sssssssT',
-      'T.......sssssssssssssssssT',
+      'TTTT,rr,,,,,,,,,,,,,,r,TTT',
+      'T,,,,r,,,,,,,r,,~~~~~,,r,T',
+      'TT~~~~~,,,,,,r,,~~~~~~,,,T',
+      'TT~~~~~~r,,,,,,~~~~~~,,,,T',
+      'T~~~~~~~r,,,,,,~~~sssssssT',
+      'T~~~~~~~sssssss~~~ssssss~T',
+      'T~~~~~~~sssssss~~~sssssssT',
       'sssssssssssssssssssssssssT',
-      'T.......sssssss...sssssssT',
-      'T.~~~~~.sssssss...sssssssT',
-      'T.~~~~~.sssssss.~~sssssssT',
-      'T.~~~~~.........~~~~~.r..T',
-      'T.~~~~~,,,,,,,,r~~~~~,,..T',
-      'T.~~~~~,r,,r,,,,~~~~~,,..T',
-      'T......,,,,,,,,,,,,,,,,..T',
+      'sssssssssssssssssssssssssT',
+      'T~~~~~~~sssssss~~~sssssssT',
+      'T~~~~~~~sssssss~~~sssssssT',
+      'T~~~~~~~sssssss~~~~ssss,,T',
+      'T~~~~~~~,,,,,,,~~~~~~,,,,T',
+      'TT~~~~~~~,,,,,,~~~~~~~,,,T',
+      'TTT~~~~~~,r,,,,,~~~~~,,,,T',
+      'TTTT,,,,,,,,,,,,,,~~,,,,,T',
       'TTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     objects: [
@@ -868,11 +871,11 @@ const MAPS = {
       { type: 'heal', id: 'ruinsHeal', x: 2, y: 8, name: '별빛 샘' },
       { type: 'shrine', id: 'bossFinal', x: 22, y: 8, boss: 'capySage', level: 17, seal: 'final', flag: 'bossFinal', name: '별빛 제단', sub: '황금 카피바라 현자' },
       { type: 'portal', id: 'deepPortal', x: 11, y: 10, requiresSeal: 'final', name: '심층 포탈' },
-      { type: 'chest', id: 'ruinsChest1', x: 7, y: 13, loot: [['ballRainbow', 1], ['berry', 3], ['gold', 300]] },
+      { type: 'chest', id: 'ruinsChest1', x: 8, y: 13, loot: [['ballRainbow', 1], ['berry', 3], ['gold', 300]] },
       { type: 'chest', id: 'ruinsChest2', x: 23, y: 14, loot: [['ballBright', 2], ['boost', 2], ['gold', 320]] },
-      { type: 'chest', id: 'ruinsChest3', x: 15, y: 5, loot: [['ballNormal', 4], ['berry', 2], ['gold', 260]] },
+      { type: 'chest', id: 'ruinsChest3', x: 11, y: 4, loot: [['ballNormal', 4], ['berry', 2], ['gold', 260]] },
       { type: 'sign', id: 'ruinsSign', x: 7, y: 8, lines: ['별빛 연못 유적. 안쪽 제단에는 황금 카피바라 현자가 잠들어 있다.', '현자를 깨우면 도전 완료 인장과 무한 심층으로 가는 포탈이 열린다.'] },
-      { type: 'crack', id: 'crackRuins', x: 17, y: 6, loot: [['gold', 220], ['ballBright', 1]] },
+      { type: 'crack', id: 'crackRuins', x: 18, y: 6, loot: [['gold', 220], ['ballBright', 1]] },
     ],
   },
 };
@@ -963,7 +966,7 @@ const IMG = {};
 const IMG_IDS = [1, 4, 5, 8, 13, 16, 24];
 /* v2.0: 2.5D AI 일러스트 맵 — zone → 이미지 (cave1~3 = 황금 광산, ruins/abyss = 용암 다리) */
 const MAP_ART = { loaded: {}, imgs: {} };
-const MAP_ART_SRC = { town: 'assets/map-town.jpg', meadow: 'assets/map-meadow.jpg', cave1: 'assets/map-cave1.jpg', cave2: 'assets/map-cave1.jpg', cave3: 'assets/map-cave1.jpg', ruins: 'assets/map-ruins.jpg', abyss: 'assets/map-ruins.jpg', cave: 'assets/map-cave1.jpg', lava: 'assets/map-ruins.jpg' };
+const MAP_ART_SRC = { town: 'assets/map-town.jpg', meadow: 'assets/map-meadow.jpg', cave1: 'assets/map-cave1.jpg', cave2: 'assets/map-cave1.jpg', cave3: 'assets/map-cave1.jpg', ruins: 'assets/map-ruins.jpg', abyss: 'assets/map-cave1.jpg', cave: 'assets/map-cave1.jpg', lava: 'assets/map-ruins.jpg' };
 function loadMapArt() {
   const seen = {};
   Object.keys(MAP_ART_SRC).forEach(k => {
@@ -5207,31 +5210,32 @@ function drawExitGuide(ctx, rt, t) {
 }
 function renderWorld(ctx, w, h, t) {
   const rt = curMap, p = game.player, pt = game.partner;
-  ctx.fillStyle = rt.kind === 'cave' || rt.kind === 'abyss' ? '#1c1830' : '#6fb7a8';
+  ctx.fillStyle = rt.kind === 'cave' || rt.kind === 'abyss' ? '#1c1830' : rt.kind === 'ruins' ? '#241812' : '#6fb7a8';
   ctx.fillRect(0, 0, w, h);
   ctx.save(); ctx.translate(-cam.x, -cam.y);
   const vx0 = clamp(cam.x, 0, rt.pxW), vy0 = clamp(cam.y, 0, rt.pxH);
   const vx1 = clamp(cam.x + w, 0, rt.pxW), vy1 = clamp(cam.y + h, 0, rt.pxH);
   const art = mapArtFor(rt);
   if (art) {
-    // v2.0: 2.5D 일러스트 맵을 카메라 뷰에 맞춰 크롭해 그림 (맵보다 화면이 크면 화면 전체를 덮도록 확장)
-    const mapW = Math.max(rt.pxW, w), mapH = Math.max(rt.pxH, h);
-    const artX0 = (rt.pxW - mapW) / 2, artY0 = (rt.pxH - mapH) / 2;
-    const ax0 = Math.max(cam.x, artX0), ax1 = Math.min(cam.x + w, artX0 + mapW);
-    const ay0 = Math.max(cam.y, artY0), ay1 = Math.min(cam.y + h, artY0 + mapH);
+    // v2.2: 2.5D 일러스트 맵은 항상 맵 좌표 0..pxW × 0..pxH 에 1:1로 그린다(충돌 타일과 정확히 같은 좌표계).
+    //  화면이 맵보다 커도 이미지를 늘려 덮지 않는다 — 덮어 버리면 타일(용암·다리)과 그림이 어긋나므로 맵 밖은 배경색으로 둔다.
+    const ax0 = Math.max(cam.x, 0), ax1 = Math.min(cam.x + w, rt.pxW);
+    const ay0 = Math.max(cam.y, 0), ay1 = Math.min(cam.y + h, rt.pxH);
     if (ax1 > ax0 && ay1 > ay0) {
-      const sx = (ax0 - artX0) / mapW * art.naturalWidth, sy = (ay0 - artY0) / mapH * art.naturalHeight;
-      const sw = (ax1 - ax0) / mapW * art.naturalWidth, sh = (ay1 - ay0) / mapH * art.naturalHeight;
+      const sx = ax0 / rt.pxW * art.naturalWidth, sy = ay0 / rt.pxH * art.naturalHeight;
+      const sw = (ax1 - ax0) / rt.pxW * art.naturalWidth, sh = (ay1 - ay0) / rt.pxH * art.naturalHeight;
       ctx.drawImage(art, sx, sy, sw, sh, ax0, ay0, ax1 - ax0, ay1 - ay0);
     }
     // 은은한 햇살/깊이감 오버레이
-    const ovx0 = Math.min(ax0, cam.x), ovy0 = Math.min(ay0, cam.y), ovx1 = Math.max(ax1, cam.x + w), ovy1 = Math.max(ay1, cam.y + h);
-    if (rt.kind === 'town' || rt.kind === 'meadow') {
-      const gg = ctx.createLinearGradient(ovx0, ovy0, ovx1, ovy1);
-      gg.addColorStop(0, 'rgba(255,246,200,0.10)'); gg.addColorStop(0.5, 'rgba(255,255,255,0)'); gg.addColorStop(1, 'rgba(20,40,70,0.12)');
-      ctx.fillStyle = gg; ctx.fillRect(ovx0, ovy0, ovx1 - ovx0, ovy1 - ovy0);
-    } else {
-      ctx.fillStyle = rt.zone === 'abyss' ? 'rgba(30,22,70,0.26)' : 'rgba(20,14,40,0.10)'; ctx.fillRect(ovx0, ovy0, ovx1 - ovx0, ovy1 - ovy0);
+    const ovx0 = ax0, ovy0 = ay0, ovx1 = ax1, ovy1 = ay1;
+    if (ovx1 > ovx0 && ovy1 > ovy0) {
+      if (rt.kind === 'town' || rt.kind === 'meadow') {
+        const gg = ctx.createLinearGradient(ovx0, ovy0, ovx1, ovy1);
+        gg.addColorStop(0, 'rgba(255,246,200,0.10)'); gg.addColorStop(0.5, 'rgba(255,255,255,0)'); gg.addColorStop(1, 'rgba(20,40,70,0.12)');
+        ctx.fillStyle = gg; ctx.fillRect(ovx0, ovy0, ovx1 - ovx0, ovy1 - ovy0);
+      } else {
+        ctx.fillStyle = rt.zone === 'abyss' ? 'rgba(30,22,70,0.26)' : 'rgba(20,14,40,0.10)'; ctx.fillRect(ovx0, ovy0, ovx1 - ovx0, ovy1 - ovy0);
+      }
     }
   } else if (vx1 > vx0 && vy1 > vy0) {
     ctx.drawImage(rt.canvas, vx0 * RES, vy0 * RES, (vx1 - vx0) * RES, (vy1 - vy0) * RES, vx0, vy0, vx1 - vx0, vy1 - vy0);
@@ -5370,6 +5374,19 @@ const TABS = [
 ];
 let modalTab = 'party';
 let modalMode = 'menu'; // menu | shop | quest
+let _modalScrollKey = null;  // v2.2: 같은 모달(모드:탭)을 다시 그릴 때 보던 스크롤 위치를 유지하기 위한 기억
+function modalKeepStart(body) {
+  const key = modalMode + ':' + modalTab;
+  const keep = (_modalScrollKey === key) ? Math.max(0, body.scrollTop) : 0;
+  _modalScrollKey = key;
+  body.innerHTML = '';
+  return keep;
+}
+function modalKeepEnd(body, keep) {
+  const key = _modalScrollKey;
+  body.scrollTop = keep;
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (_modalScrollKey === key && !$('modal').hidden) body.scrollTop = keep; });
+}
 
 function openMenu(tab) {
   if (game.state === 'battle' || game.state === 'transition' || game.state === 'menu' || game.state === 'shop') return;
@@ -5377,6 +5394,7 @@ function openMenu(tab) {
   game.state = 'menu'; game.pathQueue.length = 0; game.tapAutoInteract = false;
   joyReset();
   modalMode = 'menu'; modalTab = tab || 'party';
+  _modalScrollKey = null;
   mixResetState(); hatchResetState();
   $('modal').hidden = false; $('modalTabs').hidden = false;
   $('hintChip').hidden = true;
@@ -5422,7 +5440,9 @@ function renderMenu() {
   buildTabs(); updateModalCur();
   const titles = { party: '🐾 파티 · 직업', eggs: '🥚 부화장', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 조합 레시피', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
   $('modalTitle').textContent = titles[modalTab] || '메뉴';
-  const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
+  const body = $('modalBody');
+  // v2.2: 알 장착·합성·강화 후 다시 그릴 때 보던 스크롤 위치를 그대로 유지한다(맨 위로 튕김 방지). 탭을 옮길 때만 맨 위부터.
+  const keepTop = modalKeepStart(body);
   if (modalTab === 'party') renderPartyTab(body);
   else if (modalTab === 'eggs') renderEggsTab(body);
   else if (modalTab === 'mix') renderMixTab(body);
@@ -5431,6 +5451,7 @@ function renderMenu() {
   else if (modalTab === 'arena') renderArenaTab(body);
   else if (modalTab === 'shop') renderShopTab(body);
   else if (modalTab === 'save') renderSaveTab(body);
+  modalKeepEnd(body, keepTop);
 }
 function makeThumb(speciesId, size, silhouette, critter) {
   const cv = document.createElement('canvas'); cv.width = size * 2; cv.height = size * 2;
@@ -5664,7 +5685,7 @@ function renderShop() {
   updateModalCur();
   $('modalTabs').hidden = true;
   $('modalTitle').textContent = '🛒 잡화 상점';
-  const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
+  const body = $('modalBody'); const keepTop = modalKeepStart(body);
   body.appendChild(makeEl('div', 'note', `별가루 <b>✦ ${game.gold}</b> — 배틀과 퀘스트로 모아요!`));
   SHOP_ITEMS.forEach(it => {
     const item = it.egg ? { name: EGG_INFO[it.egg].name, desc: '부화장에서 개봉! ' + EGG_ODDS_TEXT[it.egg] } : ITEMS[it.key];
@@ -5678,6 +5699,7 @@ function renderShop() {
     row.appendChild(b);
     body.appendChild(row);
   });
+  modalKeepEnd(body, keepTop);
 }
 function buyShopItem(key) {
   const it = SHOP_ITEMS.find(s => s.key === key); if (!it) return;
@@ -5823,7 +5845,7 @@ function openQuestModal() {
 function renderQuestModal() {
   $('modalTabs').hidden = true; updateModalCur();
   $('modalTitle').textContent = '📜 퀘스트 · 스토리';
-  const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
+  const body = $('modalBody'); const keepTop = modalKeepStart(body);
   const storyCard = makeEl('div', 'card');
   storyCard.innerHTML = `<div class="rowline"><b style="font-family:Jua;font-size:14px;font-weight:400">「흩어진 별빛 인장을 찾아서」</b><span class="power-tag" style="margin-left:auto">${Math.min(game.story.idx, MAIN_QUESTS.length)}/${MAIN_QUESTS.length}</span></div>
     <div class="note" style="margin-top:5px">별빛 인장 3개 — 풀숲 ✦ ${game.seals.meadow ? '획득!' : '미획득'} · 수정 ✦ ${game.seals.crystal ? '획득!' : '미획득'} · 별빛 ✦ ${game.seals.final ? '획득!' : '미획득'}</div>`;
@@ -5855,6 +5877,7 @@ function renderQuestModal() {
       <div class="dd" style="font-size:10.5px;color:#7a6855;margin-top:3px">${un ? hj.desc : hj.unlockText}${un ? '' : ' · ' + pr.text}</div>`;
     body.appendChild(card);
   });
+  modalKeepEnd(body, keepTop);
 }
 
 /* ───────────── 33. 입력 · 시작 · 메인 루프 ───────────── */
@@ -6023,8 +6046,12 @@ function drawRosterSheet(canvas, W, H) {
     ctx.fillText(`${ty.emoji} ${ty.name} · ${job.icon} ${job.name} · ${it.boss ? '수호자' : rar.name}`, cx0 + cellW / 2, cy0 + cellH * 0.90);
   });
 }
-/* ───────────── 35. v1.1.0 펫 합성소(합성) 시스템 ───────────── */
-let mixSel = [];
+/* ───────────── 35. v1.1.0 펫 합성소(합성) 시스템 — v2.2: 메인 1 + 재료 다중(최대 6마리) 일괄 합성 ───────────── */
+const MIX_MAX_MATERIALS = 6;           // 재료 펫 최대 칸 수 (메인 1 + 재료 6)
+const MIX_MUT_STEP = 0.04;             // 재료 1마리 추가마다 별빛 변이 확률 +4%p
+const MIX_MUT_CAP = 0.30;              // 별빛 변이 확률 상한 (과도한 폭발 방지)
+const MIX_EXTRA_SYNERGY_MUL = 0.5;     // 2번째 재료부터 속성 시너지 스탯 보너스 50%만 누적
+let mixSel = [];                 // [0] = 메인 펫 uid, [1..] = 재료 펫 uid (최대 MIX_MAX_MATERIALS마리)
 let mixBusy = false;
 let mixAnimPhase = null;   // null | 'combine' | 'burst' | 'result'
 let mixLast = null;
@@ -6050,41 +6077,96 @@ function mixSynergyFor(typeA, typeB) {
   const k = [typeA, typeB].sort().join('|');
   return MIX_TYPE_SYNERGY[k] || MIX_SAME_SYNERGY;
 }
-function mixPlan(uidA, uidB) {
-  const a = findCritter(uidA), b = findCritter(uidB);
-  if (!a || !b) return { ok: false, reason: '합성할 펫을 찾을 수 없어요' };
-  if (a.uid === b.uid) return { ok: false, reason: '서로 다른 펫 2마리를 골라 주세요' };
-  const spA = SPECIES[a.species], spB = SPECIES[b.species];
-  if (!spA || !spB) return { ok: false, reason: '알 수 없는 펫이에요' };
-  if (spA.boss || spB.boss) return { ok: false, reason: '수호자는 합성할 수 없어요' };
-  const rA = Math.max(0, RARITY_ORDER.indexOf(spA.rarity)), rB = Math.max(0, RARITY_ORDER.indexOf(spB.rarity));
-  const sameRank = rA === rB;
-  let resParent = a;
-  if (rB > rA || (rB === rA && b.level > a.level)) resParent = b;
-  const spR = SPECIES[resParent.species];
-  const syn = mixSynergyFor(spA.type, spB.type);
-  const bA = a.bonus || { hp: 0, atk: 0, def: 0 }, bB = b.bonus || { hp: 0, atk: 0, def: 0 };
-  const baseBonus = {
-    hp: Math.floor((bA.hp + bB.hp) / 2) + syn.bonus.hp,
-    atk: Math.floor((bA.atk + bB.atk) / 2) + syn.bonus.atk,
-    def: Math.floor((bA.def + bB.def) / 2) + syn.bonus.def,
-  };
-  const mutChance = clamp(MIX_MUTATION_CHANCE + (sameRank ? 0.03 : 0), 0, 0.5);
-  const recipeKey = a.species < b.species ? a.species + '+' + b.species : b.species + '+' + a.species;
-  const rec = (game.mixRecipes || {})[recipeKey];
+function mixMatUids(matArg) {
+  if (Array.isArray(matArg)) return matArg.slice();
+  return matArg == null ? [] : [matArg];
+}
+/* v2.2: 메인 펫 1마리 + 재료 펫 1~6마리.
+   · 결과는 메인 펫 계승(종·이름·속성 기준): 메인 Lv + 재료 수만큼 레벨업
+   · 재료마다: 스탯 보너스 누적(보유 보너스 절반 이월 + 재료 보유 보너스 절반 누적) + 메인과의 속성 시너지(첫 재료 100%, 이후 50%)
+   · 등급 점수 = 재료 등급이 메인보다 높으면 2 · 같으면 1 · 낮으면 0 → 1마리는 1점 이상, 여러 마리는 2점 이상이면 등급 ▲
+   · 별빛 변이 확률 = 12% + (등급 점수≥1 ? 3%p : 0) + 재료 1마리당 +4%p (최대 30%)
+   · 초월 ★ 은 메인·재료 중 가장 높은 값(Math.max)을 계승 */
+function mixPlan(uidMain, matArg) {
+  const matUids = mixMatUids(matArg);
+  const a = findCritter(uidMain);
+  if (!a) return { ok: false, reason: '합성할 메인 펫을 찾을 수 없어요' };
+  if (!matUids.length) return { ok: false, reason: '재료 펫을 1마리 이상 넣어 주세요' };
+  if (matUids.length > MIX_MAX_MATERIALS) return { ok: false, reason: `재료 펫은 최대 ${MIX_MAX_MATERIALS}마리까지 넣을 수 있어요` };
+  if (matUids.includes(a.uid)) return { ok: false, reason: '메인 펫은 재료 칸에 넣을 수 없어요' };
+  if (new Set(matUids).size !== matUids.length) return { ok: false, reason: '같은 펫을 재료로 두 번 넣을 수 없어요' };
+  const spA = SPECIES[a.species];
+  if (!spA) return { ok: false, reason: '알 수 없는 펫이에요' };
+  if (spA.boss) return { ok: false, reason: '수호자는 합성할 수 없어요' };
+  const mats = [];
+  for (const u of matUids) {
+    const c = findCritter(u); if (!c) return { ok: false, reason: '재료 펫을 찾을 수 없어요' };
+    const sp = SPECIES[c.species]; if (!sp) return { ok: false, reason: '알 수 없는 펫이에요' };
+    if (sp.boss) return { ok: false, reason: '수호자는 합성할 수 없어요' };
+    mats.push(c);
+  }
+  // 실수 소모 방지 ①: 지금 동행 중인 펫(함께 싸우는 파티 펫)은 재료로 소모할 수 없다 — 메인으로만 (동행 해제 후에는 재료 가능)
+  const following = followTargets();
+  const fMat = mats.find(c => following.includes(c.uid));
+  if (fMat) return { ok: false, reason: `🐾 ${fMat.name}은(는) 지금 동행 중이라 재료로 쓸 수 없어요 — 메인으로 골라 주세요` };
+  // 실수 소모 방지 ②: 파티의 마지막 남은 펫은 재료로 소모할 수 없다
+  const aInParty = game.party.some(c => c.uid === a.uid);
+  const partyMatCount = mats.filter(c => game.party.some(p => p.uid === c.uid)).length;
+  if (!aInParty && partyMatCount > 0 && partyMatCount >= game.party.length) return { ok: false, reason: '파티에 남은 마지막 펫은 재료로 쓸 수 없어요 — 메인으로 골라 주세요' };
+
+  const n = mats.length;
+  const rA = Math.max(0, RARITY_ORDER.indexOf(spA.rarity));
+  const perMat = mats.map((c, i) => {
+    const sp = SPECIES[c.species];
+    const rB = Math.max(0, RARITY_ORDER.indexOf(sp.rarity));
+    const syn = mixSynergyFor(spA.type, sp.type);
+    const w = i === 0 ? 1 : MIX_EXTRA_SYNERGY_MUL;
+    const pts = rB > rA ? 2 : rB === rA ? 1 : 0;
+    return { c, sp, rB, syn, w, pts, sameRank: rB === rA, rarityName: RARITY[RARITY_ORDER[rB]].name };
+  });
+  const rankPoints = perMat.reduce((s, m) => s + m.pts, 0);
+  const rankUp = n === 1 ? rankPoints >= 1 : rankPoints >= 2;
+  const rarityIdx = Math.min(3, rA + (rankUp ? 1 : 0));
+
+  const bA = a.bonus || { hp: 0, atk: 0, def: 0 };
+  const bSum = { hp: bA.hp || 0, atk: bA.atk || 0, def: bA.def || 0 };
+  const synBonus = { hp: 0, atk: 0, def: 0 };
+  perMat.forEach(m => {
+    const b = m.c.bonus || { hp: 0, atk: 0, def: 0 };
+    bSum.hp += b.hp || 0; bSum.atk += b.atk || 0; bSum.def += b.def || 0;
+    synBonus.hp += Math.round(m.syn.bonus.hp * m.w);
+    synBonus.atk += Math.round(m.syn.bonus.atk * m.w);
+    synBonus.def += Math.round(m.syn.bonus.def * m.w);
+  });
+  const baseBonus = { hp: Math.floor(bSum.hp / 2) + synBonus.hp, atk: Math.floor(bSum.atk / 2) + synBonus.atk, def: Math.floor(bSum.def / 2) + synBonus.def };
+  const mutChance = Math.min(MIX_MUT_CAP, Math.round((MIX_MUTATION_CHANCE + (rankPoints >= 1 ? 0.03 : 0) + MIX_MUT_STEP * Math.max(0, n - 1)) * 1000) / 1000);
+
+  // 시너지 칭호: 재료별 (메인 속성 × 재료 속성) 시너지를 순서대로 중복 제거해 합친다 — 1마리일 때는 기존과 완전히 동일
+  const synList = [];
+  perMat.forEach(m => { if (!synList.some(s => s.id === m.syn.id)) synList.push(m.syn); });
+  const titles = synList.map(s => s.title);
+  const title = titles.join('·');
+  const mainSyn = perMat[0].syn;
   const moves = [];
-  if (syn.move && MOVES[syn.move]) moves.push(syn.move);
+  synList.forEach(s => { if (s.move && MOVES[s.move] && !moves.includes(s.move)) moves.push(s.move); });
+  const speciesList = [a.species].concat(mats.map(c => c.species));
+  // 레시피 키: 1마리일 때는 기존처럼 '종A+종B'(정렬), 여러 마리는 등장 종을 정렬해 '+'로 잇는다
+  const recipeKey = speciesList.slice().sort().join('+');
+  const rec = (game.mixRecipes || {})[recipeKey];
+  const level = Math.min(MAX_LEVEL, a.level + n);   // 재료 1마리당 경험치 = 레벨 +1
+  const sameType = perMat.every(m => m.sp.type === spA.type);
+  const maxTranscend = Math.max(a.transcend || 0, ...mats.map(c => c.transcend || 0));
   return {
-    ok: true, a, b, spA, spB, spR, syn, sameRank, rankUp: sameRank, resParent,
-    species: resParent.species, resParentInParty: game.party.some(c => c.uid === resParent.uid),
-    level: Math.min(MAX_LEVEL, Math.max(a.level, b.level) + 1), baseBonus, mutChance,
-    rarityFromIdx: Math.max(rA, rB), rarityIdx: Math.min(3, Math.max(rA, rB) + (sameRank ? 1 : 0)),
-    recipeKey, recorded: !!rec, recipeCount: rec ? rec.count : 0, moves, prefixId: syn.id, title: syn.title,
-    sameType: spA.type === spB.type, typeA: spA.type, typeB: spB.type,
+    ok: true, a, mats, n, spA, spR: spA, syn: mainSyn, synergyList: synList, titles, title,
+    sameRank: perMat.every(m => m.sameRank), rankUp, rankPoints, perMat,
+    resParent: a, species: a.species, resParentInParty: aInParty,
+    level, baseBonus, synBonus, mutChance, maxTranscend,
+    rarityFromIdx: rA, rarityIdx, recipeKey, recorded: !!rec, recipeCount: rec ? rec.count : 0,
+    moves, prefixId: mainSyn.id, sameType, typeA: spA.type, typeB: perMat[0].sp.type, recipeSpecies: speciesList,
   };
 }
-function mixPreview(uidA, uidB, opts = {}) {
-  const P = mixPlan(uidA, uidB); if (!P.ok) return P;
+function mixPreview(uidMain, matArg, opts = {}) {
+  const P = mixPlan(uidMain, matArg); if (!P.ok) return P;
   let mut = false;
   if (opts.forceMutation !== undefined) mut = !!opts.forceMutation;
   else if (opts.roll) mut = Math.random() < P.mutChance;
@@ -6097,39 +6179,43 @@ function mixPreview(uidA, uidB, opts = {}) {
   const name = (mut ? '별빛 ' : '') + (title ? title + ' ' : '') + P.spR.name;
   const moves = P.moves.slice();
   if (mut && MIX_MUTATION.move && !moves.includes(MIX_MUTATION.move)) moves.push(MIX_MUTATION.move);
-  const tier = ((P.a.mix && P.a.mix.tier) || 0) + ((P.b.mix && P.b.mix.tier) || 0) + 1;
+  const tier = ((P.a.mix && P.a.mix.tier) || 0) + P.mats.reduce((s, c) => s + ((c.mix && c.mix.tier) || 0), 0) + 1;
   const pvC = { species: P.species, level: P.level, bonus: Object.assign({}, bonus), mix: { tier } };
+  const powerBefore = critterPower(P.a) + P.mats.reduce((s, c) => s + critterPower(c), 0);
+  const powerStrong = Math.max(critterPower(P.a), ...P.mats.map(c => critterPower(c)));
   return Object.assign({}, P, {
     mutation: mut, bonus, name, title, colors: mut ? MIX_MUTATION.colors : P.syn.colors, aura: mut ? MIX_MUTATION.aura : P.syn.aura,
-    moves, tier, powerBefore: critterPower(P.a) + critterPower(P.b), powerStrong: Math.max(critterPower(P.a), critterPower(P.b)), powerAfter: critterPower(pvC),
+    moves, tier, powerBefore, powerStrong, powerAfter: critterPower(pvC),
     rarityFromName: RARITY[RARITY_ORDER[P.rarityFromIdx]].name, rarityName: RARITY[RARITY_ORDER[P.rarityIdx]].name,
+    recipeLabel: P.a.name + ' + ' + P.mats.map(c => c.name).join(' + '),
   });
 }
-function doMix(uidA, uidB, opts = {}) {
+function doMix(uidMain, matArg, opts = {}) {
   const useForce = opts.forceMutation !== undefined;
-  const pv = mixPreview(uidA, uidB, { roll: !useForce && opts.roll !== false, forceMutation: opts.forceMutation });
+  const pv = mixPreview(uidMain, matArg, { roll: !useForce && opts.roll !== false, forceMutation: opts.forceMutation });
   if (!pv.ok) return pv;
-  const a = pv.a, b = pv.b;
-  const src = a.species === pv.species ? a : b;
-  const res = createCritter(pv.species, pv.level, { jobOverride: src.jobOverride || null });
+  const a = pv.a, mats = pv.mats;
+  const res = createCritter(pv.species, pv.level, { jobOverride: a.jobOverride || null });
   res.bonus = { hp: pv.bonus.hp, atk: pv.bonus.atk, def: pv.bonus.def };
-  // v2.0: 합성 시 부모의 초월(영구 강화)은 높은 쪽을 계승 — 절대 초기화되지 않는다
-  res.transcend = Math.max(a.transcend || 0, b.transcend || 0);
+  // v2.0: 합성 시 부모의 초월(영구 강화)은 가장 높은 쪽을 계승 — 절대 초기화되지 않는다
+  res.transcend = pv.maxTranscend;
   res.evolvedStage = res.transcend;
   res.mix = { tier: pv.tier, rankUp: pv.rankUp, prefixId: pv.prefixId, title: pv.title, aura: pv.aura, colors: pv.colors,
-    mutation: !!pv.mutation, recipeKey: pv.recipeKey, fusedFrom: [a.species, b.species], at: Date.now() };
+    mutation: !!pv.mutation, recipeKey: pv.recipeKey, fusedFrom: pv.recipeSpecies.slice(), materials: pv.n, at: Date.now() };
   res.name = pv.name;
   pv.moves.forEach(mv => addMoveSilent(res, mv));
   res.hp = bossMaxHp(res);
   const rm = (uid) => { let i = game.party.findIndex(c => c.uid === uid); if (i >= 0) { game.party.splice(i, 1); return 'party'; } i = game.box.findIndex(c => c.uid === uid); if (i >= 0) { game.box.splice(i, 1); return 'box'; } return null; };
-  rm(a.uid); rm(b.uid);
+  const consumedUids = [a.uid].concat(mats.map(c => c.uid));
+  consumedUids.forEach(rm);
   let slot;
   if (pv.resParentInParty) { game.party.unshift(res); slot = 'party'; } else { game.box.push(res); slot = 'box'; }
-  game.followTeam = (game.followTeam || []).filter(u => u !== a.uid && u !== b.uid);
-  const rec = (game.mixRecipes && game.mixRecipes[pv.recipeKey]) || { key: pv.recipeKey, speciesA: a.species, speciesB: b.species, count: 0, bestPower: 0 };
-  rec.count++; rec.nameA = pv.spA.name; rec.nameB = pv.spB.name; rec.resultSpecies = pv.species; rec.resultName = pv.name;
-  rec.prefix = pv.title; rec.mutation = !!pv.mutation; rec.rankUp = pv.rankUp; rec.lastPower = critterPower(res);
-  rec.bestPower = Math.max(rec.bestPower || 0, rec.lastPower); rec.at = Date.now();
+  game.followTeam = (game.followTeam || []).filter(u => !consumedUids.includes(u));
+  const rec = (game.mixRecipes && game.mixRecipes[pv.recipeKey]) || { key: pv.recipeKey, speciesA: mats[0].species, speciesB: a.species, count: 0, bestPower: 0 };
+  rec.count++; rec.nameA = a.name; rec.nameB = mats.map(c => c.name).join(' + '); rec.resultSpecies = pv.species; rec.resultName = pv.name;
+  rec.prefix = pv.syn.title; rec.prefixes = pv.titles.slice(); rec.mutation = !!pv.mutation; rec.rankUp = pv.rankUp; rec.lastPower = critterPower(res);
+  rec.materialCount = mats.length; rec.at = Date.now();
+  rec.bestPower = Math.max(rec.bestPower || 0, rec.lastPower);
   game.mixRecipes[pv.recipeKey] = rec;
   game.stats.mixes = (game.stats.mixes || 0) + 1;
   game.mixCount = (game.mixCount || 0) + 1;
@@ -6139,9 +6225,8 @@ function doMix(uidA, uidB, opts = {}) {
   checkDexMilestones(); checkHiddenUnlocks();
   updateHUD(); updateQuestChip();
   autoSave();
-  return { ok: true, preview: pv, result: res, recipe: rec, slot };
+  return { ok: true, preview: pv, result: res, recipe: rec, slot, consumed: consumedUids.length, consumedUids };
 }
-
 /* ───────────── 36. v1.1.0 오픈필드: 동행 펫 · 야생 몬스터 · 영혼석 코어 ───────────── */
 const field = { mons: [], eggs: [], pets: [], trail: [[0, 0]], zoneKey: null, spawnT: 2, uidSeq: 1, eggSeq: 1 };
 
@@ -6600,11 +6685,16 @@ function updatePet(pet, i, dt, inWorld) {
   pet.target = tgt ? tgt.id : null;
   if (tgt && inWorld) {
     const ang = i * 2.094 + 0.6;
-    const gx = tgt.px + Math.cos(ang) * 30, gy = tgt.py + Math.sin(ang) * 20 + 4;
+    let gx = tgt.px + Math.cos(ang) * 30, gy = tgt.py + Math.sin(ang) * 20 + 4;
+    if (!fieldWalkable(gx, gy)) { gx = tgt.px; gy = tgt.py; }   // v2.2: 사냥 자리도 용암·벽 타일에는 잡지 않는다
     const dx = gx - pet.px, dy = gy - pet.py, d = Math.hypot(dx, dy);
     if (d > 5) {
       const sp = Math.min(d, FIELD.PET_SPEED * dt);
-      pet.px += dx / d * sp; pet.py += dy / d * sp; pet.movingNow = true; pet.walkT = (pet.walkT || 0) + dt;
+      const nx = pet.px + dx / d * sp, ny = pet.py + dy / d * sp;
+      if (fieldWalkable(nx, ny)) { pet.px = nx; pet.py = ny; }
+      else if (fieldWalkable(nx, pet.py)) pet.px = nx;
+      else if (fieldWalkable(pet.px, ny)) pet.py = ny;
+      pet.movingNow = true; pet.walkT = (pet.walkT || 0) + dt;
       pet.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       pet.bob = Math.abs(Math.sin(worldT * 14 + i)) * 2.4;
     } else pet.bob *= 0.8;
@@ -6635,7 +6725,13 @@ function updatePet(pet, i, dt, inWorld) {
   if (d > 2) {
     const fast = d > TILE * 2.2 ? 430 : (p.moving ? 290 : 200);
     const sp = Math.min(d, fast * dt);
-    pet.px += dx / d * sp; pet.py += dy / d * sp; pet.movingNow = true; pet.walkT = (pet.walkT || 0) + dt;
+    let nx = pet.px + dx / d * sp, ny = pet.py + dy / d * sp;
+    if (!fieldWalkable(nx, ny)) {   // v2.2: 동행 펫도 용암·벽 타일 위로는 절대 못 간다
+      if (fieldWalkable(nx, pet.py)) ny = pet.py;
+      else if (fieldWalkable(pet.px, ny)) nx = pet.px;
+      else { nx = pet.px; ny = pet.py; }
+    }
+    pet.px = nx; pet.py = ny; pet.movingNow = true; pet.walkT = (pet.walkT || 0) + dt;
     if (Math.abs(dx) > Math.abs(dy)) pet.dir = dx > 0 ? 'right' : 'left'; else pet.dir = dy > 0 ? 'down' : 'up';
     pet.bob = Math.abs(Math.sin(worldT * 11 + i * 1.3)) * 2.2;
   } else pet.bob *= 0.85;
@@ -6780,7 +6876,7 @@ function drawFieldEgg(ctx, c, t) {
   ctx.restore();
 }
 
-/* ───────────── 38. 합성소 UI ───────────── */
+/* ───────────── 38. 합성소 UI — v2.2: 왼쪽 메인 1칸 + 오른쪽 재료 여러 칸 ───────────── */
 function makeMixThumb(c, size) {
   const cv = document.createElement('canvas'); cv.width = size * 2; cv.height = size * 2;
   const ctx = cv.getContext('2d');
@@ -6792,37 +6888,115 @@ function makeMixThumb(c, size) {
   cv.style.width = size + 'px'; cv.style.height = size + 'px';
   return cv;
 }
-function mixPetRow(c, selected) {
+function mixPetRow(c, selected, selIdx) {
   const sp = SPECIES[c.species], ty = TYPES[sp.type], rar = RARITY[sp.rarity];
-  const row = makeEl('button', 'mix-card' + (selected ? ' on' : ''));
+  const row = makeEl('button', 'mix-card' + (selected ? ' on' : '') + (selected === '메인' ? ' main' : ''));
   row.dataset.mixPet = c.uid;
+  if (selected) row.dataset.mixRole = selected === '메인' ? 'main' : 'mat';
   row.appendChild(makeMixThumb(c, 40));
   const info = makeEl('div', 'minfo');
   const mixBadge = c.mix ? (c.mix.hatched
     ? `<span class="mixbadge" style="background:${c.mix.aura}">✦ 별빛 변이</span>`
     : `<span class="mixbadge" style="background:${c.mix.aura}">${c.mix.mutation ? '✦ ' : ''}합성 ${c.mix.tier}</span>`) : '';
-  info.innerHTML = `<div class="mname">${c.name}${mixBadge}</div><div class="msub">Lv.${c.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${rar.name} · ⚡${critterPower(c)}</div>`;
+  const followBadge = followTargets().includes(c.uid) ? '<span class="mixbadge follow">🐾 동행</span>' : '';
+  const tr = c.transcend || 0;
+  info.innerHTML = `<div class="mname">${c.name}${mixBadge}${followBadge}</div><div class="msub">Lv.${c.level}${tr > 0 ? ` · ★${tr}` : ''} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${rar.name} · ⚡${critterPower(c)}</div>`;
   row.appendChild(info);
-  if (selected) row.appendChild(makeEl('span', 'msel', selected));
+  if (selected) row.appendChild(makeEl('span', 'msel' + (selected === '메인' ? ' main' : ''), selected));
   row.onclick = () => mixToggleSelect(c.uid);
   return row;
 }
 function mixToggleSelect(uid) {
   if (mixBusy) return;
+  const c = findCritter(uid); if (!c) return;
   sfx('select');
   const i = mixSel.indexOf(uid);
   if (i >= 0) mixSel.splice(i, 1);
-  else { if (mixSel.length >= 2) mixSel.shift(); mixSel.push(uid); }
+  else if (mixSel.length === 0) mixSel.push(uid);                    // 첫 선택 = 메인
+  else if (followTargets().includes(uid)) {                         // 동행 중인 펫은 재료로 소모 불가(실수 방지)
+    toast('🐾 동행 중인 펫은 재료로 넣을 수 없어요 — 메인으로 골라 주세요 (해제는 파티 탭에서)', 2000); return;
+  } else if (mixSel.length >= 1 + MIX_MAX_MATERIALS) {
+    toast(`재료 칸이 가득 찼어요! (최대 ${MIX_MAX_MATERIALS}마리 · 넣은 재료를 탭하면 빼기)`, 1800); return;
+  } else mixSel.push(uid);                                           // 이후 선택 = 재료 칸에 차례로
   mixAnimPhase = null; mixLast = null;
   renderMenu();
 }
+function mixAutoFill() {
+  if (mixBusy) return;
+  const mainC = mixSel.length ? findCritter(mixSel[0]) : null;
+  if (!mainC) { toast('먼저 왼쪽 메인 칸에 펫을 골라 주세요'); return; }
+  const rar = SPECIES[mainC.species].rarity;
+  const following = followTargets();
+  const inBox = (c) => game.box.some(b => b.uid === c.uid);
+  const cands = allCritters()
+    .filter(c => c.uid !== mainC.uid && !mixSel.includes(c.uid) && !SPECIES[c.species].boss && !following.includes(c.uid) && SPECIES[c.species].rarity === rar)
+    .sort((x, y) => (x.level - y.level) || ((inBox(x) ? 0 : 1) - (inBox(y) ? 0 : 1)));
+  let added = 0;
+  for (const c of cands) {
+    if (mixSel.length >= 1 + MIX_MAX_MATERIALS) break;
+    mixSel.push(c.uid); added++;
+  }
+  sfx(added ? 'ok' : 'cancel');
+  toast(added ? `✨ 같은 등급(${RARITY[rar].name}) 재료 ${added}마리를 자동으로 담았어요!` : `같은 등급(${RARITY[rar].name})의 재료 펫이 없어요`, 1700);
+  mixAnimPhase = null; mixLast = null;
+  renderMenu();
+}
+function mixClearMaterials() {
+  if (mixBusy) return;
+  if (mixSel.length <= 1) { toast('비울 재료가 없어요'); return; }
+  mixSel = mixSel.slice(0, 1);
+  mixAnimPhase = null; mixLast = null;
+  sfx('cancel'); renderMenu();
+}
+function mixSlotEl(role, c, idx) {
+  const el = makeEl('button', 'mx-slot ' + role + (c ? ' has' : ' empty'));
+  el.dataset.mixSlot = role === 'main' ? 'main' : 'mat' + idx;
+  if (!c) {
+    el.innerHTML = `<div class="mxempty"><b>＋</b><small>${role === 'main' ? '메인 펫' : '재료 ' + (idx + 1)}</small></div>`;
+    el.onclick = () => { if (role === 'main') toast('아래 목록에서 펫을 탭하면 메인으로 들어와요'); };
+    return el;
+  }
+  const sp = SPECIES[c.species], ty = TYPES[sp.type], rar = RARITY[sp.rarity], tr = c.transcend || 0;
+  el.appendChild(makeMixThumb(c, role === 'main' ? 56 : 34));
+  el.appendChild(makeEl('div', 'mxn', c.name));
+  if (role === 'main') {
+    el.appendChild(makeEl('div', 'mxs', `Lv.${c.level}${tr > 0 ? ' · ★' + tr : ''} · ${ty.emoji}${ty.name} · ${rar.name}`));
+    el.appendChild(makeEl('div', 'mxs', `메인 유지 · 재료 ${MIX_MAX_MATERIALS}칸`));
+  } else {
+    el.appendChild(makeEl('div', 'mxs', `Lv.${c.level} · ${rar.name}`));
+  }
+  el.appendChild(makeEl('span', 'mxx', '✕'));
+  el.title = '탭해서 빼기';
+  el.onclick = () => mixToggleSelect(c.uid);
+  return el;
+}
+function renderMixBoard() {
+  const mainC = mixSel.length ? findCritter(mixSel[0]) : null;
+  const mats = mixSel.slice(1).map(u => findCritter(u)).filter(Boolean);
+  const board = makeEl('div', 'mix-board');
+  board.dataset.mixBoard = '1';
+  const mainCol = makeEl('div', 'mx-maincol');
+  mainCol.appendChild(makeEl('div', 'mx-colhead', '메인 <small>1마리</small>'));
+  mainCol.appendChild(mixSlotEl('main', mainC));
+  const matCol = makeEl('div', 'mx-matcol');
+  matCol.appendChild(makeEl('div', 'mx-colhead', `재료 <small>${mats.length}/${MIX_MAX_MATERIALS}</small>`));
+  const grid = makeEl('div', 'mx-matgrid');
+  for (let i = 0; i < MIX_MAX_MATERIALS; i++) grid.appendChild(mixSlotEl('mat', mats[i] || null, i));
+  matCol.appendChild(grid);
+  const acts = makeEl('div', 'mx-acts');
+  const af = makeEl('button', 'btn sm alt', '✨ 같은 등급 자동 담기');
+  af.dataset.mixAuto = '1'; af.onclick = mixAutoFill;
+  const cl = makeEl('button', 'btn sm mx-clear', '🧹 비우기');
+  cl.dataset.mixClear = '1'; cl.onclick = mixClearMaterials; cl.disabled = mats.length === 0;
+  acts.appendChild(af); acts.appendChild(cl);
+  matCol.appendChild(acts);
+  board.appendChild(mainCol); board.appendChild(matCol);
+  return board;
+}
 function startMixFlow() {
   if (mixBusy) return;
-  if (mixSel.length < 2) { toast('재료 펫 2마리를 먼저 골라 주세요'); return; }
-  const plan = mixPlan(mixSel[0], mixSel[1]);
-  if (!plan.ok) { toast(plan.reason || '합성할 수 없어요'); return; }
-  const uidA = mixSel[0], uidB = mixSel[1];
-  const res = doMix(uidA, uidB, {});
+  if (mixSel.length < 2) { toast('재료 펫을 1마리 이상 넣어 주세요'); return; }
+  const res = doMix(mixSel[0], mixSel.slice(1), {});
   if (!res.ok) { toast(res.reason || '합성할 수 없어요'); return; }
   mixLast = res;
   mixSel = [];
@@ -6847,9 +7021,14 @@ function renderMixStage() {
   const res = mixLast, pv = res ? res.preview : null;
   const wrap = makeEl('div', 'mix-stage ' + (mixAnimPhase || 'combine'));
   if (pv) {
-    const a = makeMixThumb(pv.a, 66); a.classList.add('mpet', 'a');
-    const b = makeMixThumb(pv.b, 66); b.classList.add('mpet', 'b');
-    wrap.appendChild(a); wrap.appendChild(makeEl('span', 'mix-plus', '+')); wrap.appendChild(b);
+    const n = pv.n || 1;
+    const sz = n <= 1 ? 66 : n <= 3 ? 52 : 42;
+    const a = makeMixThumb(pv.a, sz); a.classList.add('mpet', 'a');
+    wrap.appendChild(a); wrap.appendChild(makeEl('span', 'mix-plus', '+'));
+    pv.mats.forEach((c, i) => {
+      const m = makeMixThumb(c, sz); m.classList.add('mpet', i === 0 ? 'b' : 'c');
+      wrap.appendChild(m);
+    });
     if (mixAnimPhase === 'burst') wrap.appendChild(makeEl('div', 'mix-burst'));
   }
   return wrap;
@@ -6858,6 +7037,7 @@ function renderMixResult(res) {
   const pv = res.preview, c = res.result, ty = TYPES[SPECIES[c.species].type];
   const wrap = makeEl('div', 'mix-result');
   wrap.dataset.mixResult = c.uid;
+  wrap.dataset.materials = String(pv.n);
   const head = makeEl('div', 'mix-res-head');
   head.innerHTML = `<span class="mix-tag" style="background:${pv.aura}">${c.mix.mutation ? '✦ 히든 변이!' : pv.rankUp ? '▲ 등급 상승!' : '합성 완료'}</span>` +
     (pv.title ? `<span class="mix-prefix">${pv.title}</span>` : '') +
@@ -6867,15 +7047,17 @@ function renderMixResult(res) {
   const th = makeMixThumb(c, 96); th.classList.add('mix-res-thumb');
   main.appendChild(th);
   const info = makeEl('div', 'rnfo');
+  const tr = c.transcend || 0;
   info.innerHTML = `<div class="rn">${c.name}</div>
-    <div class="rs">Lv.${c.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${pv.rankUp ? `<s>${pv.rarityFromName}</s> → <b>${pv.rarityName}</b>` : pv.rarityName}</div>
-    <div class="rs">능력치 보너스 <b>HP +${pv.bonus.hp} · ATK +${pv.bonus.atk} · DEF +${pv.bonus.def}</b></div>
+    <div class="rs">Lv.${c.level}${tr > 0 ? ` · ★${tr}` : ''} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${pv.rankUp ? `<s>${pv.rarityFromName}</s> → <b>${pv.rarityName}</b>` : pv.rarityName}</div>
+    <div class="rs">능력치 보너스 <b>HP +${pv.bonus.hp} · ATK +${pv.bonus.atk} · DEF +${pv.bonus.def}</b> (메인 Lv.${pv.a.level} + 재료 ${pv.n}마리 → Lv.${pv.level})</div>
     <div class="rs">추가 기술 ${pv.moves.length ? pv.moves.map(m => '「' + MOVES[m].name + '」').join(' ') : '없음'}</div>
     <div class="rs">전투력(강한 재료 대비) ⚡${pv.powerStrong} → <b>⚡${critterPower(c)}</b> · ${res.slot === 'party' ? '파티 합류!' : '보관함 합류!'}</div>`;
   main.appendChild(info);
   wrap.appendChild(main);
+  wrap.appendChild(makeEl('div', 'mix-rec-line', `🧬 소모한 펫: 메인 ${pv.a.name} + 재료 ${pv.n}마리 (${pv.mats.map(x => x.name).join(', ')}) → 결과 1마리`));
   const rec = res.recipe;
-  wrap.appendChild(makeEl('div', 'mix-rec-line', `📖 레시피 기록 [${pv.spA.name} + ${pv.spB.name}] → ${rec.resultName} · ${rec.count}회 조합 · 최고 ⚡${rec.bestPower}`));
+  wrap.appendChild(makeEl('div', 'mix-rec-line', `📖 레시피 기록 [${pv.recipeLabel}] → ${rec.resultName} · ${rec.count}회 조합 · 최고 ⚡${rec.bestPower}`));
   return wrap;
 }
 function mixRecipeBook() {
@@ -6883,7 +7065,7 @@ function mixRecipeBook() {
   const recs = game.mixRecipes || {};
   const keys = Object.keys(recs);
   wrap.appendChild(makeEl('div', 'sec-title', `📖 조합 레시피 북 <small>발견 ${keys.length}개 · 보유 알 🥚${eggsBadgeCount()}</small>`));
-  wrap.appendChild(makeEl('div', 'note', '같은 등급 2마리 → 등급 한 단계 ▲ · 다른 속성 2마리 → 시너지 칭호(폭풍의 · 심해 · 새벽 · 화산의 …)와 전용 기술 · 매 조합 12% 확률로 별빛 히든 변이!'));
+  wrap.appendChild(makeEl('div', 'note', `같은 등급 2마리 → 등급 한 단계 ▲ · 다른 속성 2마리 → 시너지 칭호(폭풍의 · 심해 · 새벽 · 화산의 …)와 전용 기술 · 메인 1 + 재료 여러 마리를 한 번에 넣으면 재료마다 레벨 +1 · 스탯 누적 · 별빛 변이 확률 +4%p(최대 30%)!`));
   if (!keys.length) wrap.appendChild(makeEl('div', 'card', '<div style="font-size:11px;color:#7a6855">아직 기록된 조합이 없어요. 첫 합성을 하면 여기에 레시피가 기록돼요!</div>'));
   keys.sort((x, y) => (recs[y].count || 0) - (recs[x].count || 0)).forEach(k => {
     const r = recs[k];
@@ -6892,12 +7074,12 @@ function mixRecipeBook() {
     card.innerHTML = `<span class="rx">${r.nameA || ''} + ${r.nameB || ''}</span><b>→ ${r.resultName || ''}</b><small>×${r.count}${r.mutation ? ' · ✦변이' : ''}${r.bestPower ? ' · 최고 ⚡' + r.bestPower : ''}</small>`;
     wrap.appendChild(card);
   });
-  wrap.appendChild(makeEl('div', 'sec-title', '✨ 속성 시너지 도감 <small>서로 다른 속성 2종 조합</small>'));
+  wrap.appendChild(makeEl('div', 'sec-title', '✨ 속성 시너지 도감 <small>메인 속성 × 재료 속성 조합</small>'));
   const sg = makeEl('div', 'syn-grid');
   Object.keys(MIX_TYPE_SYNERGY).forEach(pair => {
     const s = MIX_TYPE_SYNERGY[pair];
     const [t1, t2] = pair.split('|');
-    const seen = keys.some(k => recs[k] && recs[k].prefix === s.title);
+    const seen = keys.some(k => recs[k] && (recs[k].prefix === s.title || (recs[k].prefixes || []).includes(s.title) || recs[k].prefix === undefined));
     const chip = makeEl('div', 'syn-chip' + (seen ? ' on' : ''));
     chip.innerHTML = `<i style="background:${s.aura}"></i><b>${s.title}</b><small>${TYPES[t1].emoji}${TYPES[t1].name} + ${TYPES[t2].emoji}${TYPES[t2].name}${seen ? ' ✓' : ''}</small>`;
     sg.appendChild(chip);
@@ -6923,36 +7105,42 @@ function renderMixTab(body) {
     body.appendChild(mixRecipeBook());
     return;
   }
-  body.appendChild(makeEl('div', 'note', `🧬 <b>펫 합성소</b> — 펫 2마리를 합쳐 더 강한 펫으로! 같은 등급이면 <b>등급 한 단계 ▲</b>, 속성이 다르면 <b>시너지 칭호</b>와 전용 기술이 붙어요.<br>보유 알 🥚${eggsBadgeCount()} · 합성 ${game.stats.mixes || 0}회 · 레시피 ${Object.keys(game.mixRecipes || {}).length}개 발견`));
-  body.appendChild(makeEl('div', 'sec-title', `재료 펫 선택 <small>${mixSel.length}/2 · 파티 ${game.party.length} · 보관함 ${game.box.length}</small>`));
+  body.appendChild(makeEl('div', 'note', `🧬 <b>펫 합성소</b> — 왼쪽 <b>메인 펫 1마리</b>와 오른쪽 <b>재료 펫 여러 마리(최대 ${MIX_MAX_MATERIALS}마리)</b>를 골라 한 번에 합성! 메인은 그대로 유지·강화되고, 같은 등급이면 <b>등급 한 단계 ▲</b>, 재료 속성에 따라 <b>시너지 칭호</b>와 전용 기술이 붙어요.<br>보유 알 🥚${eggsBadgeCount()} · 합성 ${game.stats.mixes || 0}회 · 레시피 ${Object.keys(game.mixRecipes || {}).length}개 발견`));
+  body.appendChild(renderMixBoard());
+  body.appendChild(makeEl('div', 'sec-title', `펫 선택 <small>탭: 첫 번째 = 메인 · 다음부터 = 재료 ${Math.max(0, mixSel.length - 1)}/${MIX_MAX_MATERIALS} · 파티 ${game.party.length} · 보관함 ${game.box.length}</small>`));
   const grid = makeEl('div', 'mix-grid');
-  all.forEach(c => grid.appendChild(mixPetRow(c, mixSel.indexOf(c.uid) === 0 ? 'A' : mixSel.indexOf(c.uid) === 1 ? 'B' : '')));
+  all.forEach(c => {
+    const i = mixSel.indexOf(c.uid);
+    grid.appendChild(mixPetRow(c, i === 0 ? '메인' : i > 0 ? String(i) : '', i));
+  });
   body.appendChild(grid);
-  if (mixSel.length === 2) {
-    const pv = mixPreview(mixSel[0], mixSel[1]);
+  if (mixSel.length >= 2) {
+    const pv = mixPreview(mixSel[0], mixSel.slice(1));
     const card = makeEl('div', 'mix-preview');
     if (!pv.ok) card.innerHTML = `<div class="rs" style="color:#a0452f">${pv.reason || '합성할 수 없어요'}</div>`;
     else {
-      card.innerHTML = `<div class="sec-title" style="margin-top:0">조합 미리보기 <small>${pv.spA.name} + ${pv.spB.name}</small></div>
-        <div class="pv-row"><div class="pv-side"><b>${pv.a.name}</b><small>Lv.${pv.a.level} · ${pv.spA.name}</small></div><span class="mix-plus">+</span><div class="pv-side"><b>${pv.b.name}</b><small>Lv.${pv.b.level} · ${pv.spB.name}</small></div></div>
+      card.innerHTML = `<div class="sec-title" style="margin-top:0">조합 미리보기 <small>${pv.a.name} + 재료 ${pv.n}마리</small></div>
+        <div class="pv-row"><div class="pv-side"><b>${pv.a.name}</b><small>Lv.${pv.a.level} · 메인 · ${pv.spA.name}</small></div><span class="mix-plus">+</span><div class="pv-side"><b>재료 ${pv.n}마리</b><small>${pv.mats.map(m => m.name + ' Lv.' + m.level).join(' · ')}</small></div></div>
         <div class="pv-arrow">▼</div>
         <div class="pv-res">
           <div class="rn">${pv.name}</div>
-          <div class="rs">Lv.${pv.level} · ${TYPES[pv.spR.type].emoji} ${TYPES[pv.spR.type].name} · ${pv.rankUp ? `<s>${RARITY[RARITY_ORDER[pv.rarityFromIdx]].name}</s> → <b>${RARITY[RARITY_ORDER[pv.rarityIdx]].name}</b> (등급 ▲)` : RARITY[RARITY_ORDER[pv.rarityIdx]].name}</div>
+          <div class="rs">Lv.${pv.level} (메인 Lv.${pv.a.level} + 재료 ${pv.n}마리) · ${TYPES[pv.spR.type].emoji} ${TYPES[pv.spR.type].name} · ${pv.rankUp ? `<s>${RARITY[RARITY_ORDER[pv.rarityFromIdx]].name}</s> → <b>${RARITY[RARITY_ORDER[pv.rarityIdx]].name}</b> (등급 ▲)` : RARITY[RARITY_ORDER[pv.rarityIdx]].name}</div>
           <div class="rs">칭호 <b style="color:${pv.aura}">${pv.title || '없음'}</b>${pv.sameType ? ' (같은 속성 · 황금 결합)' : ' (속성 시너지)'} · 스탯 HP+${pv.baseBonus.hp} ATK+${pv.baseBonus.atk} DEF+${pv.baseBonus.def}${pv.rankUp ? ' +등급 보너스' : ''}</div>
-          <div class="rs">추가 기술 ${pv.moves.length ? pv.moves.map(m => '「' + MOVES[m].name + '」').join(' ') : '없음'} · 히든 변이 확률 ${Math.round(pv.mutChance * 100)}%</div>
+          <div class="rs">재료 누적 보너스 HP+${pv.synBonus.hp} ATK+${pv.synBonus.atk} DEF+${pv.synBonus.def} · 보유 보너스 이월 포함 · 초월 ★${pv.maxTranscend} 계승</div>
+          <div class="rs">추가 기술 ${pv.moves.length ? pv.moves.map(m => '「' + MOVES[m].name + '」').join(' ') : '없음'} · 히든 변이 확률 ${Math.round(pv.mutChance * 100)}%${pv.n > 1 ? ` (재료 ${pv.n}마리 보너스 +${Math.round(MIX_MUT_STEP * 100 * (pv.n - 1))}%p · 최대 ${Math.round(MIX_MUT_CAP * 100)}%)` : ''}</div>
           <div class="rs">전투력(강한 재료 대비) ⚡${pv.powerStrong} → <b>⚡${pv.powerAfter}</b> · 재료 합계 ⚡${pv.powerBefore}${pv.recorded ? ` · 기존 레시피 ×${pv.recipeCount}` : ' · 새 레시피!'}</div>
+          <div class="rs">🧬 펫 ${pv.n + 1}마리(메인 1 + 재료 ${pv.n}) → 결과 1마리로 합쳐요</div>
         </div>`;
     }
     body.appendChild(card);
-    const go = makeEl('button', 'btn alt', '🧬 합성 시작!');
+    const go = makeEl('button', 'btn alt', `🧬 합성 시작! (${pv.ok ? '재료 ' + pv.n + '마리 일괄 합성' : '조건 확인'})`);
     go.style.cssText = 'width:100%;margin:6px 0 4px';
     go.dataset.doMix = '1';
     go.disabled = !pv.ok;
     go.onclick = () => startMixFlow();
     body.appendChild(go);
   } else {
-    body.appendChild(makeEl('div', 'note', `재료 펫을 ${2 - mixSel.length}마리 더 골라 주세요.`));
+    body.appendChild(makeEl('div', 'note', mixSel.length === 1 ? `재료 펫을 1마리 이상(최대 ${MIX_MAX_MATERIALS}마리) 더 골라 주세요.` : '아래 목록에서 메인 펫 1마리와 재료 펫을 골라 주세요.'));
   }
   body.appendChild(mixRecipeBook());
 }
@@ -7504,7 +7692,7 @@ function openDailyModal() {
 function renderDailyModal() {
   $('modalTabs').hidden = true; updateModalCur();
   $('modalTitle').textContent = '📅 출석 · 별빛 임무';
-  const body = $('modalBody'); body.scrollTop = 0; body.innerHTML = '';
+  const body = $('modalBody'); const keepTop = modalKeepStart(body);
   const d = ensureDaily(); const a = attendanceInfo();
   const claimedToday = !a.claimable;
   const claimedCount = claimedToday ? ((a.cycle + 6) % 7) + 1 : a.cycle;
@@ -7557,6 +7745,7 @@ function renderDailyModal() {
   back.dataset.dailyBack = '1';
   back.onclick = () => { modalMode = 'menu'; modalTab = 'party'; sfx('select'); renderMenu(); };
   body.appendChild(back);
+  modalKeepEnd(body, keepTop);
 }
 
 function makeHooks() {
@@ -7639,9 +7828,9 @@ function makeHooks() {
     fieldInfo() {
       return {
         zone: game.zone, key: curMap ? curMap.key : null, cap: fieldMonCap(),
-        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), state: m.state, rarity: m.rarity, stun: m.stun || 0, eggForce: m.eggForce })),
-        eggDrops: field.eggs.map(c => ({ id: c.id, rarity: c.rarity, x: Math.round(c.px), y: Math.round(c.py), magnet: !!c.magnet, t: c.t })),
-        pets: field.pets.map(p => { const c = partyCritter(p.uid); return { uid: p.uid, name: c ? c.name : null, x: Math.round(p.px), y: Math.round(p.py), state: p.state, target: p.target, downT: p.downT, hp: c ? c.hp : 0, maxHp: c ? bossMaxHp(c) : 0 }; }),
+        mons: field.mons.map(m => ({ id: m.id, species: m.species, name: m.name, level: m.level, hp: m.hp, maxHp: m.maxHp, x: Math.round(m.px), y: Math.round(m.py), fx: m.px, fy: m.py, state: m.state, rarity: m.rarity, stun: m.stun || 0, eggForce: m.eggForce })),
+        eggDrops: field.eggs.map(c => ({ id: c.id, rarity: c.rarity, x: Math.round(c.px), y: Math.round(c.py), fx: c.px, fy: c.py, magnet: !!c.magnet, t: c.t })),
+        pets: field.pets.map(p => { const c = partyCritter(p.uid); return { uid: p.uid, name: c ? c.name : null, x: Math.round(p.px), y: Math.round(p.py), fx: p.px, fy: p.py, state: p.state, target: p.target, downT: p.downT, hp: c ? c.hp : 0, maxHp: c ? bossMaxHp(c) : 0 }; }),
         kills: game.stats.fieldKills || 0, eggsOwned: eggsOwnedCount(), eggsInSlots: eggsInSlotsCount(), stardust: game.stardust || 0,
         boxLen: game.box.length, partyLen: game.party.length,
       };
@@ -7677,21 +7866,26 @@ function makeHooks() {
     fieldKills() { return game.stats.fieldKills || 0; },
     followUids() { return followTargets(); },
     toggleFollow(uid) { toggleFollow(uid); },
-    mixPlan(uidA, uidB) { const p = mixPlan(uidA, uidB); return p.ok ? { ok: true, species: p.species, level: p.level, baseBonus: p.baseBonus, rankUp: p.rankUp, rarityFromIdx: p.rarityFromIdx, rarityIdx: p.rarityIdx, rarityFromName: RARITY[RARITY_ORDER[p.rarityFromIdx]].name, rarityName: RARITY[RARITY_ORDER[p.rarityIdx]].name, title: p.title, prefixId: p.prefixId, mutChance: p.mutChance, moves: p.moves, recipeKey: p.recipeKey, recorded: p.recorded, sameType: p.sameType } : p; },
+    mixPlan(uidA, uidB) { const p = mixPlan(uidA, uidB); return p.ok ? { ok: true, species: p.species, level: p.level, baseBonus: p.baseBonus, rankUp: p.rankUp, rankPoints: p.rankPoints, n: p.n, mats: p.mats.map(c => ({ uid: c.uid, name: c.name, species: c.species, level: c.level })), titles: p.titles, synBonus: p.synBonus, maxTranscend: p.maxTranscend, rarityFromIdx: p.rarityFromIdx, rarityIdx: p.rarityIdx, rarityFromName: RARITY[RARITY_ORDER[p.rarityFromIdx]].name, rarityName: RARITY[RARITY_ORDER[p.rarityIdx]].name, title: p.title, prefixId: p.prefixId, mutChance: p.mutChance, moves: p.moves, recipeKey: p.recipeKey, recorded: p.recorded, sameType: p.sameType } : p; },
     mixPreview(uidA, uidB, opts) {
       const p = mixPreview(uidA, uidB, opts || {});
       if (!p.ok) return p;
-      return { ok: true, name: p.name, species: p.species, level: p.level, bonus: p.bonus, rankUp: p.rankUp, rarityName: p.rarityName, rarityFromName: p.rarityFromName, mutationChance: p.mutChance, mutation: p.mutation, moves: p.moves, recipeKey: p.recipeKey, recorded: p.recorded, powerBefore: p.powerBefore, powerStrong: p.powerStrong, powerAfter: p.powerAfter, title: p.title, prefixId: p.prefixId, aura: p.aura, sameType: p.sameType };
+      return { ok: true, name: p.name, species: p.species, level: p.level, bonus: p.bonus, rankUp: p.rankUp, n: p.n, tier: p.tier, titles: p.titles, synBonus: p.synBonus, baseBonus: p.baseBonus, maxTranscend: p.maxTranscend, mats: p.mats.map(c => ({ uid: c.uid, name: c.name, level: c.level })), rarityName: p.rarityName, rarityFromName: p.rarityFromName, mutationChance: p.mutChance, mutation: p.mutation, moves: p.moves, recipeKey: p.recipeKey, recorded: p.recorded, powerBefore: p.powerBefore, powerStrong: p.powerStrong, powerAfter: p.powerAfter, title: p.title, prefixId: p.prefixId, aura: p.aura, sameType: p.sameType };
     },
     doMix(uidA, uidB, opts) {
       const r = doMix(uidA, uidB, opts || {});
       if (!r.ok) return r;
-      return { ok: true, uid: r.result.uid, name: r.result.name, species: r.result.species, level: r.result.level, bonus: r.result.bonus, mix: r.result.mix, hp: r.result.hp, power: critterPower(r.result), slot: r.slot, recipe: r.recipe, moves: r.result.moves.map(m => m.id) };
+      return { ok: true, uid: r.result.uid, name: r.result.name, species: r.result.species, level: r.result.level, bonus: r.result.bonus, mix: r.result.mix, hp: r.result.hp, power: critterPower(r.result), slot: r.slot, recipe: r.recipe, moves: r.result.moves.map(m => m.id), consumed: r.consumed, consumedUids: r.consumedUids, transcend: r.result.transcend || 0,
+        preview: { n: r.preview.n, tier: r.preview.tier, rankUp: r.preview.rankUp, mutation: r.preview.mutation, mutChance: r.preview.mutChance, title: r.preview.title, bonus: r.preview.bonus, level: r.preview.level, powerAfter: r.preview.powerAfter, synBonus: r.preview.synBonus, baseBonus: r.preview.baseBonus, recipeKey: r.preview.recipeKey } };
     },
     mixState() { return { recipes: JSON.parse(JSON.stringify(game.mixRecipes || {})), mixCount: game.mixCount || 0, mixes: game.stats.mixes || 0, cores: Object.assign({}, game.cores) }; },
     mixForTest(speciesA, levelA, speciesB, levelB) { const a = createCritter(speciesA, levelA || 5); const b = createCritter(speciesB, levelB || 5); game.box.push(a); game.box.push(b); return [a.uid, b.uid]; },
-    uiMixSelect(uids) { mixSel = (uids || []).slice(0, 2); if (game.state === 'menu' && modalTab === 'mix') renderMenu(); },
+    uiMixSelect(uids) { mixSel = (uids || []).slice(0, 1 + MIX_MAX_MATERIALS); if (game.state === 'menu' && modalTab === 'mix') renderMenu(); },
     uiMixStart() { startMixFlow(); },
+    uiMixAuto() { mixAutoFill(); },
+    uiMixClear() { mixClearMaterials(); },
+    mixMaxMaterials() { return MIX_MAX_MATERIALS; },
+    modalScroll() { const b = $('modalBody'); return { top: b ? b.scrollTop : -1, max: b ? (b.scrollHeight - b.clientHeight) : -1, tab: modalTab }; },
     mixSel() { return mixSel.slice(); },
     mixUiState() { return { busy: mixBusy, phase: mixAnimPhase, hasResult: !!mixLast, sel: mixSel.slice() }; },
     addToBox(species, level) { const c = createCritter(species, level || 5); game.box.push(c); return c.uid; },
@@ -7705,6 +7899,8 @@ function makeHooks() {
     pet3d() { return { version: window.Pet3D ? Pet3D.version : null, usage: window.Pet3D ? Object.assign({}, Pet3D.usage) : null, missing: window.Pet3D ? Pet3D.missing(Object.keys(SPECIES)) : ['no-pet3d'], roster: window.Pet3D ? Pet3D.roster() : [], allIds: Object.keys(SPECIES) }; },
     pet3dInfo(id) { return window.Pet3D ? Pet3D.info(id) : null; },
     mapArt() { const o = {}; Object.keys(MAP_ART_SRC).forEach(k => { const im = MAP_ART.imgs[k]; o[k] = { src: MAP_ART_SRC[k], loaded: !!(im && im.complete && im.naturalWidth > 0), w: im ? im.naturalWidth : 0, h: im ? im.naturalHeight : 0 }; }); return o; },
+    camInfo() { return { x: cam.x, y: cam.y, w: view.w, h: view.h, dpr: view.dpr, pxW: curMap ? curMap.pxW : 0, pxH: curMap ? curMap.pxH : 0, zone: game.zone }; },
+    tileInfo(x, y) { if (!curMap) return null; return { ch: curMap.tiles[y] && curMap.tiles[y][x], walk: canWalk(x, y), solid: curMap.solid ? !!curMap.solid[y * curMap.w + x] : null }; },
     skillCoverage,
     skillCombos() {
       const out = [];

@@ -456,7 +456,44 @@ body.in-battle #questChip, body.in-battle #hintChip { display: none !important; 
   flex: none; width: 22px; height: 22px; border-radius: 50%; background: #8e63e8; color: #fff;
   font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
 }
+.mix-card .msel.main { width: auto; padding: 0 7px; border-radius: 999px; font-size: 10px; background: #7a5fd0; }
+.mix-card.main { border-color: #b79cff; background: #f3ecff; }
 .mixbadge { font-size: 8.5px; font-weight: 800; color: #fff; border-radius: 999px; padding: 1px 5px; margin-left: 3px; }
+.mixbadge.follow { background: #57c9a8; }
+/* ── v2.2 다중 재료 합성 보드: 왼쪽 메인 1칸 + 오른쪽 재료 여러 칸 ── */
+.mix-board { display: flex; gap: 6px; align-items: stretch; margin-top: 6px; }
+.mx-maincol { flex: 0 0 112px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mx-matcol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mx-colhead { font-size: 10px; font-weight: 800; color: #6b5a4a; display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+.mx-colhead small { font-size: 9px; color: #8a7762; font-weight: 700; }
+.mx-slot {
+  position: relative; font-family: inherit; color: #3f3227; border: 2px solid #e6d7bf; background: #fff; border-radius: 13px;
+  cursor: pointer; padding: 4px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 0; overflow: hidden; text-align: center;
+}
+.mx-slot.empty { border-style: dashed; background: #fbf6ec; color: #a79680; }
+.mx-slot.main { flex: 1; min-height: 116px; border-color: #b79cff; background: #f6f1ff; box-shadow: inset 0 -3px 0 #cbb8ff; }
+.mx-slot.main.empty { border-color: #d7c8f5; border-style: dashed; background: #fbf8ff; box-shadow: none; }
+.mx-slot.mat { min-height: 60px; }
+.mx-slot.mat.has { border-color: #ffd166; background: #fffaf0; box-shadow: inset 0 -3px 0 #f0d58a; }
+.mx-slot canvas { flex: none; border-radius: 9px; background: #f6efe2; }
+.mx-slot .mxn { font-size: 9.5px; font-weight: 800; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-slot.main .mxn { font-size: 11px; }
+.mx-slot .mxs { font-size: 8.5px; color: #7a6855; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-slot .mxempty { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.mx-slot .mxempty b { font-size: 17px; color: #c3b49c; }
+.mx-slot .mxempty small { font-size: 9px; font-weight: 700; }
+.mx-slot .mxx { position: absolute; top: 2px; right: 4px; font-size: 9px; color: #c0a888; font-weight: 800; }
+.mx-matgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.mx-acts { display: flex; gap: 4px; margin-top: 1px; }
+.mx-acts .btn { flex: 1; min-height: 36px; font-size: 10.5px; padding: 0 4px; white-space: normal; line-height: 1.15; box-shadow: 0 2px 0 #2f9d7e; display: flex; align-items: center; justify-content: center; text-align: center; }
+.mx-acts .btn.mx-clear { flex: 0 0 74px; background: #efe2cc; color: #5a4735; box-shadow: 0 2px 0 #cbb89a; }
+.mx-acts .btn:disabled { opacity: .45; }
+@media (max-width: 372px) {
+  .mx-maincol { flex-basis: 98px; }
+  .mx-slot.mat { min-height: 56px; }
+  .mx-slot.main { min-height: 108px; }
+}
 .mix-preview { background: #fff; border: 2px solid #b79cff; border-radius: 14px; padding: 9px 10px; margin: 8px 0 4px; }
 .mix-preview .rs, .mix-result .rs { font-size: 10.5px; color: #6b5a4a; line-height: 1.45; }
 .mix-preview .rn, .mix-result .rn { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; color: #3f3227; }
