@@ -494,6 +494,14 @@
   }
 
   function hashPhase(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000; return (h % 100) / 100 * TAU; }
+  /* v2.2.0: 호감도 MAX 전용 오라 — 하트 모양 */
+  function fillHeart(ctx, x, y, r, rot) {
+    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    ctx.beginPath(); ctx.moveTo(0, r * 0.92);
+    ctx.bezierCurveTo(-r * 1.42, r * 0.12, -r * 1.12, -r * 1.0, 0, -r * 0.34);
+    ctx.bezierCurveTo(r * 1.12, -r * 1.0, r * 1.42, r * 0.12, 0, r * 0.92);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
 
   /* ── 모델 캐시 ── */
   const MODELS = new Map();
@@ -608,6 +616,27 @@
     /* 파츠 → 스크린 타원 투영 */
     SCRN = 0;
     const parts = model.parts;
+    /* v2.2.0: 호감도 MAX(💖 절친) 전용 오라 스킨 — 은은한 분홍·금빛 후광·발밑 링 (초월 ★오라 위에 부드럽게 겹침) */
+    const bondA = !!opt.bondAura;
+    if (bondA) {
+      const ar = Math.max(sc * 0.92, 30);
+      ctx.save();
+      const g = ctx.createRadialGradient(cx, gy - sc * 0.38, sc * 0.14, cx, gy - sc * 0.38, ar);
+      g.addColorStop(0, 'rgba(255, 214, 232, 0)');
+      g.addColorStop(0.50, 'rgba(255, 158, 199, 0.30)');
+      g.addColorStop(0.80, 'rgba(255, 209, 102, 0.20)');
+      g.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(cx, gy - sc * 0.38, ar, ar * 0.94, 0, 0, TAU); ctx.fill();
+      // 발밑 분홍·금빛 하트 링 (회전 점선)
+      const rr = Math.max(sc * 0.58, 22);
+      ctx.globalAlpha = 0.58 + Math.sin(t * 2.6 + model.phase) * 0.16;
+      ctx.strokeStyle = '#ffb3d1'; ctx.lineWidth = Math.max(1.8, sc * 0.03);
+      ctx.beginPath(); ctx.ellipse(cx, gy + sc * 0.02, rr, rr * 0.36, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)'; ctx.setLineDash([Math.max(4, sc * 0.1), Math.max(3, sc * 0.08)]); ctx.lineDashOffset = -t * sc * 0.3;
+      ctx.beginPath(); ctx.ellipse(cx, gy + sc * 0.02, rr * 1.16, rr * 0.42, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
       let x = p.x, y = p.y, z = p.z;
@@ -747,6 +776,32 @@
         ctx.beginPath();
         for (let q = 0; q < 8; q++) { const an = q * Math.PI / 4 + t; const rr = (q % 2 ? 0.42 : 1) * sc * 0.075; ctx.lineTo(px + Math.cos(an) * rr, py + Math.sin(an) * rr); }
         ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /* v2.2.0: 호감도 MAX 전용 오라 — 공전하는 하트 · 꽃잎 (작은 필드 펫에서도 잘 보이게 최소 크기 확보) */
+    if (bondA) {
+      const ar = Math.max(sc * 0.64, 38), hr0 = Math.max(sc * 0.085, 5.0);
+      ctx.save();
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const a = t * 1.15 + i * TAU / n;
+        const rad = ar * (1 + 0.12 * Math.sin(t * 1.9 + i * 1.3));
+        const px = cx + Math.cos(a) * rad;
+        const py = gy - sc * 0.52 + Math.sin(t * 2.1 + i) * sc * 0.42 + Math.sin(a) * ar * 0.24;
+        const tw = 0.55 + 0.45 * Math.abs(Math.sin(t * 3.4 + i * 1.7));
+        const rr = hr0 * (0.86 + 0.22 * Math.sin(t * 2.6 + i));
+        const front = Math.sin(a) > -0.15;
+        ctx.globalAlpha = (front ? 0.9 : 0.48) * tw;
+        if (i % 3 === 0) { // 꽃잎
+          ctx.save(); ctx.translate(px, py); ctx.rotate(a * 1.6 + Math.sin(t + i) * 0.5);
+          ctx.fillStyle = i % 2 ? '#ffd1e3' : '#ffe6b0';
+          ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.25, rr * 0.58, 0, 0, TAU); ctx.fill(); ctx.restore();
+        } else {
+          ctx.fillStyle = i % 2 ? '#ff8fb3' : '#ffd166';
+          fillHeart(ctx, px, py, rr * 1.3, Math.sin(t * 2.2 + i) * 0.32);
+        }
       }
       ctx.restore();
     }

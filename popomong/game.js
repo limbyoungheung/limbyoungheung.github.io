@@ -483,7 +483,25 @@ const MIX_MUTATION_CHANCE = 0.12;
 /* ───────────── v2.1.2: 알 드랍 밸런스 — 등급별 기본 확률 × 지역 배율 × 정예(×3) · 수호자 확정 ─────────────
    v2.1.1까지는 몬스터 등급별 46/52/62/80%로 너무 잘 떨어졌다("알 드랍률 밸런스패치하고 너무잘떠").
    이제 일반 야생은 지역 평균 9~14% 수준으로 확 낮아져 「오! 알 떴다!」 하는 반가움이 생긴다. */
-const GAME_VERSION = '2.1.2';
+const GAME_VERSION = '2.2.0';
+/* ───────────── v2.2.0: 동료 호감도(유대) · 교감 대화 말풍선 · MAX 전용 오라 스킨 ───────────── */
+const BOND_MAX = 100;                                              // 호감도 최대 (Lv.5 MAX)
+const BOND_LV_THRESHOLDS = [0, 0, 20, 45, 75, 100];                // Lv.1 0 · Lv.2 20 · Lv.3 45 · Lv.4 75 · Lv.5 MAX 100
+const BOND_LV_BONUS = [null,
+  { atk: 0, def: 0, crit: 0 },                                     // Lv.1
+  { atk: 0.02, def: 0.02, crit: 0 },                               // Lv.2 공·방 +2%
+  { atk: 0.04, def: 0.04, crit: 0.02 },                            // Lv.3 공·방 +4% · 크리 +2%
+  { atk: 0.06, def: 0.06, crit: 0.04 },                            // Lv.4 공·방 +6% · 크리 +4%
+  { atk: 0.10, def: 0.10, crit: 0.06 }];                           // Lv.5 MAX 공·방 +10% · 크리 +6% + 💖 절친 배지 · 전용 오라
+const BOND_LV_NAME = ['', '첫 만남', '친해짐', '단짝', '영혼의 동료', '절친'];
+const BOND_PET_DAILY = 3;                                          // 펫당 하루 교감(쓰다듬기) 3회
+const BOND_TOTAL_DAILY = 10;                                       // 전체 하루 교감 10회 (KST 00:00 리셋)
+const BOND_PET_GAIN_MIN = 8, BOND_PET_GAIN_MAX = 12;               // 교감 1회 호감도 +8~12
+const BOND_WIN_GAIN = 1, BOND_WIN_CD = 8;                          // 오픈필드 동행 전투 승리 +1 (펫당 8초 쿨다운)
+const BOND_LEVELUP_GAIN = 3;                                       // 레벨업 +3
+const BOND_HATCH_BONUS = 10;                                       // 알 부화 직후 첫 교감 보너스
+const BOND_BUBBLE_DUR = 2.4;                                       // 말풍선 자동 페이드아웃 2.4초
+const BOND_BUBBLE_CD_MIN = 18, BOND_BUBBLE_CD_MAX = 30;            // 펫당 말풍선 쿨다운 18~30초
 const EGG_DROP_BASE = { common: 0.10, uncommon: 0.065, rare: 0.035, legend: 0.02 };   // 몬스터 등급별 기본 알 드랍 확률 (기존 46/52/62/80% → 대폭 하향)
 const EGG_DROP_ZONE = { meadow: 1.0, cave1: 1.15, cave2: 1.35, cave3: 1.75, ruins: 1.85, abyss: 1.8 };   // 지역 배율: 광산 심층·용암 다리·무한 심층일수록 더 잘 뜸
 const EGG_DROP_ELITE_CHANCE = 0.10;   // 야생 몬스터 중 ★정예 출현 확률
@@ -1123,6 +1141,8 @@ function statsOf(c) {
   let spd = Math.floor(sp.base.spd * (1 + 0.11 * L));
   const tb = transBonusOf(c);   // v2.0: 초월(환생) 영구 강화 누적 배율
   if (tb > 0) { const m = 1 + tb; hp = Math.floor(hp * m); atk = Math.floor(atk * m); def = Math.floor(def * m); spd = Math.floor(spd * m); }
+  const bb = bondBonusOf(c);    // v2.2.0: 호감도 Lv 영구 보너스 (공·방 +2~10%)
+  if (bb.atk > 0) { atk = Math.floor(atk * (1 + bb.atk)); def = Math.floor(def * (1 + bb.def)); }
   return { hp, atk, def, spd };
 }
 function teamPower() { return game.party.reduce((a, c) => a + critterPower(c), 0); }
@@ -1182,6 +1202,7 @@ function createCritter(speciesId, level, opts = {}) {
     hp: 1, status: null, moves: [], bonus: { hp: 0, atk: 0, def: 0 },
     jobOverride: opts.jobOverride || null, met: opts.met || null,
     transcend: 0, evolvedStage: 0,   // v2.0: 환생(초월) & 3D 외형 진화 단계
+    bond: 0, bondLv: 1,              // v2.2.0: 호감도(0~100) · 호감도 레벨(1~5, 100 = MAX 절친)
   };
   // 기술 습득
   const learn = sp.learn.slice().sort((a, b) => a[0] - b[0]);
@@ -1241,6 +1262,7 @@ const game = {
   cores: {}, mixRecipes: {}, followTeam: [], mixCount: 0,
   eggs: [], incubatorSlots: [null, null, null], eggSeq: 1, stardust: 40, hatchPity: 0,
   incubatorLv: 1, charmLeft: 0, attendance: { lastClaim: '', cycle: 0, total: 0 }, daily: { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false },
+  bondDaily: { day: '', byPet: {}, total: 0 }, bondAura: true,   // v2.2.0: 일일 교감 카운트 · MAX 오라 스킨 토글
   dialog: null, lastSave: 0, mapCache: null,
 };
 function newGame() {
@@ -1262,6 +1284,7 @@ function newGame() {
   game.cores = {}; game.mixRecipes = {}; game.followTeam = []; game.mixCount = 0;
   game.eggs = []; game.incubatorSlots = [null, null, null]; game.eggSeq = 1; game.stardust = 40; game.hatchPity = 0;
   game.incubatorLv = 1; game.charmLeft = 0; game.attendance = { lastClaim: '', cycle: 0, total: 0 }; game.daily = { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false };
+  game.bondDaily = { day: '', byPet: {}, total: 0 }; game.bondAura = true;
   game.lastSave = 0;
   dexMarkSeen(game.party[0].species);
   dexMarkCaught(game.party[0].species);
@@ -1280,6 +1303,7 @@ function serializeGame() {
     eggs: game.eggs, incubatorSlots: game.incubatorSlots, eggSeq: game.eggSeq || 1, stardust: game.stardust || 0, hatchPity: game.hatchPity || 0,
     incubatorLv: game.incubatorLv || 1, charmLeft: game.charmLeft || 0, attendance: game.attendance || { lastClaim: '', cycle: 0, total: 0 },
     daily: game.daily || { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false },
+    bondDaily: game.bondDaily || { day: '', byPet: {}, total: 0 }, bondAura: game.bondAura !== false,
   };
 }
 function saveGame(manual) {
@@ -1342,6 +1366,10 @@ function loadGame() {
       game.daily.claimed = Array.isArray(d.daily.claimed) ? [0, 1, 2].map(i => !!d.daily.claimed[i]) : [false, false, false];
       game.daily.bonusClaimed = !!d.daily.bonusClaimed;
     }
+    // v2.2.0 마이그레이션: 일일 교감 카운트 · MAX 오라 스킨 토글 (구 세이브는 기본값)
+    const _bd = (d.bondDaily && typeof d.bondDaily === 'object') ? d.bondDaily : {};
+    game.bondDaily = { day: typeof _bd.day === 'string' ? _bd.day : '', byPet: (_bd.byPet && typeof _bd.byPet === 'object' && !Array.isArray(_bd.byPet)) ? Object.assign({}, _bd.byPet) : {}, total: Math.max(0, _bd.total | 0) };
+    game.bondAura = d.bondAura !== false;
     // uid 시퀀스 복구
     let mx = 0; game.party.concat(game.box).forEach(c => { if (c.uid > mx) mx = c.uid; }); UID_SEQ = mx + 1;
     // hp 보정
@@ -1350,6 +1378,9 @@ function loadGame() {
       if (!c.bonus) c.bonus = { hp: 0, atk: 0, def: 0 };
       c.transcend = clamp(c.transcend | 0, 0, TRANSCEND_MAX);
       c.evolvedStage = Math.max(clamp(c.evolvedStage | 0, 0, TRANSCEND_MAX), c.transcend);
+      // v2.2.0 마이그레이션: 호감도 — 구 세이브에는 없으므로 0 · Lv.1로 시작
+      c.bond = clamp(Math.round(Number.isFinite(c.bond) ? c.bond : 0), 0, BOND_MAX);
+      c.bondLv = bondLvFor(c.bond);
       if (c.level > MAX_LEVEL) c.level = MAX_LEVEL;
       if (SPECIES[c.species]) c.name = displayNameOf(c);
       const mxh = bossMaxHp(c); if (c.hp > mxh) c.hp = mxh; if (c.hp < 0) c.hp = 1;
@@ -2081,8 +2112,10 @@ function drawCritter(ctx, speciesId, cx, cy, size, opt = {}) {
   const crit = opt.critter || null;
   const tr = opt.transcend !== undefined ? opt.transcend : (crit ? (crit.transcend || 0) : 0);
   const mut = opt.mutation !== undefined ? opt.mutation : !!(crit && crit.mix && crit.mix.mutation);
+  // v2.2.0: 호감도 MAX(💖 절친) 전용 오라 스킨 — 초월 ★오라·별빛 변이와 겹쳐도 은은하게 표현
+  const bondAura = opt.bondAura !== undefined ? !!opt.bondAura : !!(crit && bondLvOf(crit) >= 5 && game.bondAura !== false);
   if (window.Pet3D && Pet3D.hasModel(speciesId)) {
-    Pet3D.draw(ctx, speciesId, cx, cy, size, Object.assign({}, opt, { transcend: tr, mutation: mut }));
+    Pet3D.draw(ctx, speciesId, cx, cy, size, Object.assign({}, opt, { transcend: tr, mutation: mut, bondAura }));
     return true;
   }
   drawCritter2D(ctx, speciesId, cx, cy, size, opt);
@@ -2791,7 +2824,7 @@ function spawnParts(x, y, colors, n, kind, power) {
     fx.parts.push({
       x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0, max: 0.45 + Math.random() * 0.35,
       color: colors[Math.floor(Math.random() * colors.length)], size: 3 + Math.random() * 4.5, kind: kind || 'star',
-      rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 8, grav: kind === 'petal' || kind === 'feather' ? 60 : 220,
+      rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 8, grav: kind === 'petal' || kind === 'feather' ? 60 : kind === 'heart' ? -90 : 220,
     });
   }
   if (fx.parts.length > 220) fx.parts.splice(0, fx.parts.length - 220);
@@ -2915,6 +2948,13 @@ function drawFx(ctx, t) {
     ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
     ctx.fillStyle = p.color;
     if (p.kind === 'petal' || p.kind === 'feather') { ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.3, p.size * 0.7, 0, 0, TAU); ctx.fill(); }
+    else if (p.kind === 'heart') {   // v2.2.0: 호감도 하트 파티클
+      const hr = p.size * 1.15;
+      ctx.beginPath(); ctx.moveTo(0, hr * 0.9);
+      ctx.bezierCurveTo(-hr * 1.4, hr * 0.1, -hr * 1.1, -hr * 1.0, 0, -hr * 0.35);
+      ctx.bezierCurveTo(hr * 1.1, -hr * 1.0, hr * 1.4, hr * 0.1, 0, hr * 0.9);
+      ctx.closePath(); ctx.fill();
+    }
     else if (p.kind === 'ember') { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.8, 0, TAU); ctx.fill(); }
     else if (p.kind === 'spark') { ctx.fillRect(-p.size * 0.9, -1.5, p.size * 1.8, 3); ctx.fillRect(-1.5, -p.size * 0.9, 3, p.size * 1.8); }
     else if (p.kind === 'card') { ctx.strokeStyle = '#2b2338'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(-p.size, -p.size * 1.4, p.size * 2, p.size * 2.8, 2); ctx.fill(); ctx.stroke(); }
@@ -3323,6 +3363,8 @@ function updatePartner(dt) {
   const last = tr[0];
   if (!last || Math.hypot(last[0] - p.px, last[1] - p.py) > 5) { tr.unshift([p.px, p.py]); if (tr.length > 64) tr.length = 64; }
   const inWorld = game.state === 'world';
+  // v2.2.0: 말풍선 2.4초 자동 페이드아웃 — 시간이 지나면 지운다
+  if (field.bubble && worldT - field.bubble.t0 > field.bubble.dur) field.bubble = null;
   for (let i = 0; i < field.pets.length; i++) { updatePet(field.pets[i], i, dt, inWorld); stepYaw(field.pets[i], dirYaw(field.pets[i].dir), dt, 13); }
   game.partner = field.pets[0] || null;
   const zf = zoneMeta(game.zone, game.abyssFloor);
@@ -4164,6 +4206,7 @@ function calcDamage(att, def, mv, mtype) {
   if (job === 'assassin') critRate = 0.25; else if (job === 'samurai') critRate = 0.20;
   else if (job === 'archer' || job === 'jester') critRate = 0.15;
   if (mv.crit) critRate += mv.crit;
+  critRate += bondBonusOf(att).crit;   // v2.2.0: 호감도 Lv.3~5 크리 보너스
   const crit = Math.random() < critRate;
   let dmg = base * mult * stab * rand * (crit ? 1.6 : 1);
   let rm = 1;
@@ -4521,7 +4564,7 @@ async function gainExpFlow(c, amt) {
     if (evo && c.level >= evo.level) await evolveFlow(c);
     tbUps++;
   }
-  if (tbUps > 0) dailyBump('levelup', tbUps);
+  if (tbUps > 0) { dailyBump('levelup', tbUps); bondAdd(c, BOND_LEVELUP_GAIN * tbUps, {}); }   // v2.2.0: 레벨업 호감도 +3
   updateHUD(); updateBattleCards();
 }
 async function learnMoveFlow(c, mvId) {
@@ -5318,6 +5361,7 @@ function renderWorld(ctx, w, h, t) {
   drawNpcMarkers(ctx, rt, t);
   drawExitGuide(ctx, rt, t);
   drawFx(ctx, t);
+  drawPetBubble(ctx, t);   // v2.2.0: 동행 펫 1줄 말풍선 — 모든 월드 오브젝트·이펙트 위에 그린다
   ctx.restore();
   if (rt.kind === 'cave' || rt.kind === 'abyss') {
     const px = p.px - cam.x, py = p.py - cam.y - 6, rad = Math.max(w, h) * 0.85;
@@ -5509,7 +5553,9 @@ function makeMonRow(c, opts = {}) {
   top.appendChild(makeThumb(c.species, 46, false, c));
   const info = makeEl('div', 'grow');
   const tr = c.transcend || 0, tg = transStatGain(c);
-  info.innerHTML = `<div class="pname">${c.name}<span class="lv">Lv.${c.level}</span>${tr > 0 ? `<span class="star-tag" style="background:${TRANSCEND_AURA[Math.max(0, Math.min(4, tr - 1))]}">★${tr}</span>` : ''}<span class="tag" style="color:${ty.color};background:${ty.soft}">${ty.name}</span><span class="jobbadge" style="color:${job.color};background:${job.soft}">${job.icon} ${job.name}</span></div>
+  ensureBond(c);
+  const blv = c.bondLv, bv = c.bond;
+  info.innerHTML = `<div class="pname">${c.name}<span class="lv">Lv.${c.level}</span>${tr > 0 ? `<span class="star-tag" style="background:${TRANSCEND_AURA[Math.max(0, Math.min(4, tr - 1))]}">★${tr}</span>` : ''}${blv >= 5 ? '<span class="friend-badge">💖 절친</span>' : ''}<span class="tag" style="color:${ty.color};background:${ty.soft}">${ty.name}</span><span class="jobbadge" style="color:${job.color};background:${job.soft}">${job.icon} ${job.name}</span></div>
     <div class="psub">HP ${c.hp}/${mx}${c.status ? ' · ' + STATUS_INFO[c.status].name : ''} · EXP ${c.exp}/${expNext(c.level)}</div>
     ${tr > 0 ? `<div class="perm-line">영구 강화 <b>+${tg.pct}%</b> · HP +${tg.hp} · 공격 +${tg.atk} · 방어 +${tg.def} · 속도 +${tg.spd}</div>` : ''}
     <div class="hpbar mini ${c.hp / mx < 0.25 ? 'low' : c.hp / mx < 0.52 ? 'mid' : ''}"><i style="width:${clamp(c.hp / mx * 100, 0, 100)}%"></i></div>`;
@@ -5517,7 +5563,29 @@ function makeMonRow(c, opts = {}) {
   const pw = makeEl('span', 'power-tag', '⚡' + critterPower(c));
   top.appendChild(pw);
   row.appendChild(top);
+  // v2.2.0: 호감도 하트·Lv 게이지 (💖 Lv.X · 다음 레벨까지 진행도 · MAX 절친 배지)
+  const bondRow = makeEl('div', 'bond-row');
+  bondRow.dataset.bondCard = c.uid;
+  const bPrev = BOND_LV_THRESHOLDS[Math.max(1, blv)] || 0, bNext = blv >= 5 ? BOND_MAX : BOND_LV_THRESHOLDS[blv + 1];
+  const bPct = blv >= 5 ? 100 : clamp(Math.round((bv - bPrev) / Math.max(1, bNext - bPrev) * 100), 0, 100);
+  bondRow.innerHTML = `<span class="bond-heart" aria-hidden="true">💖</span><b class="bond-lv">Lv.${blv}</b>${blv >= 5 ? '<span class="friend-badge">💖 절친</span>' : ''}<div class="bond-gauge" role="progressbar" aria-label="호감도" aria-valuemin="0" aria-valuemax="${BOND_MAX}" aria-valuenow="${bv}"><i style="width:${bPct}%"></i></div><span class="bond-num">${bv}/${BOND_MAX}</span>`;
+  row.appendChild(bondRow);
   const btns = makeEl('div', 'rowline'); btns.style.marginTop = '7px'; btns.style.flexWrap = 'wrap';
+  // v2.2.0: 💖 쓰다듬기(교감) 버튼 — 44px+ 터치 타깃 · 오늘 남은 횟수 표시 (펫당 3회 · 전체 10회 · KST 00:00 리셋)
+  const bLeft = bondRemainingToday(c), bTotLeft = bondTotalRemainingToday();
+  const bBtn = makeEl('button', 'btn sm bond-btn' + (bLeft > 0 ? '' : ' off'), bLeft > 0 ? `💖 쓰다듬기 (${bLeft}/${BOND_PET_DAILY})` : (bTotLeft <= 0 ? '💖 오늘 교감 완료' : '💖 오늘 완료'));
+  bBtn.dataset.bondBtn = c.uid;
+  bBtn.disabled = bLeft <= 0;
+  bBtn.setAttribute('aria-label', `${c.name} 쓰다듬기 · 오늘 남은 횟수 ${bLeft}회`);
+  bBtn.onclick = () => { petBond(c); };
+  btns.appendChild(bBtn);
+  if (blv >= 5) {
+    const ab = makeEl('button', 'btn sm bond-aura-btn', game.bondAura !== false ? '💖 오라 ON' : '💖 오라 OFF');
+    ab.dataset.bondAura = '1';
+    ab.setAttribute('aria-pressed', game.bondAura !== false ? 'true' : 'false');
+    ab.onclick = () => { game.bondAura = !(game.bondAura !== false); sfx('select'); toast(game.bondAura ? '💖 절친 오라 스킨 ON' : '💖 절친 오라 스킨 OFF', 1400); renderMenu(); autoSave(); };
+    btns.appendChild(ab);
+  }
   if (opts.party && opts.idx > 0) {
     const b = makeEl('button', 'btn ghost sm', '대표로');
     b.onclick = () => { const [c2] = game.party.splice(opts.idx, 1); game.party.unshift(c2); sfx('ok'); toast(c2.name + '이(가) 대표 파트너가 되었다!'); updateHUD(); renderMenu(); autoSave(); };
@@ -5589,6 +5657,8 @@ function renderPartyTab(body) {
   dbn.onclick = () => { sfx('select'); openDailyModal(); };
   body.appendChild(dbn);
   body.appendChild(makeEl('div', 'note', `파티 ${game.party.length}/6 · 합계 전투력 <b>${totalPower}</b> · 대표 파트너가 배틀 선두와 월드 동반자!`));
+  // v2.2.0: 호감도 안내 — 오늘 남은 교감 횟수 포함
+  body.appendChild(makeEl('div', 'note bond-note', `💖 <b>동료 호감도</b> — 함께 싸우고 레벨업하면 오르고, <b>💖 쓰다듬기</b>로 더 빨리 자라요 (오늘 남은 교감 <b>${bondTotalRemainingToday()}/${BOND_TOTAL_DAILY}</b>회 · 00:00 KST 리셋). Lv.2~5에서 공·방·크리 영구 보너스, <b>Lv.5 절친 MAX</b>는 전용 오라 스킨!`));
   const t0 = makeEl('div', 'sec-title', '내 파티 <small>최대 6마리</small>'); body.appendChild(t0);
   game.party.forEach((c, i) => body.appendChild(makeMonRow(c, { party: true, idx: i })));
   // v1.1.0: 오픈필드 동행 펫 (최대 3마리)
@@ -6239,6 +6309,7 @@ function doMix(uidMain, matArg, opts = {}) {
   // v2.0: 합성 시 부모의 초월(영구 강화)은 가장 높은 쪽을 계승 — 절대 초기화되지 않는다
   res.transcend = pv.maxTranscend;
   res.evolvedStage = res.transcend;
+  res.bond = bondOf(a); res.bondLv = bondLvFor(res.bond);   // v2.2.0: 합성해도 메인 펫과의 호감도는 그대로 계승
   res.mix = { tier: pv.tier, rankUp: pv.rankUp, prefixId: pv.prefixId, title: pv.title, aura: pv.aura, colors: pv.colors,
     mutation: !!pv.mutation, recipeKey: pv.recipeKey, fusedFrom: pv.recipeSpecies.slice(), materials: pv.n, at: Date.now() };
   res.name = pv.name;
@@ -6464,6 +6535,8 @@ function fieldGainExp(c, amt) {
   }
   if (up) {
     dailyBump('levelup', ups);
+    bondAdd(c, BOND_LEVELUP_GAIN * ups, {});   // v2.2.0: 레벨업 호감도 +3
+    petSay(c, 'levelup');
     sfx('levelup');
     const p0 = game.player;
     if (p0) {
@@ -6488,7 +6561,7 @@ function fieldPetHit(pet, c, m, mods) {
   const mult = typeMult(sp.type, m.type);
   const jid = jobIdOf(c);
   const passive = unlockedPassive(c);
-  const critCh = (jid === 'assassin' ? 0.25 : jid === 'archer' ? 0.15 : 0.08) + (passive ? 0.06 : 0) + (mods.critBonus || 0);
+  const critCh = (jid === 'assassin' ? 0.25 : jid === 'archer' ? 0.15 : 0.08) + (passive ? 0.06 : 0) + (mods.critBonus || 0) + bondBonusOf(c).crit;   // v2.2.0: 호감도 크리 보너스
   const crit = Math.random() < critCh;
   const base = statsOf(c).atk * 0.46 + c.level * 0.42;
   const mixM = 1 + Math.min(2, ((c.mix && c.mix.tier) || 0)) * 0.05;
@@ -6524,6 +6597,7 @@ function castFieldSkill(pet, c, tgt, sk) {
     spawnSkillFx('beam', pet.px, pet.py - 4, sk.color, sk.soft, 1.0);
     spawnFloater(pet.px, pet.py - 54, sk.name + '! +' + healed, '#b8f5c9', 1.15);
     if (p) spawnRing(p.px, p.py - 6, sk.color, 0.5);
+    petSay(c, 'skill');
     updateHUD();
     return;
   }
@@ -6532,6 +6606,7 @@ function castFieldSkill(pet, c, tgt, sk) {
     spawnSkillFx('ring', pet.px, pet.py - 4, sk.color, sk.soft, 1.25);
     spawnSkillFx('beam', pet.px, pet.py - 4, sk.color, sk.soft, 1.1);
     spawnFloater(pet.px, pet.py - 54, sk.name + '! 공격↑', sk.soft, 1.15);
+    petSay(c, 'skill');
     return;
   }
   const targets = sk.kind === 'aoe'
@@ -6539,6 +6614,7 @@ function castFieldSkill(pet, c, tgt, sk) {
     : [tgt];
   if (!targets.length) targets.push(tgt);
   targets.forEach((m, k) => fieldPetHit(pet, c, m, { mult: sk.mult * (k ? 0.7 : 1), skill: sk }));
+  petSay(c, 'skill');   // v2.2.0: 스킬 시전 말풍선 (처치 승리 말풍선이 먼저 뜨면 승리 대사가 우선)
   if (sk.kind === 'drain') {
     const heal = Math.round(bossMaxHp(c) * 0.09);
     c.hp = Math.min(bossMaxHp(c), c.hp + heal);
@@ -6555,7 +6631,11 @@ function killFieldMonster(m, killer) {
   const gold = Math.round((6 + m.level * 3 + Math.floor(Math.random() * 5)) * (m.elite ? 1.5 : 1));
   addGold(gold);
   const exp = Math.round((6 + m.level * 2) * (m.elite ? 1.5 : 1));
-  if (killer) fieldGainExp(killer, exp);
+  if (killer) {
+    fieldGainExp(killer, exp);
+    bondWinGain(killer);   // v2.2.0: 오픈필드 동행 전투 승리 → 호감도 +1 (펫당 8초 쿨다운)
+    petSay(killer, 'win'); // 승리 말풍선 (펫당 18~30초 쿨다운 · 동시 1개)
+  }
   const lead = game.party[0];
   if (lead && lead !== killer) fieldGainExp(lead, Math.floor(exp * 0.5));
   const ty = TYPES[m.type];
@@ -6699,6 +6779,18 @@ function updatePet(pet, i, dt, inWorld) {
     const tp0 = field.trail[Math.min(4, field.trail.length - 1)] || [p.px, p.py];
     pet.px = lerp(pet.px, tp0[0], Math.min(1, dt * 8)); pet.py = lerp(pet.py, tp0[1], Math.min(1, dt * 8));
     return;
+  }
+  // v2.2.0: 오픈필드 말풍선 — 교감 직후 예약 대사 · 마을 산책 · 저체력
+  if (inWorld) {
+    if (pet.pendingSay) { const ln = pet.pendingSay; pet.pendingSay = null; sayPetNow(pet, c, ln); }
+    if (game.zone === 'town') {
+      pet.chatT = (pet.chatT || 0) + dt;
+      if (pet.chatT >= 3.2) {
+        pet.chatT = 0;
+        if (p && p.moving) petSay(c, bondLvOf(c) >= 5 && Math.random() < 0.35 ? 'max' : 'walk');
+      }
+    }
+    if (c.hp > 0 && c.hp / Math.max(1, bossMaxHp(c)) < 0.32) petSay(c, 'lowhp');
   }
   if (c.hp <= 0) c.hp = 1;
   if (inWorld && pet.state === 'follow' && c.hp < bossMaxHp(c)) {
@@ -7422,6 +7514,7 @@ function performHatch(slotIdx, outcome) {
   const wasCaught = !!game.dex.caught[sp.dex];
   const info = EGG_INFO[s.rarity];
   const c = createCritter(out.species, info.hatchLevel);
+  c.bond = BOND_HATCH_BONUS; c.bondLv = bondLvFor(c.bond);   // v2.2.0: 알 부화 직후 첫 교감 보너스 (+10)
   if (out.mutation) {
     c.bonus = { hp: (c.bonus.hp || 0) + MIX_MUTATION.bonus.hp, atk: (c.bonus.atk || 0) + MIX_MUTATION.bonus.atk, def: (c.bonus.def || 0) + MIX_MUTATION.bonus.def };
     c.mix = { tier: 0, rankUp: false, prefixId: 'starlight', title: '', aura: MIX_MUTATION.aura, colors: MIX_MUTATION.colors, mutation: true, hatched: true, hatchedFrom: s.rarity, at: Date.now() };
@@ -7443,7 +7536,7 @@ function performHatch(slotIdx, outcome) {
   dailyBump('hatch', 1);
   checkDexMilestones(); checkHiddenUnlocks();
   updateHUD(); updateQuestChip(); updateModalCur(); autoSave();
-  return { species: out.species, name: c.name, level: c.level, rarity: out.rarity, mutation: !!out.mutation, duplicate: wasCaught, dupDust, uid: c.uid, pityHit: !!out.pityHit, slot: slotIdx, eggRarity: s.rarity, charmLeft: game.charmLeft || 0 };
+  return { species: out.species, name: c.name, level: c.level, rarity: out.rarity, mutation: !!out.mutation, duplicate: wasCaught, dupDust, uid: c.uid, pityHit: !!out.pityHit, slot: slotIdx, eggRarity: s.rarity, charmLeft: game.charmLeft || 0, bond: c.bond };
 }
 function refreshIncubatorDom() {
   if (hatchAnim) return;
@@ -7505,6 +7598,7 @@ function renderHatchResult(H) {
     <div class="rs">Lv.${r.level} · <b style="color:${ty.color}">${ty.emoji} ${ty.name}</b> · ${job.icon} ${job.name} · ⚡${c ? critterPower(c) : '-'}</div>
     <div class="rs">${EGG_INFO[r.eggRarity].name} → <b>${rar.name}</b>${r.mutation ? ' · 별빛 변이(+HP' + MIX_MUTATION.bonus.hp + '/ATK' + MIX_MUTATION.bonus.atk + '/DEF' + MIX_MUTATION.bonus.def + ' · 「' + MOVES[MIX_MUTATION.move].name + '」)' : ''}</div>
     <div class="rs">📦 보관함에 새 동료 합류! · 📖 도감 등록!</div>
+    <div class="rs hatch-bond">💖 첫 만남 호감도 +${r.bond || BOND_HATCH_BONUS}! (파티 창에서 💖 쓰다듬기로 더 키워 보세요)</div>
     ${r.duplicate ? `<div class="rs dup">🔁 중복 보너스 ✨ 별빛 가루 +${r.dupDust} · 합성소 재료로 딱!</div>` : ''}`;
   main.appendChild(info);
   wrap.appendChild(main);
@@ -7817,6 +7911,210 @@ function renderDailyModal() {
   modalKeepEnd(body, keepTop);
 }
 
+/* ───────────── 8-G. v2.2.0 동료 호감도(유대) · 교감 대화 말풍선 · MAX 전용 오라 스킨 ───────────── */
+const _bondWinAt = {};   // 펫 uid별 마지막 필드 승리 호감도 획득 시각(worldT) — 저장 안 함
+const PET_SAY = {
+  walk: ['오늘도 힘내자!', '반짝이는 알 찾고 싶어!', '산책 기분 좋아~', '어디로 갈까?', '바람이 솔솔~', '좋은 날이야!'],
+  win: ['멋진 승리였어!', '내가 해냈어!', '한 마리 더 가자!', '이 정도는 식은죽 먹기야!', '으쓱!'],
+  skill: ['내 필살기야!', '고개를 숙여라~!', '봤지? 이게 내 기술!', '받아랏!', '한 방이야!'],
+  levelup: ['나 더 강해졌어!', '한 뼘 더 성장!', '레벨 업이야!', '힘이 솟아나!'],
+  bond: ['쓰다듬어줘서 고마워~', '기분 최고야!', '또 만져줘~', '너랑 있어서 행복해!', '헤헤, 좋아!'],
+  lowhp: ['조금 지쳤어…', '힘내야 해!', '쉬고 싶어…', '으으, 아파…'],
+  max: ['우린 절친이야!', '너는 내 최고의 동료!', '평생 같이 있어!', '어디든 같이 가자!'],
+  idle: ['졸졸~', '따라갈게!', '심심해~'],
+};
+function bondLvFor(v) {
+  const b = clamp(Number.isFinite(v) ? Math.round(v) : 0, 0, BOND_MAX);
+  let lv = 1;
+  for (let i = 2; i <= 5; i++) if (b >= BOND_LV_THRESHOLDS[i]) lv = i;
+  return lv;
+}
+function bondOf(c) { return c ? clamp(Number.isFinite(c.bond) ? c.bond : 0, 0, BOND_MAX) : 0; }
+function bondLvOf(c) { if (!c || !c.bond) return 1; return bondLvFor(c.bond); }
+function bondBonusOf(c) { return BOND_LV_BONUS[bondLvOf(c)] || BOND_LV_BONUS[1]; }
+function bondNextAt(c) { const lv = bondLvOf(c); return lv >= 5 ? BOND_MAX : BOND_LV_THRESHOLDS[lv + 1]; }
+function bondBonusText(lv) {
+  const b = BOND_LV_BONUS[lv] || BOND_LV_BONUS[1];
+  const p = [];
+  if (b.atk) p.push(`공·방 +${Math.round(b.atk * 100)}%`);
+  if (b.crit) p.push(`크리 +${Math.round(b.crit * 100)}%`);
+  if (lv >= 5) p.push('💖 절친 · 전용 오라 해금');
+  return p.length ? p.join(' · ') : '효과 없음';
+}
+function ensureBond(c) {
+  if (!c) return 1;
+  c.bond = clamp(Math.round(Number.isFinite(c.bond) ? c.bond : 0), 0, BOND_MAX);
+  c.bondLv = bondLvFor(c.bond);
+  return c.bondLv;
+}
+function ensureBondDaily(dayKey) {
+  const key = dayKey || liveDayKey();
+  if (!game.bondDaily || typeof game.bondDaily !== 'object') game.bondDaily = { day: '', byPet: {}, total: 0 };
+  const bd = game.bondDaily;
+  if (!bd.byPet || typeof bd.byPet !== 'object') bd.byPet = {};
+  if (bd.day !== key) { bd.day = key; bd.byPet = {}; bd.total = 0; }
+  return bd;
+}
+function bondPetUsedToday(uid) { const bd = ensureBondDaily(); return Math.max(0, bd.byPet[uid] | 0); }
+function bondTotalRemainingToday() { const bd = ensureBondDaily(); return Math.max(0, BOND_TOTAL_DAILY - (bd.total | 0)); }
+function bondRemainingToday(c) {
+  if (!c) return 0;
+  const bd = ensureBondDaily();
+  return Math.max(0, Math.min(BOND_PET_DAILY - (bd.byPet[c.uid] | 0), BOND_TOTAL_DAILY - (bd.total | 0)));
+}
+function bondLevelUpFx(c, fromLv, toLv) {
+  const nm = BOND_LV_NAME[toLv] || '';
+  sfx('evolve');
+  showBanner('💖 호감도 Lv.' + toLv + ' · ' + nm, `${c.name} — ${bondBonusText(toLv)}`, 2200);
+  toast(toLv >= 5 ? `💖 ${c.name} 절친 MAX 달성! 공·방 +${Math.round(BOND_LV_BONUS[5].atk * 100)}% · 크리 +${Math.round(BOND_LV_BONUS[5].crit * 100)}% · 전용 오라 스킨 해금!` : `💖 ${c.name} 호감도 Lv.${toLv} (${nm}) 달성! ${bondBonusText(toLv)}`, 2400);
+  const p = game.player;
+  if (p) { spawnParts(p.px, p.py - 26, ['#ff8fb3', '#ffd166', '#ffc2d6', '#ffffff'], 18, 'heart', 1.2); spawnRing(p.px, p.py - 6, '#ff9ec7', 0.55); }
+  const pet = (field.pets || []).find(q => q.uid === c.uid);
+  if (pet) spawnParts(pet.px, pet.py - 20, ['#ff8fb3', '#ffd166', '#ffc2d6'], 14, 'heart', 1.1);
+}
+function bondAdd(c, amount, opts = {}) {
+  if (!c || !Number.isFinite(amount) || amount === 0) return { ok: false, gained: 0 };
+  ensureBond(c);
+  const before = c.bond, beforeLv = c.bondLv;
+  c.bond = clamp(Math.round(before + amount), 0, BOND_MAX);
+  c.bondLv = bondLvFor(c.bond);
+  const gained = c.bond - before, lvUp = c.bondLv > beforeLv;
+  if (lvUp) bondLevelUpFx(c, beforeLv, c.bondLv);
+  if (opts.save) autoSave();
+  return { ok: gained !== 0 || lvUp, gained, bond: c.bond, lv: c.bondLv, lvUp, beforeLv, max: c.bondLv >= 5 && beforeLv < 5 };
+}
+function bondWinGain(c) {
+  // 오픈필드 동행 전투 승리 → 호감도 +1 (펫당 8초 쿨다운으로 도배 방지)
+  if (!c) return false;
+  const now = worldT;
+  if (_bondWinAt[c.uid] !== undefined && now - _bondWinAt[c.uid] < BOND_WIN_CD) return false;
+  _bondWinAt[c.uid] = now;
+  const r = bondAdd(c, BOND_WIN_GAIN, {});
+  if (r.gained > 0) {
+    const pet = (field.pets || []).find(q => q.uid === c.uid);
+    if (pet) spawnFloater(pet.px, pet.py - 52, '💖 +' + r.gained, '#ff8fb3', 0.85);
+  }
+  return r.gained > 0;
+}
+function petBond(c, opts = {}) {
+  // 💖 쓰다듬기(교감): 펫당 하루 3회 · 전체 하루 10회 · KST 00:00 리셋 · +8~12 호감도 + 작은 골드/별빛 가루
+  if (!c) return { ok: false, reason: 'no-pet' };
+  ensureBond(c);
+  const bd = ensureBondDaily();
+  if (bondRemainingToday(c) <= 0) {
+    const totalOut = (bd.total | 0) >= BOND_TOTAL_DAILY;
+    toast(totalOut ? `💖 오늘의 교감은 모두 ${BOND_TOTAL_DAILY}회 마쳤어요! 내일 00:00(KST)에 다시 충전돼요` : `💖 ${c.name}은(는) 오늘 교감을 ${BOND_PET_DAILY}번 다 나눴어요! 내일 또 만나요`, 1800);
+    if (!opts.quiet) sfx('cancel');
+    return { ok: false, reason: totalOut ? 'total' : 'pet', remaining: 0, totalRemaining: bondTotalRemainingToday() };
+  }
+  const atMax = c.bond >= BOND_MAX;
+  bd.byPet[c.uid] = (bd.byPet[c.uid] | 0) + 1;
+  bd.total = (bd.total | 0) + 1;
+  const gain = BOND_PET_GAIN_MIN + Math.floor(Math.random() * (BOND_PET_GAIN_MAX - BOND_PET_GAIN_MIN + 1));
+  const before = c.bond, beforeLv = bondLvOf(c);
+  const r = bondAdd(c, gain, {});
+  const goldGain = 8 + Math.floor(Math.random() * 9);   // ✦8~16
+  const dustGain = 1 + Math.floor(Math.random() * 2);   // ✨1~2
+  addGold(goldGain); addStardust(dustGain);
+  const line = PET_SAY.bond[Math.floor(Math.random() * PET_SAY.bond.length)];
+  sfx('ok');
+  // 하트 파티클 + 교감 직후 대사(필드 동행 중이면 말풍선, 메뉴면 토스트 + 복귀 시 말풍선 예약)
+  const pet = (field.pets || []).find(q => q.uid === c.uid);
+  const p = game.player;
+  if (pet) {
+    spawnParts(pet.px, pet.py - 22, ['#ff8fb3', '#ffd166', '#ffc2d6', '#ffffff'], 10, 'heart', 0.9);
+    spawnFloater(pet.px, pet.py - 46, r.gained > 0 ? '💖 +' + r.gained : '💖 MAX', '#ff8fb3', 0.95);
+    if (game.state === 'world') sayPetNow(pet, c, line); else pet.pendingSay = line;
+  } else if (p) {
+    spawnParts(p.px, p.py - 24, ['#ff8fb3', '#ffd166', '#ffc2d6', '#ffffff'], 10, 'heart', 0.9);
+  }
+  if (r.gained > 0) toast(`“${line}” 💖 호감도 +${r.gained} (${c.bond}/${BOND_MAX}) · ✦${goldGain} ✨${dustGain} 보너스!`, 1900);
+  else toast(`“${line}” 💖 이미 절친 MAX! ✦${goldGain} ✨${dustGain} 선물을 받았어요`, 1900);
+  updateHUD(); updateModalCur();
+  if (game.state === 'menu' && (modalMode === 'menu' || modalMode === 'daily')) renderMenu();
+  if (game.state === 'menu') bondCardFx(c.uid);
+  autoSave();
+  return { ok: true, gain: r.gained, bond: c.bond, lv: c.bondLv, lvUp: r.lvUp, max: r.max, before, beforeLv, gold: goldGain, dust: dustGain, line, remaining: bondRemainingToday(c), totalRemaining: bondTotalRemainingToday(), atMax };
+}
+function bondCardFx(uid) {
+  // 카드 위로 💖 하트가 퐁퐁 — DOM 파티클(포지션만 잡고 리렌더 없이 레이어로 띄운다)
+  try {
+    const card = document.querySelector('[data-bond-card="' + uid + '"]');
+    if (!card) return;
+    const host = card.closest('.card') || card;
+    host.classList.add('bond-fx-host');
+    host.classList.remove('bond-pop'); void host.offsetWidth; host.classList.add('bond-pop');
+    for (let i = 0; i < 6; i++) {
+      const h = document.createElement('span'); h.className = 'bond-heart-pop';
+      h.textContent = i % 2 ? '💖' : '💗';
+      h.style.left = (26 + Math.random() * 46) + '%';
+      h.style.setProperty('--dx', (Math.random() * 46 - 23).toFixed(0) + 'px');
+      h.style.animationDelay = (i * 55) + 'ms';
+      host.appendChild(h);
+      setTimeout(() => { if (h.parentNode) h.parentNode.removeChild(h); }, 1400);
+    }
+  } catch (e) {}
+}
+/* ── v2.2.0 오픈필드 말풍선 — 펫당 18~30초 쿨다운 · 동시 1개 · 2.4초 자동 페이드아웃 ── */
+function sayPetNow(pet, c, text) {
+  if (!pet || !text || !curMap || game.state !== 'world') return false;
+  const cd = BOND_BUBBLE_CD_MIN + Math.random() * (BOND_BUBBLE_CD_MAX - BOND_BUBBLE_CD_MIN);
+  pet.sayCdAt = worldT + cd;
+  field.bubble = { uid: pet.uid, text: String(text).slice(0, 40), t0: worldT, dur: BOND_BUBBLE_DUR, rect: null };
+  return true;
+}
+function petSay(c, cat, opts = {}) {
+  if (!c || !curMap || game.state !== 'world' || battle) return false;
+  const pet = (field.pets || []).find(q => q.uid === c.uid);
+  if (!pet || pet.state === 'down') return false;
+  const now = worldT;
+  if (!opts.force) {
+    if (field.bubble && now - field.bubble.t0 < field.bubble.dur) return false;        // 동시 1개만
+    if (pet.sayCdAt !== undefined && now < pet.sayCdAt) return false;                  // 펫당 18~30초 쿨다운
+  }
+  let text = opts.text;
+  if (!text) { const pool = PET_SAY[cat] || PET_SAY.idle; text = pool[Math.floor(Math.random() * pool.length)]; }
+  return sayPetNow(pet, c, text);
+}
+function drawPetBubble(ctx, t) {
+  const b = field.bubble; if (!b || !curMap) return;
+  const age = worldT - b.t0;
+  if (age < 0 || age >= b.dur) return;
+  const pet = (field.pets || []).find(q => q.uid === b.uid); if (!pet) return;
+  const text = b.text || '';
+  ctx.save();
+  ctx.font = '800 11px Pretendard, sans-serif';
+  const tw = ctx.measureText(text).width;
+  const padX = 9, bh = 24, bw = Math.ceil(tw + padX * 2);
+  const size = pet.slot === 0 ? 38 : 34;
+  const px0 = pet.px - bw / 2;
+  const py0 = pet.py - size * 0.90 - bh - 9 + Math.sin(t * 5 + (pet.slot || 0)) * 1.4;
+  // 캔버스(뷰포트) 경계 안으로 clamp — 말풍선이 잘리지 않게
+  const vx0 = cam.x + 4, vy0 = cam.y + 4, vx1 = cam.x + view.w - 4, vy1 = cam.y + view.h - 4;
+  const bx = clamp(px0, vx0, Math.max(vx0, vx1 - bw));
+  const by = clamp(py0, vy0 + 7, Math.max(vy0 + 7, vy1 - bh - 8));
+  b.rect = { x: Math.round(bx), y: Math.round(by), w: bw, h: bh, clamped: bx !== px0 || by !== py0 };
+  const fadeIn = clamp(age / 0.16, 0, 1), fadeOut = clamp((b.dur - age) / 0.45, 0, 1);
+  const lift = (1 - clamp(age / 0.2, 0, 1)) * 3;
+  ctx.globalAlpha = Math.min(fadeIn, fadeOut);
+  ctx.translate(0, lift);
+  // 꼬리 (펫 쪽을 향한다)
+  const tailX = clamp(pet.px, bx + 13, bx + bw - 13);
+  if (pet.py > by + bh) {
+    ctx.fillStyle = '#fff7fb'; ctx.strokeStyle = '#ff8fb3'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(tailX - 6, by + bh - 1); ctx.lineTo(tailX + 6, by + bh - 1); ctx.lineTo(tailX, by + bh + 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // 말풍선 몸통
+  ctx.fillStyle = '#fff7fb'; ctx.strokeStyle = '#ff8fb3'; ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(60, 20, 45, 0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 11); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.stroke();
+  ctx.fillStyle = '#6b2145'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+  ctx.restore();
+}
+
 function makeHooks() {
   window.__PQ = {
     game,
@@ -8041,6 +8339,54 @@ function makeHooks() {
     openDailyModal() { openDailyModal(); return modalMode; },
     dailyModalState() { return { modalMode, tabsHidden: $('modalTabs').hidden, title: $('modalTitle').textContent, open: !$('modal').hidden }; },
     badgeInfo() { const b = $('dailyBadge'), d = $('dailyBadgeDot'); return b ? { count: b.dataset.count || '0', ready: b.classList.contains('ready'), dotHidden: d ? d.hidden : null, dotText: d ? d.textContent : null, rect: b.getBoundingClientRect().toJSON() } : null; },
+    // ── v2.2.0 동료 호감도 · 교감 말풍선 · MAX 오라 훅 ──
+    bondInfo(uid) {
+      const c = uid !== undefined ? findCritter(uid) : game.party[0]; if (!c) return null;
+      ensureBond(c);
+      const lv = c.bondLv, b = BOND_LV_BONUS[lv] || BOND_LV_BONUS[1];
+      const bd = ensureBondDaily();
+      return {
+        uid: c.uid, name: c.name, bond: c.bond, lv, lvName: BOND_LV_NAME[lv], max: BOND_MAX, next: bondNextAt(c),
+        bonus: { atk: b.atk, def: b.def, crit: b.crit }, remaining: bondRemainingToday(c), totalRemaining: bondTotalRemainingToday(),
+        perDay: BOND_PET_DAILY, totalPerDay: BOND_TOTAL_DAILY, day: bd.day, usedToday: bondPetUsedToday(c.uid), totalUsedToday: bd.total | 0,
+        auraUnlocked: lv >= 5, auraOn: lv >= 5 && game.bondAura !== false, isFriend: lv >= 5, auraSetting: game.bondAura !== false,
+      };
+    },
+    bondLevels() {
+      return { thresholds: BOND_LV_THRESHOLDS.slice(), bonus: JSON.parse(JSON.stringify(BOND_LV_BONUS)), names: BOND_LV_NAME.slice(), max: BOND_MAX,
+        constants: { win: BOND_WIN_GAIN, winCd: BOND_WIN_CD, levelup: BOND_LEVELUP_GAIN, hatch: BOND_HATCH_BONUS, petMin: BOND_PET_GAIN_MIN, petMax: BOND_PET_GAIN_MAX, bubbleDur: BOND_BUBBLE_DUR, bubbleCdMin: BOND_BUBBLE_CD_MIN, bubbleCdMax: BOND_BUBBLE_CD_MAX, petDaily: BOND_PET_DAILY, totalDaily: BOND_TOTAL_DAILY } };
+    },
+    petBond(uid, opts) { const c = uid !== undefined ? findCritter(uid) : game.party[0]; return petBond(c, opts || {}); },
+    setBond(uid, v) { const c = uid !== undefined ? findCritter(uid) : game.party[0]; if (!c) return null; c.bond = clamp(Math.round(v), 0, BOND_MAX); c.bondLv = bondLvFor(c.bond); updateHUD(); if (game.state === 'menu') renderMenu(); return { bond: c.bond, lv: c.bondLv }; },
+    bondAddTo(uid, n) { const c = findCritter(uid); return c ? bondAdd(c, n, {}) : null; },
+    bondWinGain(uid) { const c = findCritter(uid); return c ? bondWinGain(c) : false; },
+    bondStats(uid) { const c = findCritter(uid) || game.party[0]; return { stats: statsOf(c), bonus: bondBonusOf(c), lv: bondLvOf(c), power: critterPower(c), bond: bondOf(c) }; },
+    bondDaily() { const bd = ensureBondDaily(); return { day: bd.day, byPet: Object.assign({}, bd.byPet), total: bd.total | 0, totalRemaining: bondTotalRemainingToday() }; },
+    resetBondDaily() { game.bondDaily = { day: '', byPet: {}, total: 0 }; return bondTotalRemainingToday(); },
+    bondAuraSetting() { return game.bondAura !== false; },
+    toggleBondAura(force) { game.bondAura = force === undefined ? !(game.bondAura !== false) : !!force; if (game.state === 'menu') renderMenu(); return game.bondAura; },
+    fieldGainExp(uid, amt) { const c = findCritter(uid); if (!c) return null; fieldGainExp(c, amt); return { level: c.level, bond: c.bond, lv: bondLvOf(c) }; },
+    bubbleInfo() {
+      const b = field.bubble; const ci = { x: cam.x, y: cam.y, w: view.w, h: view.h };
+      if (!b) return { active: false, cam: ci, count: 0 };
+      const age = worldT - b.t0, r = b.rect;
+      const inCanvas = !!(r && r.x >= ci.x && r.y >= ci.y && r.x + r.w <= ci.x + ci.w && r.y + r.h <= ci.y + ci.h);
+      return { active: age >= 0 && age < b.dur, uid: b.uid, text: b.text, age, dur: b.dur, rect: r, clamped: !!(r && r.clamped), inCanvas, cam: ci, count: 1 };
+    },
+    forceBubble(uid, cat, text) { const c = uid !== undefined ? findCritter(uid) : game.party[0]; if (!c) return false; return petSay(c, cat || 'idle', { force: true, text }); },
+    trySay(uid, cat) { const c = uid !== undefined ? findCritter(uid) : game.party[0]; if (!c) return false; return petSay(c, cat || 'idle', {}); },
+    clearBubble() { field.bubble = null; return true; },
+    petSayPool() { return JSON.parse(JSON.stringify(PET_SAY)); },
+    petFieldState(uid) { const p = (field.pets || []).find(q => q.uid === uid); return p ? { uid: p.uid, px: p.px, py: p.py, sayCdAt: p.sayCdAt || 0, pendingSay: p.pendingSay || null, slot: p.slot } : null; },
+    bondCardInfo(uid) {
+      const row = document.querySelector('[data-bond-card="' + uid + '"]'); if (!row) return null;
+      const card = row.closest('.card');
+      const btn = card ? card.querySelector('[data-bond-btn]') : null;
+      const air = card ? card.querySelector('[data-bond-aura]') : null;
+      const br = btn ? btn.getBoundingClientRect() : null;
+      return { text: row.innerText.replace(/\s+/g, ' ').trim(), hasFriend: !!row.querySelector('.friend-badge'), inPname: !!(card && card.querySelector('.pname .friend-badge')), gauge: row.querySelector('.bond-gauge i') ? row.querySelector('.bond-gauge i').style.width : null,
+        btnText: btn ? btn.innerText.trim() : null, btnDisabled: btn ? btn.disabled : null, btnRect: br ? { w: Math.round(br.width), h: Math.round(br.height) } : null, hasAuraBtn: !!air, auraText: air ? air.innerText.trim() : null };
+    },
   };
 }
 

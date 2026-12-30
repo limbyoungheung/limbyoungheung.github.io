@@ -786,3 +786,35 @@ body.in-battle #dailyBadge { display: none !important; }
   .att-rew i { font-size: 8px; }
   .att-day b { font-size: 8.5px; }
 }
+
+/* ═════════════ v2.2.0 동료 호감도 · 교감(쓰다듬기) · 💖 절친 MAX 오라 ═════════════ */
+.bond-row { display: flex; align-items: center; gap: 5px; margin-top: 6px; min-height: 20px; }
+.bond-row .bond-heart { flex: none; font-size: 12px; line-height: 1; }
+.bond-row .bond-lv { flex: none; font-family: 'Galmuri11', monospace; font-weight: 700; font-size: 10px; color: #c2185b; }
+.bond-gauge { flex: 1; min-width: 0; height: 9px; border-radius: 5px; background: #f6dbe6; overflow: hidden; box-shadow: inset 0 1px 2px rgba(120, 40, 80, .18); }
+.bond-gauge i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ff8fb3, #ffd166); transition: width .25s ease; }
+.bond-num { flex: none; font-family: 'Galmuri11', monospace; font-size: 9.5px; color: #7a5a6e; white-space: nowrap; }
+.friend-badge { flex: none; font-size: 9.5px; font-weight: 800; color: #7a1038; background: linear-gradient(#ffe1ee, #ffc2da); border: 1.5px solid #ff8fb3; border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+.bond-btn { background: linear-gradient(#ffe1ee, #ffb9d4); color: #7a1038; box-shadow: 0 3px 0 #d6749b; }
+.bond-btn:active { box-shadow: 0 1px 0 #d6749b; }
+.bond-btn.off { background: #f2e6ee; color: #7a5568; box-shadow: 0 3px 0 #d6c2cf; }
+.bond-aura-btn { background: #fff3fa; color: #a3336b; border: 1.5px solid #ffb3d1; box-shadow: 0 3px 0 #e3a8c4; }
+.bond-aura-btn:active { box-shadow: 0 1px 0 #e3a8c4; }
+.note.bond-note { background: #fff5fa; border: 1.5px solid #ffd1e3; color: #6b3a52; margin-bottom: 4px; }
+.note.bond-note b { color: #b0145a; }
+.hatch-bond { color: #b0145a; font-weight: 800; }
+.card.bond-fx-host { position: relative; overflow: visible; }
+.bond-heart-pop { position: absolute; left: 50%; bottom: 46%; font-size: 15px; line-height: 1; pointer-events: none; z-index: 5; opacity: 0; animation: bondHeartPop 1.15s ease-out forwards; }
+@keyframes bondHeartPop {
+  0% { opacity: 0; transform: translate(0, 8px) scale(.4); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), -48px) scale(1.25) rotate(12deg); }
+}
+.card.bond-pop { animation: bondCardPop .42s ease-out; }
+@keyframes bondCardPop { 0% { transform: scale(1); } 35% { transform: scale(1.015); } 100% { transform: scale(1); } }
+@media (max-width: 372px) {
+  .bond-row { gap: 4px; }
+  .bond-row .bond-lv { font-size: 9px; }
+  .bond-num { font-size: 9px; }
+  .friend-badge { font-size: 9px; padding: 1px 4px; }
+}
