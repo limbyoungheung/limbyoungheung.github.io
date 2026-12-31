@@ -2913,9 +2913,13 @@
           '</div>' +
           '<div style="height:12px"></div>' +
           (S.doubled ? '' : '<button class="btn btn-key" data-act="double">보상형 광고 보고 마나석 2배 받기</button>') +
-          '<div class="btn-row">' +
-            '<button class="btn btn-key" data-act="retry">다시 도전</button>' +
-            '<button class="btn btn-ghost" data-act="openshop">상점 보기</button>' +
+          '<div class="result-hint" id="resultHint">' +
+            (S.daily ? ('📅 오늘의 도전 · ' + S.daily.icon + ' ' + S.daily.name + ' 규칙 그대로 다시 시작')
+                     : ((S.coop ? '🤝 협동' : '🎮 솔로') + ' · ' + stageTitle(startStage) + ' 그대로 다시 시작')) +
+          '</div>' +
+          '<div class="btn-row result-choices">' +
+            '<button class="btn btn-key" data-act="retry">다시 하기</button>' +
+            '<button class="btn btn-ghost" data-act="totitle">처음 화면</button>' +
           '</div>' +
           '<p class="fine">마나석은 영구 강화에 써요. 상단 강화에서 공격력·소환 할인·치명타를 올릴 수 있어요.</p>';
       },
@@ -2939,8 +2943,10 @@
           });
         } else if (act === 'retry') {
           SFX.click();
-          forceCloseModal();
-          startRun();
+          restartRun();
+        } else if (act === 'totitle') {
+          SFX.click();
+          returnToTitle();
         } else if (act === 'openshop') {
           SFX.click();
           shopBanner = null;
@@ -3914,11 +3920,17 @@
           '<div class="sc-reward"><b>+' + sc.gravel + '</b><span>마나석</span></div></div>' +
           '<p class="muted">다음 탄: <b>' + stageTitle(sc.nextStage) + '</b> — 맵이 <b>' + nmap.name + '</b>(으)로 바뀌고 난이도가 한 단계 올라가요! 보드의 유닛은 그대로 이어집니다.</p>' +
           '<button class="btn btn-key" data-act="nextstage">▶ ' + sc.nextStage + '탄 시작 (웨이브 ' + ((sc.nextStage - 1) * STAGE_LEN + 1) + '~' + (sc.nextStage * STAGE_LEN) + ')</button>' +
-          '<button class="btn btn-ghost" data-act="endrun">여기서 마무리하고 결과 보기</button>';
+          '<div class="result-hint" id="stageClearHint">' + (S.daily ? ('📅 오늘의 도전 · ' + S.daily.icon + ' ' + S.daily.name + ' 규칙 그대로 다시 시작')
+                                                                           : (sc.stage + '탄을 1웨이브부터 다시 시작')) + '</div>' +
+          '<div class="btn-row result-choices">' +
+            '<button class="btn btn-ghost" data-act="restart">다시 하기</button>' +
+            '<button class="btn btn-ghost" data-act="totitle">처음 화면</button>' +
+          '</div>';
       },
       onAction: function (act) {
         if (act === 'nextstage') { SFX.click(); enterNextStage(); }
-        else if (act === 'endrun') { SFX.click(); closeModal({ silent: true }); S.stageClear = null; showResult(); }
+        else if (act === 'restart') { SFX.click(); restartClearedStage(); }
+        else if (act === 'totitle') { SFX.click(); returnToTitle(); }
       }
     });
   }
@@ -4785,12 +4797,25 @@
     });
   }
 
+  /* v7.1: 판 상태를 안전하게 정리 (타이틀 복귀 전용 — 재화·기록·일일 도전 완료는 localStorage라 그대로 유지) */
+  function clearRunState() {
+    S.enemies.length = 0; S.projectiles.length = 0; S.effects.length = 0;
+    S.particles.length = 0; S.floaters.length = 0;
+    S.spawnQueue = []; S.splitQueue = []; S.boss = null; S.spawnTimer = 0;
+    S.waveBanner = null; S.bossWarn = null; S.cutin = null; S.unlockBanner = null;
+    S.stageClear = null; S.augmentOffer = null; S.augmentWave = 0; S.bossKillWave = 0;
+    S.hitStop = 0; S.shake = 0; S.flash = 0; S.baseHitT = 0; S.interT = 0; S.speed = 1;
+    S.waveTotal = 0; S.urgentWave = -1; S.auraT = 0; S.auraMul = 1;
+    S.selected = null; S.drag = null; S.pointer = null;
+    S.ai = null;
+    S.resultShown = false;
+  }
+
   function showTitle() {
+    clearRunState();
     S.phase = 'title';
     S.wave = 0; S.lives = maxLives(); S.maxLives = maxLives();
-    S.enemies.length = 0; S.projectiles.length = 0; S.effects.length = 0;
-    S.selected = null; S.drag = null;
-    S.mythicPair = null; S.cutin = null; S.bossWarn = null; S.combo = 0; S.comboT = 0;
+    S.mythicPair = null; S.combo = 0; S.comboT = 0;
     hideTileInfo();
     hideEmote();
     hideSynBanner();
@@ -4800,10 +4825,50 @@
     refreshSynergy(true);
     $('titleScreen').classList.add('show');
     document.body.classList.add('title-open');
+    syncMapUI();
     updateDailyEntry();
     renderDailyBar();
     fitCanvas();
     syncHUD();
+  }
+
+  /* v7.1: 결과 화면 [처음 화면] — 현재 판을 안전하게 정리하고 #titleScreen으로 복귀.
+     획득한 젬·마나석·기록·일일 도전 완료 상태는 저장값 그대로이고, 타이틀에서 상점·난이도·일일 도전을 바로 이용한다. */
+  function returnToTitle() {
+    forceCloseModal();
+    S.daily = null; S.dailyDone = false;
+    showTitle();
+  }
+
+  /* v7.1: 결과 화면 [다시 하기] — 현재 모드/규칙 그대로 즉시 재시작.
+     일반 모드: 선택한 탄(·맵·솔로/협동) 그대로 / 일일 도전: 오늘의 규칙 그대로 1탄 1W부터 */
+  function restartRun() {
+    const wasDaily = !!S.daily;
+    forceCloseModal();
+    if (wasDaily) {
+      const rule = dailyRule();
+      S.daily = rule;
+      S.dailyDone = dailyDoneToday();
+      startRun();
+      toast('📅 오늘의 도전 다시 시작! ' + rule.icon + ' ' + rule.name + ' — ' + rule.effect, 2800);
+    } else {
+      S.daily = null; S.dailyDone = false;
+      startRun();
+    }
+  }
+
+  /* v7.1: 탄 클리어 결과 모달 [다시 하기] — 방금 클리어한 탄을 1웨이브부터 다시 시작 (일일 도전은 오늘 규칙 그대로) */
+  function restartClearedStage() {
+    if (S.daily) { restartRun(); return; }
+    const sc = S.stageClear;
+    const st = Math.max(1, Math.min((sc && sc.stage) || startStage, unlockedStage()));
+    forceCloseModal();
+    S.stageClear = null;
+    startStage = st;
+    LS.set('pd.startStage', String(st));
+    CUR_MAP = stageMap(st);
+    LS.set('pd.map', CUR_MAP);
+    startRun();
   }
 
   /* v4: 이미 클리어한 탄(2탄~)을 타이틀에서 바로 시작할 때 주는 '이어하기 보급'
@@ -8130,6 +8195,11 @@
     if (btnDaily) btnDaily.addEventListener('click', function () {
       ensureAudio(); SFX.click(); springTap(this); openDailyModal();
     });
+    /* v7.1: 타이틀 [상점] — 상점 모달을 바로 열고, 닫으면 타이틀 화면으로 그대로 돌아온다 */
+    const btnTitleShop = $('btnTitleShop');
+    if (btnTitleShop) btnTitleShop.addEventListener('click', function () {
+      ensureAudio(); SFX.click(); springTap(this); shopBanner = null; openShop();
+    });
     const btnMythic = $('btnMythic');
     if (btnMythic) btnMythic.addEventListener('click', function () {
       ensureAudio();
@@ -8342,6 +8412,8 @@
     setManual: function (v) { S.manual = !!v; },
     getModal: function () { return modal; },
     closeModal: closeModal,
+    /* v7.1: 결과·타이틀 동선 훅 */
+    showTitle: showTitle, returnToTitle: returnToTitle, restartRun: restartRun, restartClearedStage: restartClearedStage, clearRunState: clearRunState,
     missionProgress: missionProgress,
     getMissions: function () { return missions; },
     celebrate: celebrate,
