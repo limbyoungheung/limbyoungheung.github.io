@@ -1,5 +1,5 @@
 /* 서비스워커 (오프라인 캐시) — build_web.py가 캐시 이름과 파일 목록을 채워 생성합니다 */
-const CACHE = 'elemental-slime-web-v4';
+const CACHE = 'elemental-slime-web-v5';
 const PREFIX = 'elemental-slime-web-';
 const ASSETS = [
   "./",

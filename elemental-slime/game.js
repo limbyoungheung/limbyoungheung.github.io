@@ -496,6 +496,149 @@
     return 'common';
   }
 
+  /* ───────────────────────── v8: 유물(Relic) 시스템 ─────────────────────────
+     · 탄별 10W·20W·30W·40W 클리어마다 아직 없는 유물 중 중복 없는 3장 후보 → 1개 선택.
+     · 유물은 해당 판(run) 안에서 누적 적용된다. 상태는 메모리(S.relics)에만 두고
+       새 게임 · [다시 하기] · [처음 화면] 시 초기화한다 (새 localStorage 키 0).
+     · 일일 도전 10W 돌파는 첫 클리어 보상(dailyClear)이 우선이라 유물 모달을 띄우지 않는다. */
+  const RELIC_STEP = 10;
+  const RELICS = {
+    flame_ring:     { key: 'flame_ring',     icon: '🔥', name: '불꽃의 반지', short: '불꽃', color: '#F97316',
+      summary: '불 원소 슬라임 공격력 +20%', desc: '불 원소 슬라임의 공격 피해가 20% 강해져요.' },
+    frost_shard:    { key: 'frost_shard',    icon: '❄️', name: '서리의 조각', short: '서리', color: '#60A5FA',
+      summary: '얼음·물 둔화 효과 +20%', desc: '얼음·물 원소의 둔화(이동 속도 감소) 효과가 20% 강해져요.' },
+    thunder_feather:{ key: 'thunder_feather',icon: '⚡', name: '천둥의 깃털', short: '천둥', color: '#FACC15',
+      summary: '모든 슬라임 공격 속도 +12%', desc: '모든 슬라임의 공격 속도가 12% 빨라져요.' },
+    golden_scale:   { key: 'golden_scale',   icon: '⚖️', name: '황금 저울',   short: '저울', color: '#F59E0B',
+      summary: '적 처치·웨이브 골드 +20%', desc: '적 처치와 웨이브 클리어로 얻는 골드가 20% 늘어요.' },
+    guardian_charm: { key: 'guardian_charm', icon: '🛡️', name: '수호의 부적', short: '수호', color: '#38BDF8',
+      summary: '기지 최대 체력 +5 · 즉시 +5 회복', desc: '기지 최대 체력이 5 늘고 지금 체력도 5 회복해요.' },
+    hunter_eye:     { key: 'hunter_eye',     icon: '🎯', name: '사냥꾼의 눈', short: '사냥', color: '#34D399',
+      summary: '치명타 확률 +12%p', desc: '모든 공격의 치명타 확률이 12%p 올라가요.' },
+    mana_crystal:   { key: 'mana_crystal',   icon: '💠', name: '마나의 결정', short: '마나', color: '#22D3EE',
+      summary: '매 웨이브 시작 시 골드 +12', desc: '새 웨이브가 시작될 때마다 골드를 12 더 받아요.' },
+    element_amp:    { key: 'element_amp',    icon: '🔮', name: '원소 증폭기', short: '증폭', color: '#A78BFA',
+      summary: '원소 시너지 공격력 보너스 +20%', desc: '원소 시너지로 얻는 공격력 보너스가 20% 커져요.' },
+    life_spring:    { key: 'life_spring',    icon: '🌿', name: '생명의 샘',   short: '생명', color: '#4ADE80',
+      summary: '웨이브 클리어마다 기지 체력 +1', desc: '웨이브를 클리어할 때마다 기지 체력이 1 회복돼요(최대 체력까지).' },
+    giant_fang:     { key: 'giant_fang',     icon: '🦷', name: '거인의 송곳니', short: '송곳', color: '#FB7185',
+      summary: '치명타 피해 +40%', desc: '치명타 공격의 피해량이 40% 커져요.' }
+  };
+  const RELIC_KEYS = Object.keys(RELICS);
+  const RELIC_MAP = RELICS;
+  function hasRelic(id) { return S.relics.indexOf(id) >= 0; }
+  function resetRelics() {
+    S.relics = []; S.relicOffer = null; S.relicWave = 0; S.relicPending = false;
+  }
+  function rollRelicOffer() {
+    const pool = RELIC_KEYS.filter(function (k) { return S.relics.indexOf(k) < 0; });
+    if (!pool.length) { S.relicOffer = null; return null; }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    S.relicOffer = pool.slice(0, Math.min(3, pool.length));
+    return S.relicOffer;
+  }
+  function offerRelic(n) {
+    if (S.relicWave === n) return false;
+    S.relicWave = n;
+    S.relicPending = false;
+    rollRelicOffer();
+    if (!S.relicOffer || !S.relicOffer.length) return false;
+    /* 보스 격파 증강 모달이 먼저 열려 있으면 그 선택이 끝난 뒤 applyAugment에서 이어서 연다 */
+    if (modal && modal.kind === 'augment') { S.relicPending = true; return true; }
+    openRelicModal();
+    return true;
+  }
+  function openRelicModal() {
+    if (!S.relicOffer || !S.relicOffer.length) return;
+    openModal({
+      kind: 'relic', closable: false, cls: 'relic',
+      html: function () {
+        const cards = S.relicOffer.map(function (id) {
+          const r = RELICS[id];
+          if (!r) return '';
+          return '<button class="relic-card" data-act="relic" data-arg="' + r.key + '" style="--rc:' + r.color + '" aria-label="' + r.name + ' — ' + r.summary + '">' +
+            '<span class="relic-ic" aria-hidden="true">' + r.icon + '</span>' +
+            '<span class="relic-body"><span class="relic-name">' + r.name + '</span>' +
+            '<span class="relic-sum">' + r.summary + '</span>' +
+            '<span class="relic-desc">' + r.desc + '</span></span>' +
+            '<span class="relic-pick">획득</span></button>';
+        }).join('');
+        return '<div id="relicModal" class="relic-modal">' +
+          '<div class="sheet-head"><h2>💎 유물 선택</h2></div>' +
+          '<p class="relic-sub">웨이브 ' + localWave(S.wave) + ' 클리어 보상! 이번 판에서 계속 적용되는 <b>유물 1개</b>를 골라요.</p>' +
+          '<div class="relic-list">' + cards + '</div>' +
+          '<p class="fine">이미 가진 유물은 다시 나오지 않아요 · 유물은 이번 판에서만 유지되고 새 게임·다시 하기·처음 화면에서 초기화돼요.</p>' +
+          '</div>';
+      },
+      onAction: function (act, arg) {
+        if (act === 'relic') applyRelic(arg);
+      }
+    });
+  }
+  function applyRelic(id) {
+    const r = RELICS[id];
+    if (!r || hasRelic(id)) return false;
+    S.relics.push(id);
+    S.relicOffer = null;
+    S.relicPending = false;
+    if (id === 'guardian_charm') {
+      S.maxLives = maxLives();
+      S.lives = Math.min(S.maxLives, S.lives + 5);
+    }
+    SFX.power();
+    celebrate(20, [r.color, '#FFE27A', '#FFFFFF']);
+    toast('유물 획득: ' + r.icon + ' ' + r.name + ' — ' + r.summary, 2800);
+    if (modal && modal.kind === 'relic') closeModal({ silent: true });
+    renderRelicBar();
+    syncHUD();
+    return true;
+  }
+  function openRelicInfo() {
+    if (!S.relics.length) return;
+    openModal({
+      kind: 'relicinfo', closable: true, cls: 'relicinfo-sheet',
+      html: function () {
+        let rows = '';
+        for (const id of S.relics) {
+          const r = RELICS[id];
+          if (!r) continue;
+          rows += '<div class="relic-info-row" style="--rc:' + r.color + '">' +
+            '<span class="relic-ic" aria-hidden="true">' + r.icon + '</span>' +
+            '<div class="relic-info-body"><div class="relic-info-name">' + r.name + '</div>' +
+            '<div class="relic-info-desc">' + r.summary + ' — ' + r.desc + '</div></div></div>';
+        }
+        return '<div class="sheet-head"><h2>💎 보유 유물</h2><button class="x-btn" data-act="close" aria-label="닫기">' + ic('close') + '</button></div>' +
+          '<p class="muted">이번 판에서 적용 중인 유물 ' + S.relics.length + '개 · 새 게임·다시 하기·처음 화면에서 초기화돼요.</p>' +
+          '<div class="relic-info-list">' + rows + '</div>' +
+          '<p class="fine">유물은 10웨이브를 클리어할 때마다 아직 없는 것 중 3장 중 1개를 고를 수 있어요.</p>';
+      }
+    });
+  }
+  let relicBarSig = '';
+  function renderRelicBar() {
+    const bar = $('relicBar');
+    if (!bar) return;
+    const inRun = S.phase === 'playing' || S.phase === 'intermission';
+    const show = inRun && S.relics.length > 0;
+    if (bar.hidden !== !show) { bar.hidden = !show; relicBarSig = ''; if (!show) bar.innerHTML = ''; fitCanvas(); }
+    if (!show) return;
+    const sig = S.relics.join(',');
+    if (sig === relicBarSig) return;
+    relicBarSig = sig;
+    let html = '<span class="relic-bar-lbl">유물</span>';
+    for (const id of S.relics) {
+      const r = RELICS[id];
+      if (!r) continue;
+      html += '<button class="relic-chip" data-relic="' + id + '" style="--rc:' + r.color + '" aria-label="' + r.name + ' — ' + r.summary + ' (탭해서 보유 유물 목록 보기)">' +
+        '<span class="relic-chip-ic" aria-hidden="true">' + r.icon + '</span><b>' + r.short + '</b></button>';
+    }
+    html += '<span class="relic-bar-cnt">' + S.relics.length + '</span>';
+    bar.innerHTML = html;
+  }
+
   /* 영구 메타 성장 (황금 젬 · localStorage 저장) */
   const META_UPG = {
     startGold: {
@@ -849,12 +992,13 @@
     return (1 + 0.08 * upgLv('atk') + 0.06 * S.fieldAtkLv) * (1 + 0.05 * metaLv('atk'));
   }
   function critMult() {
-    return 2 + 0.15 * metaLv('critDmg');
+    /* v8: 거인의 송곳니 — 치명타 피해 +40% */
+    return (2 + 0.15 * metaLv('critDmg')) * (hasRelic('giant_fang') ? 1.4 : 1);
   }
   /* v4: S.aug.* 는 이제 ‘누적 % 수치’ (등급별 차등 증강: 예 EX 피해 일반 +5 ~ 전설 +35) */
   function critChance() {
-    /* v7: 일일 도전 '정밀 조준' — 치명타 확률 +15%p */
-    return Math.min(0.85, 0.05 + 0.03 * upgLv('crit') + (S.aug.crit || 0) / 100 + (dailyRuleKey() === 'focus' ? 0.15 : 0));
+    /* v7: 일일 도전 '정밀 조준' — 치명타 확률 +15%p / v8: 사냥꾼의 눈 +12%p */
+    return Math.min(0.85, 0.05 + 0.03 * upgLv('crit') + (S.aug.crit || 0) / 100 + (dailyRuleKey() === 'focus' ? 0.15 : 0) + (hasRelic('hunter_eye') ? 0.12 : 0));
   }
   function reactionMult() {
     return (1 + 0.10 * metaLv('reaction')) * (1 + (S.aug.reaction || 0) / 100);
@@ -865,6 +1009,8 @@
     const dk = dailyRuleKey();
     if (dk === 'steel') m *= 1.25;
     else if (dk === 'blitz') m *= 1.20;
+    /* v8: 황금 저울 — 적 처치·웨이브 클리어 골드 +20% */
+    if (hasRelic('golden_scale')) m *= 1.20;
     return m;
   }
   function mythicActive() {
@@ -978,6 +1124,8 @@
     const h = synTier('harmony');
     if (h) m *= [1, 1.08, 1.20][h];
     if (u.mythic && synTier('prism')) m *= 1.20;
+    /* v8: 원소 증폭기 — 시너지 공격력 보너스 +20% (보너스 부분만 증폭) */
+    if (m > 1 && hasRelic('element_amp')) m = 1 + (m - 1) * 1.2;
     return m;
   }
   function synAspdMul(u) {
@@ -1232,12 +1380,15 @@
     let m = atkMult();
     if (u && isPlayerUnit(u)) {
       m *= (1 + UNIT_LV_ATK * (u.lv || 0)) * elemAtkMul(u.type) * synAtkMul(u) * (1 + lightAuraBonus(u)) * dailyAtkMul(u);
+      /* v8: 불꽃의 반지 — 불 원소 슬라임 공격력 +20% */
+      if (u.type === 'fire' && hasRelic('flame_ring')) m *= 1.20;
       if (u.mythic) m *= (1 + (S.aug.mythic || 0) / 100);
     } else if (u && u.mythic) m *= (1 + (S.aug.mythic || 0) / 100);
     return m;
   }
   function maxLives() {
-    return 10 + (own('pass') ? 2 : 0);
+    /* v8: 수호의 부적 — 기지 최대 체력 +5 */
+    return 10 + (own('pass') ? 2 : 0) + (hasRelic('guardian_charm') ? 5 : 0);
   }
   function summonCost() {
     const base = 12 + 6 * S.summonCount;
@@ -1517,7 +1668,9 @@
     /* v6 */
     stormBursts: 0,
     /* v7 */
-    daily: null, dailyDone: false
+    daily: null, dailyDone: false,
+    /* v8 */
+    relics: [], relicOffer: null, relicWave: 0, relicPending: false
   };
 
   /* ───────────────────────── 7. 일일 미션 ───────────────────────── */
@@ -2647,6 +2800,8 @@
     celebrate(18, [ti.color, '#FFE27A', '#FFFFFF']);
     toast(ti.name + ' 등급 증강 획득: ' + a.name + ' +' + v + (k === 'crit' ? '%p' : '%') + ' (Lv.' + S.augPicks[k] + ')', 2600);
     if (modal && modal.kind === 'augment') closeModal({ silent: true });
+    /* v8: 같은 웨이브에 대기 중인 유물 선택이 있으면 증강 선택 뒤에 이어서 연다 */
+    if (S.relicPending) { S.relicPending = false; if (S.relicOffer && S.relicOffer.length) openRelicModal(); }
     checkAchievements();
     syncHUD();
     return true;
@@ -3092,6 +3247,8 @@
     }
     /* v7: 일일 도전 규칙 칩 */
     renderDailyBar();
+    /* v8: 유물 칩 바 */
+    renderRelicBar();
   }
 
   /* ───────────────────────── 11. 타일 · 유닛 동작 ───────────────────────── */
@@ -3628,7 +3785,7 @@
           if (en.dead || e.hit[en.id]) continue;
           if (Math.hypot(en.x - e.x, en.y - e.y) <= rad + en.r) {
             e.hit[en.id] = 1;
-            applySlow(en, e.slow || 0.25, e.slowDur || 0.8);
+            applySlow(en, e.slow || 0.25, e.slowDur || 0.8, 'water');
             damageEnemy(en, e.dmg, false, '#38BDF8', true, 'water', e.src);
             burst(en.x, en.y, 4, '#93C5FD', 0.7);
           }
@@ -3815,6 +3972,8 @@
   function beginWave(n) {
     S.wave = n;
     S.phase = 'playing';
+    /* v8: 마나의 결정 — 매 웨이브 시작 시 골드 +12 */
+    if (hasRelic('mana_crystal')) S.gold += 12;
     const local = localWave(n);
     const stage = stageOf(n);
     S.spawnQueue = buildWave(n);
@@ -3861,6 +4020,8 @@
     if (own('pass')) bonus = Math.round(bonus * 1.2);
     bonus = Math.round(bonus * goldMult());
     S.gold += bonus;
+    /* v8: 생명의 샘 — 웨이브 클리어마다 기지 체력 +1 (최대 체력까지) */
+    if (hasRelic('life_spring') && S.lives > 0 && S.lives < maxLives()) S.lives = Math.min(maxLives(), S.lives + 1);
     /* v4: 최고 기록·맵별 기록 (도전과제용) */
     if (local > LS.num('pd.stat.maxClear', 0)) LS.set('pd.stat.maxClear', String(local));
     if (CUR_MAP === 'serpent' && local > LS.num('pd.stat.serpentMax', 0)) LS.set('pd.stat.serpentMax', String(local));
@@ -3892,6 +4053,9 @@
     checkAchievements();
     /* v7: 일일 도전 목표 웨이브(10W) 클리어 → 오늘 첫 클리어 보상 (도전과제 토스트 뒤에 보상 토스트가 보이도록 마지막에) */
     if (S.daily && S.wave === DAILY_GOAL_WAVE) dailyClear();
+    /* v8: 10W·20W·30W·40W 클리어마다 유물 3택 1 — 일일 도전 10W 돌파는 dailyClear가 우선이라 유물 모달을 띄우지 않는다.
+       보스 격파 증강 모달이 열려 있으면 그 선택 뒤에 이어서 연다(applyAugment). */
+    if (local % RELIC_STEP === 0 && S.relicWave !== n && !(S.daily && n === DAILY_GOAL_WAVE)) offerRelic(n);
     syncHUD();
   }
 
@@ -3955,8 +4119,10 @@
     syncHUD();
   }
 
-  function applySlow(e, f, dur) {
+  function applySlow(e, f, dur, el) {
     if (!f) return;
+    /* v8: 서리의 조각 — 얼음·물 원소의 둔화 효과 +20% */
+    if ((el === 'ice' || el === 'water') && hasRelic('frost_shard')) f *= 1.2;
     /* v6: 강인함 기믹 보스는 둔화 강도·지속을 75% 경감 */
     if (e.slowRes > 0) { const k = 1 - e.slowRes; f *= k; dur *= k; if (!(f > 0) || !(dur > 0)) return; }
     if (e.kind === 'boss') {
@@ -4577,7 +4743,7 @@
     const ang = Math.atan2(target.y - tp.y, target.x - tp.x);
     S.effects.push({ kind: 'shard', x: target.x, y: target.y, ang, color: '#C4B5FD', life: 0.22, max: 0.22, big: epic });
     damageEnemy(target, dmg, crit, '#C4B5FD', undefined, 'ice', undefined, exU);
-    if (r >= 1 && !target.dead) applySlow(target, r >= 3 ? 0.32 : 0.18, (r >= 3 ? 1.4 : 1.0) * [1, 1.3, 1.7][synTier('ice')]);   // 얼음: 냉기 둔화
+    if (r >= 1 && !target.dead) applySlow(target, r >= 3 ? 0.32 : 0.18, (r >= 3 ? 1.4 : 1.0) * [1, 1.3, 1.7][synTier('ice')], 'ice');   // 얼음: 냉기 둔화
     burst(target.x, target.y, epic ? 6 : 3, '#C4B5FD', 0.6);
     if (epic) {
       const R = r >= 4 ? 58 : 46;
@@ -4585,16 +4751,16 @@
       for (const e of S.enemies) {
         if (e.dead || e === target) continue;
         if (Math.hypot(e.x - target.x, e.y - target.y) <= R + e.r) {
-          applySlow(e, 0.4, 1.6);
+          applySlow(e, 0.4, 1.6, 'ice');
           damageEnemy(e, base * 0.5 * (crit ? critMult() : 1), false, '#C4B5FD', true, 'ice', undefined, exU);
         }
       }
     }
   }
 
-  /* 현장 강화(공격속도) + 빛 가호 + 증강(전체 공속) */
+  /* 현장 강화(공격속도) + 빛 가호 + 증강(전체 공속) + v8 천둥의 깃털(공속 +12%) */
   function atkSpeedMult() {
-    return (1 + 0.04 * S.fieldAtkLv) * (1 + (S.aug.aspd || 0) / 100);
+    return (1 + 0.04 * S.fieldAtkLv) * (1 + (S.aug.aspd || 0) / 100) * (hasRelic('thunder_feather') ? 1.12 : 1);
   }
   function auraMult() {
     return S.auraT > 0 ? S.auraMul : 1;
@@ -4643,7 +4809,7 @@
       if (p.target && !p.target.dead && p.hitIds.indexOf(p.target.id) < 0) {
         p.hitIds.push(p.target.id);
         damageEnemy(p.target, p.dmg, p.crit, '#60A5FA', true, 'water', p.src, p.ex);
-        if (p.slow > 0 && p.target && !p.target.dead) applySlow(p.target, p.slow, p.slowDur || 1.0);
+        if (p.slow > 0 && p.target && !p.target.dead) applySlow(p.target, p.slow, p.slowDur || 1.0, 'water');
         burst(p.tx, p.ty, 4, '#93C5FD', 0.6);
         SFX.hitSoft();
       }
@@ -4804,6 +4970,7 @@
     S.spawnQueue = []; S.splitQueue = []; S.boss = null; S.spawnTimer = 0;
     S.waveBanner = null; S.bossWarn = null; S.cutin = null; S.unlockBanner = null;
     S.stageClear = null; S.augmentOffer = null; S.augmentWave = 0; S.bossKillWave = 0;
+    resetRelics();
     S.hitStop = 0; S.shake = 0; S.flash = 0; S.baseHitT = 0; S.interT = 0; S.speed = 1;
     S.waveTotal = 0; S.urgentWave = -1; S.auraT = 0; S.auraMul = 1;
     S.selected = null; S.drag = null; S.pointer = null;
@@ -4909,6 +5076,7 @@
   function startRun() {
     ensureDaily();
     forceCloseModal();
+    resetRelics();
     S.maxLives = maxLives();
     S.lives = S.maxLives;
     S.gold = 30 + 15 * metaLv('startGold');
@@ -8255,6 +8423,11 @@
       const k = el.dataset.syn;
       openSynergyModal(k === 'info' ? null : k);
     });
+    const relBar = $('relicBar');
+    if (relBar) relBar.addEventListener('click', function (e) {
+      if (!e.target.closest('.relic-chip')) return;
+      ensureAudio(); SFX.click(); openRelicInfo();
+    });
     const mSolo = $('modeSolo'), mCoop = $('modeCoop');
     if (mSolo) mSolo.addEventListener('click', function () { ensureAudio(); SFX.click(); setMode('solo'); });
     if (mCoop) mCoop.addEventListener('click', function () { ensureAudio(); SFX.click(); setMode('coop'); });
@@ -8450,6 +8623,11 @@
     waveProgress: waveProgress, showSynBanner: showSynBanner, hideSynBanner: hideSynBanner,
     critMult: critMult, critChance: critChance, reactionMult: reactionMult,
     atkMult: atkMult, atkSpeedMult: atkSpeedMult, summonCost: summonCost, maxLives: maxLives,
-    mythicDataURL: mythicDataURL, drawMythicSpriteOn: drawMythicSpriteOn
+    mythicDataURL: mythicDataURL, drawMythicSpriteOn: drawMythicSpriteOn,
+    /* v8: 유물 훅 */
+    RELICS: RELICS, RELIC_KEYS: RELIC_KEYS, RELIC_MAP: RELIC_MAP, RELIC_STEP: RELIC_STEP,
+    hasRelic: hasRelic, rollRelicOffer: rollRelicOffer, offerRelic: offerRelic, openRelicModal: openRelicModal,
+    applyRelic: applyRelic, openRelicInfo: openRelicInfo, renderRelicBar: renderRelicBar, resetRelics: resetRelics,
+    posAt: posAt
   };
 })();

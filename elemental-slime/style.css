@@ -1938,3 +1938,157 @@ body.title-open .controls { opacity: .42; filter: saturate(.5); pointer-events: 
   .wave-chip { color: #FFD166; }
   .wp-label { color: #FFE9A6; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   v8: 유물(Relic) — 전투 상단 유물 칩 바 · 유물 3택 1 모달 · 보유 유물 목록
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* 전투 중 상단 유물 칩 바 (유물을 1개 이상 얻은 판에서만 표시) */
+.relic-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46px;
+  padding: 0 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  background: linear-gradient(90deg, rgba(30, 24, 64, .96) 0%, rgba(16, 26, 58, .96) 100%);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+  color: #EAF2FF;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.relic-bar::-webkit-scrollbar { display: none; }
+.relic-bar[hidden] { display: none; }
+.relic-bar-lbl {
+  flex: none;
+  padding: 0 2px 0 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #C7D2FE;
+  letter-spacing: .02em;
+}
+.relic-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #FFFFFF;
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .1s ease-out;
+}
+.relic-chip .relic-chip-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--rc, #A78BFA) 34%, rgba(12, 20, 44, .9));
+  border: 1.5px solid var(--rc, #A78BFA);
+  font-size: 15px;
+  line-height: 1;
+}
+.relic-chip b { font-weight: 400; }
+.relic-chip:active { transform: scale(.94); filter: brightness(1.15); }
+.relic-bar-cnt {
+  flex: none;
+  margin-left: 2px;
+  padding: 2px 7px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .14);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #E0E7FF;
+}
+
+/* 유물 3택 1 모달 */
+.sheet.relic { text-align: center; }
+.relic-sub { margin: 2px 0 10px; font-size: 12.5px; color: var(--quiet); }
+.relic-list { display: flex; flex-direction: column; gap: 8px; }
+.relic-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 80px;
+  padding: 10px 12px;
+  border: 2px solid var(--rc, #A78BFA);
+  border-radius: 18px;
+  background: var(--panel);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--rc, #A78BFA) 16%, var(--panel)), var(--panel) 72%);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .1);
+  transition: transform .12s ease-out;
+}
+.relic-card:active { transform: scale(.97); }
+.relic-ic {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--rc, #A78BFA) 30%, var(--panel));
+  border: 1.5px solid var(--rc, #A78BFA);
+}
+.relic-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.relic-name { font-family: Jua, Pretendard, sans-serif; font-size: 16.5px; line-height: 1.2; }
+.relic-sum { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.3; }
+.relic-desc { font-size: 11px; color: var(--quiet); line-height: 1.35; }
+.relic-pick {
+  flex: none;
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--rc, #A78BFA);
+  color: #FFFFFF;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .28);
+}
+@media (max-height: 700px) {
+  .sheet.relic { padding-top: 10px; }
+  .relic-sub { margin-bottom: 6px; font-size: 11.5px; }
+  .relic-list { gap: 6px; }
+  .relic-card { min-height: 64px; padding: 7px 10px; }
+  .relic-ic { width: 38px; height: 38px; font-size: 20px; }
+  .relic-name { font-size: 15px; }
+  .relic-sum { font-size: 12px; }
+  .relic-desc { font-size: 10.5px; }
+  .sheet.relic .fine { margin-top: 6px; font-size: 10.5px; }
+}
+
+/* 보유 유물 목록 모달 */
+.relic-info-list { display: flex; flex-direction: column; gap: 6px; }
+.relic-info-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--fill);
+  border: 1.5px solid color-mix(in srgb, var(--rc, #A78BFA) 55%, transparent);
+}
+.relic-info-row .relic-ic { width: 38px; height: 38px; font-size: 20px; border-radius: 12px; }
+.relic-info-body { flex: 1; min-width: 0; }
+.relic-info-name { font-family: Jua, Pretendard, sans-serif; font-size: 15px; line-height: 1.2; }
+.relic-info-desc { font-size: 11.5px; color: var(--quiet); line-height: 1.35; }
