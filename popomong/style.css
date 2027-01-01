@@ -861,3 +861,62 @@ body.in-battle #dailyBadge { display: none !important; }
   .gift-opt .gift-tx small { font-size: 9px; }
   .hud-friend { font-size: 7px; padding: 1.5px 3px; }
 }
+
+/* ═════════════ v2.3.0 📖 도감 마스터리 & 수집 보너스 + 필터·검색 ═════════════ */
+.dex-card[hidden] { display: none !important; }
+.dex-grid[hidden] { display: none !important; }
+.dex-mastery { background: linear-gradient(180deg, #fffdf5, #fff6e2); border-color: #ffd98a; }
+.dex-ms-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: #3f3227; }
+.dex-ms-head b { font-weight: 800; }
+.dex-ms-count { font-family: 'Galmuri11', 'Pretendard', sans-serif; font-size: 11px; font-weight: 800; color: #8a5a06; background: #fff0c2; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.dex-ms-bonus { margin-top: 3px; font-size: 10.5px; color: #6b5a4a; line-height: 1.4; }
+.dex-ms-bonus span { font-weight: 800; color: #a05a06; }
+.dex-ms-bonus small { color: #8a7762; font-weight: 600; }
+.dex-ms-prog { margin-top: 5px; }
+.dex-ms-next { font-size: 10px; color: #7a6855; margin-top: 3px; line-height: 1.35; }
+.dex-ms-next b { color: #a05a06; }
+.dex-ms-types { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.dex-type-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 700; color: #6b5a4a; background: #f4ecdd; border: 1.5px solid #e6d7bf; border-radius: 999px; padding: 2px 6px; white-space: nowrap; }
+.dex-type-chip b { font-family: 'Galmuri11', 'Pretendard', sans-serif; font-size: 9px; }
+.dex-type-chip em { font-style: normal; font-weight: 800; color: #1c7a3c; }
+.dex-type-chip.on { background: #e2f7ef; border-color: #57c9a8; color: #0e3a2f; }
+.dex-ms-rewards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+.dex-ms-reward { display: flex; align-items: center; gap: 4px; background: #fff; border: 1.5px solid #e6d7bf; border-radius: 10px; padding: 3px 4px 3px 6px; min-width: 0; }
+.dex-ms-reward.ready { border-color: #ffb84d; background: #fffaf0; box-shadow: 0 0 0 1.5px rgba(255, 184, 77, .25); }
+.dex-ms-reward.done { background: #f2f7f4; border-color: #bfe3d5; }
+.dex-ms-reward.locked { opacity: .72; }
+.dex-ms-rinfo { flex: 1; min-width: 0; line-height: 1.2; }
+.dex-ms-rinfo b { display: block; font-size: 10.5px; color: #3f3227; }
+.dex-ms-rinfo small { display: block; font-size: 8.5px; color: #7a6855; white-space: normal; line-height: 1.18; word-break: keep-all; }
+.dex-claim-btn { flex: none; min-width: 62px; min-height: 44px; padding: 0 6px; border-radius: 10px; border: none; cursor: pointer; font-weight: 800; font-size: 10.5px; white-space: nowrap; background: linear-gradient(#fff1c9, #ffd98a); color: #6b4400; box-shadow: 0 2px 0 #c99a2e; }
+.dex-claim-btn.ready { background: linear-gradient(#ffe08a, #ffc94d); animation: dexClaimPulse 1.5s ease-in-out infinite; }
+.dex-claim-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #c99a2e; }
+.dex-claim-btn.done, .dex-claim-btn[disabled] { background: #efe6d7; color: #7a6855; box-shadow: none; opacity: .85; cursor: not-allowed; animation: none; }
+.dex-claim-btn.done[disabled] { opacity: 1; }
+@keyframes dexClaimPulse { 0%, 100% { box-shadow: 0 2px 0 #c99a2e, 0 0 0 0 rgba(255, 201, 77, .55); } 50% { box-shadow: 0 2px 0 #c99a2e, 0 0 0 4px rgba(255, 201, 77, 0); } }
+.dex-filter { margin: 8px 0 6px; }
+.dex-search-wrap { margin-bottom: 5px; }
+.dex-search { width: 100%; min-height: 44px; box-sizing: border-box; border-radius: 12px; border: 2px solid #e6d7bf; background: #fff; padding: 0 12px; font-size: 13px; font-weight: 700; color: #3f3227; outline: none; }
+.dex-search:focus { border-color: #57c9a8; box-shadow: 0 0 0 2px rgba(87, 201, 168, .2); }
+.dex-search::placeholder { color: #a99a86; font-weight: 600; }
+.dex-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.dex-chip-label { flex: none; width: 26px; font-size: 9.5px; font-weight: 800; color: #8a7762; }
+.dex-chip { flex: none; min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 12px; border: 1.5px solid #e0d0b8; background: #fff; color: #6b5a4a; font-weight: 800; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.dex-chip.on { background: #57c9a8; border-color: #2f9d7e; color: #0e3a2f; box-shadow: inset 0 -3px 0 #2f9d7e; }
+.dex-result-line { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; color: #3f3227; margin: 2px 2px 6px; }
+.dex-result-line small { font-weight: 600; font-size: 9.5px; color: #8a7762; }
+.dex-empty { text-align: center; font-size: 12px; font-weight: 700; color: #7a6855; background: #f4ecdd; border-radius: 12px; padding: 18px 10px; margin-top: 8px; }
+.dex-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.dex-best { font-family: 'Galmuri11', 'Pretendard', sans-serif; font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px; white-space: nowrap; }
+.dex-best.lv { background: #e7f1ff; color: #1f4f9a; }
+.dex-best.lv.max { background: linear-gradient(#ffe08a, #ffc94d); color: #5a3d06; }
+.dex-best.star { background: #fff0c2; color: #8a5a06; }
+.dex-best.bond { background: #ffe6f0; color: #a30f52; }
+.dex-hint { color: #8a7762; }
+@media (max-width: 372px) {
+  .dex-ms-rewards { gap: 4px; }
+  .dex-ms-rinfo small { font-size: 8px; }
+  .dex-claim-btn { min-width: 56px; font-size: 10px; }
+  .dex-chip { padding: 0 8px; font-size: 10.5px; }
+  .dex-chip-label { width: 22px; font-size: 9px; }
+}

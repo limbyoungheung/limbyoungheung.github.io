@@ -483,7 +483,36 @@ const MIX_MUTATION_CHANCE = 0.12;
 /* ───────────── v2.1.2: 알 드랍 밸런스 — 등급별 기본 확률 × 지역 배율 × 정예(×3) · 수호자 확정 ─────────────
    v2.1.1까지는 몬스터 등급별 46/52/62/80%로 너무 잘 떨어졌다("알 드랍률 밸런스패치하고 너무잘떠").
    이제 일반 야생은 지역 평균 9~14% 수준으로 확 낮아져 「오! 알 떴다!」 하는 반가움이 생긴다. */
-const GAME_VERSION = '2.2.1';
+const GAME_VERSION = '2.3.0';
+/* ───────────── v2.3.0: 📖 도감 마스터리 & 수집 보너스 + 필터·검색 ───────────── */
+const DEX_TOTAL_SPECIES = 28;   // 도감 24종 + 진화형 2종(꼬마 탐험가·왕관 오리 수호자) + 수호자 2종 = 28종
+const DEX_MASTERY_TIERS = [
+  { count: 5,  hp: 0.03, atk: 0.02, def: 0.00, crit: 0.00 },   // 5종  — HP +3% · 공 +2%
+  { count: 10, hp: 0.06, atk: 0.04, def: 0.02, crit: 0.00 },   // 10종 — HP +6% · 공 +4% · 방 +2%
+  { count: 15, hp: 0.10, atk: 0.07, def: 0.05, crit: 0.00 },   // 15종 — HP +10% · 공 +7% · 방 +5%
+  { count: 20, hp: 0.14, atk: 0.10, def: 0.08, crit: 0.03 },   // 20종 — HP +14% · 공 +10% · 방 +8% · 크리 +3%
+  { count: 24, hp: 0.18, atk: 0.14, def: 0.12, crit: 0.05 },   // 24종 — HP +18% · 공 +14% · 방 +12% · 크리 +5%
+  { count: 28, hp: 0.22, atk: 0.18, def: 0.15, crit: 0.08 },   // 28종 전체 — HP +22% · 공 +18% · 방 +15% · 크리 +8%
+];
+const DEX_TYPE_MASTERY = [
+  { count: 3, atk: 0.05, def: 0.05 },                          // 속성별 3종 등록 — 해당 속성 파티원 공·방 +5%
+  { count: 5, atk: 0.10, def: 0.10 },                          // 속성별 5종 등록 — 해당 속성 파티원 공·방 +10%
+];
+const DEX_MASTERY_REWARDS = [
+  { count: 5,  gold: 300,  stardust: 20 },
+  { count: 10, gold: 500,  stardust: 30, eggCommon: 1 },
+  { count: 15, gold: 800,  stardust: 50, luckyCharm: 1 },
+  { count: 20, gold: 1200, stardust: 70, eggUncommon: 1 },
+  { count: 24, gold: 2000, stardust: 100, luckyCharm: 1, eggRare: 1 },
+  { count: 28, gold: 3000, stardust: 150, luckyCharm: 2, eggLegend: 1 },
+];
+const DEX_NAME_EN = {
+  platy1: 'Platypus', platy2: 'Explorer Platypus', platy3: 'Crown Platypus', otter: 'Otter', penguin: 'Penguin',
+  harpseal: 'Harp Seal', turtle: 'Turtle', quokka: 'Quokka', hedgehog: 'Hedgehog', koala: 'Koala', panda: 'Panda',
+  alpaca: 'Alpaca', sandfox: 'Fennec Fox', redpanda: 'Red Panda', firefox: 'Fire Fox', cheetah: 'Cheetah',
+  weasel: 'Weasel', squirrel: 'Squirrel', owl: 'Owl', hamster: 'Hamster', meerkat: 'Meerkat', raccoon: 'Raccoon',
+  mole: 'Mole', capybara: 'Capybara', tanuki: 'Tanuki', bear: 'Bear', moleKing: 'Mole King', capySage: 'Capybara Sage',
+};
 /* ───────────── v2.2.0: 동료 호감도(유대) · 교감 대화 말풍선 · MAX 전용 오라 스킨 ───────────── */
 const BOND_MAX = 100;                                              // 호감도 최대 (Lv.5 MAX)
 const BOND_LV_THRESHOLDS = [0, 0, 20, 45, 75, 100];                // Lv.1 0 · Lv.2 20 · Lv.3 45 · Lv.4 75 · Lv.5 MAX 100
@@ -1159,6 +1188,10 @@ function statsOf(c) {
   if (tb > 0) { const m = 1 + tb; hp = Math.floor(hp * m); atk = Math.floor(atk * m); def = Math.floor(def * m); spd = Math.floor(spd * m); }
   const bb = bondBonusOf(c);    // v2.2.0: 호감도 Lv 영구 보너스 (공·방 +2~10%)
   if (bb.atk > 0) { atk = Math.floor(atk * (1 + bb.atk)); def = Math.floor(def * (1 + bb.def)); }
+  const dm = dexMasteryBonusFor(c);   // v2.3.0: 도감 마스터리 영구 보너스 (전체 수집 + 속성 수집)
+  if (dm.hp > 0) hp = Math.floor(hp * (1 + dm.hp));
+  if (dm.atk > 0) atk = Math.floor(atk * (1 + dm.atk));
+  if (dm.def > 0) def = Math.floor(def * (1 + dm.def));
   return { hp, atk, def, spd };
 }
 function teamPower() { return game.party.reduce((a, c) => a + critterPower(c), 0); }
@@ -1262,7 +1295,7 @@ const game = {
   auto: false, transform: false,
   seals: { meadow: false, crystal: false, final: false },
   flags: {},
-  dex: { seen: {}, caught: {} },
+  dex: { seen: {}, caught: {}, species: {}, best: {} },
   sound: true, playTime: 0,
   pathQueue: [], arriveTile: null, encCount: 0,
   arena: {
@@ -1280,6 +1313,7 @@ const game = {
   incubatorLv: 1, charmLeft: 0, attendance: { lastClaim: '', cycle: 0, total: 0 }, daily: { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false },
   bondDaily: { day: '', byPet: {}, total: 0 }, bondAura: true,   // v2.2.0: 일일 교감 카운트 · MAX 오라 스킨 토글
   bondGift: { day: '', byPet: {} },                               // v2.2.1: 일일 선물 카운트 (펫당 3회 · KST 00:00 리셋)
+  dexClaimed: [],                                                 // v2.3.0: 도감 마스터리 보상 수령한 마일스톤(5/10/15/20/24/28)
   dialog: null, lastSave: 0, mapCache: null,
 };
 function newGame() {
@@ -1290,7 +1324,8 @@ function newGame() {
   game.auto = false; game.transform = false;
   game.seals = { meadow: false, crystal: false, final: false };
   game.flags = { talkedMayor: false };
-  game.dex = { seen: {}, caught: {} };
+  game.dex = { seen: {}, caught: {}, species: {}, best: {} };
+  game.dexClaimed = [];
   game.sound = true; game.playTime = 0; game.pathQueue = []; game.encCount = 0;
   game.arena = { mode: 'solo', solo: { rp: 0, wins: 0, losses: 0, best: 0 }, team: { rp: 0, wins: 0, losses: 0, best: 0 } };
   game.story = { idx: 0, side: { s1: 0, s2: 0, s3: 0, s4: 0 }, counters: {} };
@@ -1309,6 +1344,7 @@ function newGame() {
   placePlayerInZone('town', 10, 8, 'down');
 }
 function serializeGame() {
+  try { ensureDexSpecies(false); syncDexBest(); } catch (e) {}
   return {
     v: 1, savedAt: Date.now(), zone: game.zone, abyssFloor: game.abyssFloor,
     px: game.player.x, py: game.player.y, dir: game.player.dir,
@@ -1323,6 +1359,7 @@ function serializeGame() {
     daily: game.daily || { day: '', missions: [], progress: {}, claimed: [false, false, false], bonusClaimed: false },
     bondDaily: game.bondDaily || { day: '', byPet: {}, total: 0 }, bondAura: game.bondAura !== false,
     bondGift: game.bondGift || { day: '', byPet: {} },
+    dexClaimed: Array.isArray(game.dexClaimed) ? game.dexClaimed.slice() : [],
   };
 }
 function saveGame(manual) {
@@ -1392,6 +1429,10 @@ function loadGame() {
     // v2.2.1 마이그레이션: 일일 선물 카운트 (구 세이브는 기본값)
     const _bg = (d.bondGift && typeof d.bondGift === 'object') ? d.bondGift : {};
     game.bondGift = { day: typeof _bg.day === 'string' ? _bg.day : '', byPet: (_bg.byPet && typeof _bg.byPet === 'object' && !Array.isArray(_bg.byPet)) ? Object.assign({}, _bg.byPet) : {} };
+    // v2.3.0 마이그레이션: 도감 종 단위 등록(28종) · 종별 최고 기록 · 마스터리 보상 수령 목록 (구 세이브는 자동 기본값)
+    game.dexClaimed = Array.isArray(d.dexClaimed) ? d.dexClaimed.map(n => n | 0).filter((n, i, a) => DEX_MASTERY_REWARDS.some(r => r.count === n) && a.indexOf(n) === i).sort((a, b) => a - b) : [];
+    ensureDexSpecies(true);
+    _dexMasteryCache = { key: '', state: null };
     // uid 시퀀스 복구
     let mx = 0; game.party.concat(game.box).forEach(c => { if (c.uid > mx) mx = c.uid; }); UID_SEQ = mx + 1;
     // hp 보정
@@ -1407,6 +1448,7 @@ function loadGame() {
       if (SPECIES[c.species]) c.name = displayNameOf(c);
       const mxh = bossMaxHp(c); if (c.hp > mxh) c.hp = mxh; if (c.hp < 0) c.hp = 1;
     });
+    syncDexBest();
     placePlayerInZone(game.zone, d.px ?? 9, d.py ?? 7, d.dir || 'down');
     return true;
   } catch (e) { return false; }
@@ -1420,11 +1462,137 @@ function dexMarkSeen(speciesId) {
   game.dex.seen[sp.dex] = true;
 }
 function dexMarkCaught(speciesId) {
-  const sp = SPECIES[speciesId]; if (!sp || !sp.dex) return;
-  game.dex.seen[sp.dex] = true; game.dex.caught[sp.dex] = true;
+  const sp = SPECIES[speciesId]; if (!sp) return;
+  if (sp.dex) { game.dex.seen[sp.dex] = true; game.dex.caught[sp.dex] = true; }
+  // v2.3.0: 28종 종 단위 등록 지도 (진화형·수호자 포함 — 도감 마스터리 계산 기준)
+  ensureDexSpecies(false);
+  game.dex.species[speciesId] = true;
+  _dexMasteryCache = { key: '', state: null };
+  // 도감 마스터리 보너스가 바뀌면 HUD 총 전투력도 즉시 갱신
+  if ((game.state === 'world' || game.state === 'menu') && typeof updateHUD === 'function') updateHUD();
 }
 function dexCaughtCount() { return Object.keys(game.dex.caught).filter(k => game.dex.caught[k]).length; }
 function dexSeenCount() { return Object.keys(game.dex.seen).filter(k => game.dex.seen[k]).length; }
+
+/* ───────────── 8-H. v2.3.0 도감 마스터리 & 수집 보너스 + 필터·검색 ───────────── */
+const _DEX_ZERO_BONUS = { hp: 0, atk: 0, def: 0, crit: 0 };
+let _dexMasteryCache = { key: '', state: null };
+let searchDexQuery = '';          // v2.3.0: 도감 이름 실시간 검색어 (한글·영문 부분 일치)
+let dexFilterOwn = 'all';         // all | owned | missing
+let dexFilterType = 'all';        // all | water | fire | grass | rock | electric
+let dexFilterRarity = 'all';      // all | common | uncommon | rare | legend
+
+function ensureDexSpecies(merge) {
+  // v2.3.0: 종 단위 도감 등록 지도(28종) + 종별 최고 기록 + 마스터리 보상 수령 목록 (구 세이브 자동 마이그레이션)
+  if (!game.dex || typeof game.dex !== 'object') game.dex = { seen: {}, caught: {} };
+  if (!game.dex.seen || typeof game.dex.seen !== 'object') game.dex.seen = {};
+  if (!game.dex.caught || typeof game.dex.caught !== 'object') game.dex.caught = {};
+  let s = game.dex.species;
+  if (!s || typeof s !== 'object' || Array.isArray(s)) { s = {}; game.dex.species = s; merge = true; }
+  if (!game.dex.best || typeof game.dex.best !== 'object' || Array.isArray(game.dex.best)) game.dex.best = {};
+  if (!Array.isArray(game.dexClaimed)) game.dexClaimed = [];
+  if (merge) {
+    DEX_ORDER.forEach(sid => { if (game.dex.caught[SPECIES[sid].dex]) s[sid] = true; });
+    (game.party || []).concat(game.box || []).forEach(c => { if (c && SPECIES[c.species]) s[c.species] = true; });
+    Object.keys(game.mixRecipes || {}).forEach(k => { const r = game.mixRecipes[k]; if (r && SPECIES[r.resultSpecies]) s[r.resultSpecies] = true; });
+    if (game.flags && game.flags.bossCave) s.moleKing = true;
+    if (game.flags && game.flags.bossFinal) s.capySage = true;
+    Object.keys(s).forEach(k => { if (SPECIES[k]) s[k] = true; else delete s[k]; });
+  }
+  return s;
+}
+function isDexBeneficiary(c) {
+  // 도감 마스터리 영구 보너스는 내 파티·보관함 펫에게만 적용 (야생·투기장 상대·수호자는 제외)
+  if (!c) return false;
+  if (c.uid === undefined || c.uid === null) return true;   // 합성 미리보기 등 아직 배치 전 임시 계산
+  for (const x of game.party) if (x.uid === c.uid) return true;
+  for (const x of game.box) if (x.uid === c.uid) return true;
+  return false;
+}
+function dexMasteryState() {
+  const s = ensureDexSpecies(false);
+  const reg = Object.keys(s).filter(k => s[k] && SPECIES[k]).sort();
+  const claimed = game.dexClaimed.filter(n => DEX_MASTERY_REWARDS.some(r => r.count === n));
+  const key = reg.join(',') + '|' + claimed.join(',');
+  if (_dexMasteryCache.key === key && _dexMasteryCache.state) return _dexMasteryCache.state;
+  const count = reg.length;
+  let overall = null; for (const t of DEX_MASTERY_TIERS) if (count >= t.count) overall = t;
+  const next = DEX_MASTERY_TIERS.find(t => t.count > count) || null;
+  const types = {};
+  TYPE_ORDER.forEach(tid => {
+    const all = Object.keys(SPECIES).filter(id => SPECIES[id].type === tid);
+    const got = reg.filter(id => SPECIES[id].type === tid).length;
+    let tm = null; for (const t of DEX_TYPE_MASTERY) if (got >= t.count) tm = t;
+    types[tid] = { got, total: all.length, atk: tm ? tm.atk : 0, def: tm ? tm.def : 0, tier: tm ? tm.count : 0 };
+  });
+  const state = {
+    count, total: DEX_TOTAL_SPECIES, registered: reg,
+    tier: overall ? overall.count : 0,
+    overall: overall ? { hp: overall.hp, atk: overall.atk, def: overall.def, crit: overall.crit } : { hp: 0, atk: 0, def: 0, crit: 0 },
+    next: next ? { count: next.count, hp: next.hp, atk: next.atk, def: next.def, crit: next.crit } : null,
+    prevCount: overall ? overall.count : 0,
+    types, claimed,
+    rewards: DEX_MASTERY_REWARDS.map(r => ({ count: r.count, gold: r.gold || 0, stardust: r.stardust || 0, luckyCharm: r.luckyCharm || 0,
+      eggs: { common: r.eggCommon || 0, uncommon: r.eggUncommon || 0, rare: r.eggRare || 0, legend: r.eggLegend || 0 },
+      reached: count >= r.count, claimed: claimed.includes(r.count), claimable: count >= r.count && !claimed.includes(r.count) })),
+  };
+  _dexMasteryCache = { key, state };
+  return state;
+}
+function dexMasteryBonusFor(c) {
+  if (!c || !SPECIES[c.species] || !isDexBeneficiary(c)) return _DEX_ZERO_BONUS;
+  const st = dexMasteryState();
+  const ty = st.types[SPECIES[c.species].type];
+  if (!st.tier && !(ty && ty.tier)) return _DEX_ZERO_BONUS;
+  return { hp: st.overall.hp, atk: st.overall.atk + (ty ? ty.atk : 0), def: st.overall.def + (ty ? ty.def : 0), crit: st.overall.crit };
+}
+function syncDexBest() {
+  const s = ensureDexSpecies(false);
+  const best = game.dex.best;
+  const upd = (c) => {
+    if (!c || !SPECIES[c.species]) return;
+    const cur = best[c.species] || { lv: 0, star: 0, bond: 1 };
+    best[c.species] = { lv: Math.max(cur.lv | 0, c.level | 0), star: Math.max(cur.star | 0, c.transcend | 0), bond: Math.max(cur.bond | 0 || 1, bondLvOf(c)) };
+  };
+  (game.party || []).forEach(upd); (game.box || []).forEach(upd);
+  return best;
+}
+function dexBestFor(speciesId) {
+  const sp = SPECIES[speciesId]; if (!sp) return { lv: 0, star: 0, bond: 1 };
+  const ids = (sp.dex && DEX_CHAIN[sp.dex]) ? DEX_CHAIN[sp.dex] : [speciesId];
+  const best = (game.dex && game.dex.best) || {};
+  const out = { lv: 0, star: 0, bond: 1 };
+  ids.forEach(id => { const b = best[id]; if (b) { out.lv = Math.max(out.lv, b.lv | 0); out.star = Math.max(out.star, b.star | 0); out.bond = Math.max(out.bond, b.bond | 0 || 1); } });
+  (game.party || []).concat(game.box || []).forEach(c => { if (c && ids.includes(c.species)) { out.lv = Math.max(out.lv, c.level | 0); out.star = Math.max(out.star, c.transcend | 0); out.bond = Math.max(out.bond, bondLvOf(c)); } });
+  return out;
+}
+function dexClaimMilestone(count) {
+  ensureDexSpecies(false);
+  const r = DEX_MASTERY_REWARDS.find(x => x.count === count);
+  if (!r) return { ok: false, reason: 'invalid' };
+  if (game.dexClaimed.includes(count)) { toast('🎁 이미 받은 도감 마스터리 보상이에요', 1500); sfx('cancel'); return { ok: false, reason: 'claimed' }; }
+  const have = dexMasteryState().count;
+  if (have < count) { toast(`📖 도감 ${count}종을 등록해야 받을 수 있어요 (현재 ${have}/${count}종)`, 1700); sfx('cancel'); return { ok: false, reason: 'locked', need: count, have }; }
+  const got = []; const eggs = [];
+  if (r.gold) { addGold(r.gold); got.push(`✦${r.gold}`); }
+  if (r.stardust) { addStardust(r.stardust); got.push(`✨${r.stardust}`); }
+  if (r.luckyCharm) { addItem('luckyCharm', r.luckyCharm); got.push(`🍀 행운 부적 ${r.luckyCharm}`); }
+  [['eggCommon', 'common'], ['eggUncommon', 'uncommon'], ['eggRare', 'rare'], ['eggLegend', 'legend']].forEach(([k, rar]) => {
+    if (r[k]) { addEgg(rar, r[k]); got.push(`🥚 ${EGG_INFO[rar].name} ${r[k]}`); for (let i = 0; i < r[k]; i++) eggs.push(rar); }
+  });
+  game.dexClaimed.push(count); game.dexClaimed.sort((a, b) => a - b);
+  sfx('fanfare');
+  toast(`🎉 도감 ${count}종 마스터리 보상! ${got.join(' · ')}`, 2500);
+  updateHUD(); updateModalCur();
+  if (game.state === 'menu' && modalTab === 'dex') renderMenu();
+  autoSave();
+  return { ok: true, count, gold: r.gold || 0, stardust: r.stardust || 0, luckyCharm: r.luckyCharm || 0, eggs, got };
+}
+function dexAcquireHint(speciesId) {
+  const zones = [];
+  Object.keys(HABITATS).forEach(z => { if ((HABITATS[z] || []).some(e => e.s === speciesId)) zones.push((ZONES[z] || {}).name || z); });
+  return '🥚 부화장 · 🧬 합성 · 🗺 ' + (zones.length ? zones.slice(0, 2).join('·') : '무한 심층');
+}
 
 function addItem(key, n) {
   game.bag[key] = (game.bag[key] || 0) + n;
@@ -4229,6 +4397,7 @@ function calcDamage(att, def, mv, mtype) {
   else if (job === 'archer' || job === 'jester') critRate = 0.15;
   if (mv.crit) critRate += mv.crit;
   critRate += bondBonusOf(att).crit;   // v2.2.0: 호감도 Lv.3~5 크리 보너스
+  critRate += dexMasteryBonusFor(att).crit;   // v2.3.0: 도감 마스터리 크리 보너스 (20종 +3% ~ 28종 +8%)
   const crit = Math.random() < critRate;
   let dmg = base * mult * stab * rand * (crit ? 1.6 : 1);
   let rm = 1;
@@ -4648,6 +4817,13 @@ async function onEnemyFaint() {
   if (bossEgg) await say(`수호자 격파 보상! 🥚 ${josa(EGG_INFO[bossEgg].name, '을', '를')} 얻었다!`, 820);
   await gainExpFlow(me, exp);
   if (battle.flag) game.flags[battle.flag] = true;
+  // v2.3.0: 수호자 격파 → 수호자 2종도 28종 도감 마스터리에 등록
+  if (isBoss && SPECIES[foe.species] && SPECIES[foe.species].boss) {
+    ensureDexSpecies(false);
+    const first = !game.dex.species[foe.species];
+    dexMarkCaught(foe.species);
+    if (first) toast(`📖 수호자 도감 등록! ${foe.name} — 28종 도감 마스터리에 포함됐어요`, 2200);
+  }
   if (battle.seal && !game.seals[battle.seal]) {
     game.seals[battle.seal] = true;
     sfx('fanfare');
@@ -5475,6 +5651,7 @@ let _modalScrollKey = null;  // v2.2: 같은 모달(모드:탭)을 다시 그릴
 let _modalScrollTop = 0;     // v2.1.2: 부화 연출처럼 내용이 짧아져 scrollTop이 clamp(0)되는 순간에도 목표 스크롤 위치를 잃지 않도록 따로 기억
 let _modalHatchView = false; // v2.1.2: 지금 모달 본문이 알 부화 연출/결과 화면인지 (길이 0 → 스크롤 clamp됨)
 let giftOpenUid = null;      // v2.2.1: 🎁 선물 패널을 펼쳐 둔 펫 uid (재렌더에도 유지 · 탭 전환/재열기 시 초기화)
+// v2.3.0: 도감 필터·검색 상태(searchDexQuery 등)는 8-H 절에 선언되어 있으며 모달을 새로 열 때 초기화한다
 function modalKeepStart(body) {
   const key = modalMode + ':' + modalTab;
   let keep = 0;
@@ -5503,6 +5680,7 @@ function openMenu(tab) {
   _modalScrollKey = null;
   giftOpenUid = null;
   mixResetState(); hatchResetState();
+  searchDexQuery = ''; dexFilterOwn = 'all'; dexFilterType = 'all'; dexFilterRarity = 'all';   // v2.3.0: 도감 필터·검색 초기화
   $('modal').hidden = false; $('modalTabs').hidden = false;
   $('hintChip').hidden = true;
   renderMenu();
@@ -5546,7 +5724,7 @@ function renderMenu() {
   if (modalMode === 'daily') return renderDailyModal();
   $('modalTabs').hidden = false;
   buildTabs(); updateModalCur();
-  const titles = { party: '🐾 파티 · 직업', eggs: '🥚 부화장', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 조합 레시피', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
+  const titles = { party: '🐾 파티 · 직업', eggs: '🥚 부화장', mix: '🧬 펫 합성소', bag: '🎒 가방', dex: '📖 정령 도감 24종 · 도감 마스터리', arena: '🏆 대전 · 랭킹', shop: '✨ 아바타 · 특수효과 상점', save: '💾 저장 · 설정' };
   $('modalTitle').textContent = titles[modalTab] || '메뉴';
   const body = $('modalBody');
   // v2.2: 알 장착·합성·강화 후 다시 그릴 때 보던 스크롤 위치를 그대로 유지한다(맨 위로 튕김 방지). 탭을 옮길 때만 맨 위부터.
@@ -5810,12 +5988,149 @@ function renderBagTab(body) {
     body.appendChild(row);
   });
 }
+function dexRewardLabel(r) {
+  const p = [];
+  if (r.gold) p.push('✦' + r.gold);
+  if (r.stardust) p.push('✨' + r.stardust);
+  if (r.eggs.common) p.push('🥚 일반 알');
+  if (r.eggs.uncommon) p.push('🥚 드문 알');
+  if (r.eggs.rare) p.push('🥚 희귀 알');
+  if (r.eggs.legend) p.push('🥚 전설 알');
+  if (r.luckyCharm) p.push('🍀 부적 ×' + r.luckyCharm);
+  return p.join(' ');
+}
+function dexBonusText(o) {
+  const p = [];
+  if (o.hp) p.push('HP +' + Math.round(o.hp * 100) + '%');
+  if (o.atk) p.push('공 +' + Math.round(o.atk * 100) + '%');
+  if (o.def) p.push('방 +' + Math.round(o.def * 100) + '%');
+  if (o.crit) p.push('크리 +' + Math.round(o.crit * 100) + '%');
+  return p.length ? p.join(' · ') : '';
+}
+function applyDexFilters() {
+  // v2.3.0: 카드 DOM은 그대로 두고 hidden만 바꿔 — 검색 입력 포커스와 모달 스크롤을 유지한다
+  const body = $('modalBody'); if (!body) return 0;
+  const cards = Array.from(body.querySelectorAll('.dex-card'));
+  if (!cards.length) return 0;
+  const q = String(searchDexQuery || '').trim().toLowerCase();
+  let shown = 0;
+  cards.forEach(card => {
+    let ok = true;
+    if (dexFilterOwn === 'owned' && card.dataset.caught !== '1') ok = false;
+    if (dexFilterOwn === 'missing' && card.dataset.caught === '1') ok = false;
+    if (dexFilterType !== 'all' && card.dataset.type !== dexFilterType) ok = false;
+    if (dexFilterRarity !== 'all' && card.dataset.rarity !== dexFilterRarity) ok = false;
+    if (q && !((card.dataset.name || '').toLowerCase().includes(q) || (card.dataset.en || '').toLowerCase().includes(q) || (card.dataset.dexId || '').toLowerCase().includes(q))) ok = false;
+    card.hidden = !ok; if (ok) shown++;
+  });
+  const cnt = body.querySelector('[data-dex-result-count]');
+  if (cnt) cnt.textContent = `표시 ${shown} / 24종`;
+  const empty = body.querySelector('[data-dex-empty]'); if (empty) empty.hidden = shown > 0;
+  const grid = body.querySelector('.dex-grid'); if (grid) grid.hidden = shown === 0;
+  return shown;
+}
+function setDexFilter(kind, value) {
+  // 칩을 다시 누르면 해제(전체로)
+  if (kind === 'own') dexFilterOwn = (dexFilterOwn === value) ? 'all' : value;
+  else if (kind === 'type') dexFilterType = (dexFilterType === value) ? 'all' : value;
+  else if (kind === 'rarity') dexFilterRarity = (dexFilterRarity === value) ? 'all' : value;
+  sfx('select');
+  const body = $('modalBody');
+  if (body) {
+    body.querySelectorAll('[data-dex-chip]').forEach(b => {
+      const parts = String(b.dataset.dexChip || '').split(':');
+      const on = (parts[0] === 'own' && dexFilterOwn === parts[1]) || (parts[0] === 'type' && dexFilterType === parts[1]) || (parts[0] === 'rarity' && dexFilterRarity === parts[1]);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  return applyDexFilters();
+}
 function renderDexTab(body) {
+  syncDexBest();
   const caught = dexCaughtCount(), seen = dexSeenCount();
   const top = makeEl('div', 'dex-top');
   top.appendChild(makeEl('div', 'grow', `<div style="font-weight:800;font-size:13px">도감 완성률 ${caught}/24종 <span style="font-weight:600;font-size:11px;color:#7a6855">· 발견 ${seen}/24</span></div>
     <div class="dex-prog" style="margin-top:5px"><i style="width:${Math.round(caught / 24 * 100)}%"></i></div>`));
   body.appendChild(top);
+
+  // ── v2.3.0: 도감 마스터리 요약 카드 (등록 N/28 · 다음 티어 진행 바 · 적용 중 영구 보너스 · 속성 마스터리 · 보상 수령)
+  const dm = dexMasteryState();
+  const mcard = makeEl('div', 'card dex-mastery');
+  mcard.dataset.dexMasteryCard = '1';
+  const mhead = makeEl('div', 'dex-ms-head');
+  mhead.innerHTML = `<b>📖 도감 마스터리</b><span class="dex-ms-count" data-dex-mastery-count>등록 ${dm.count} / ${dm.total}종</span>`;
+  mcard.appendChild(mhead);
+  mcard.appendChild(makeEl('div', 'dex-ms-bonus', dm.tier
+    ? `현재 적용 중 <span data-dex-mastery-bonus>${dexBonusText(dm.overall)}</span> <small>(전체 수집 ${dm.tier}종 티어 · 내 파티 전체)</small>`
+    : `현재 적용 중 <span data-dex-mastery-bonus>없음</span> <small>— 5종 등록 시 HP +3% · 공 +2%</small>`));
+  const nx = dm.next;
+  const nextPct = nx ? Math.round((dm.count - dm.prevCount) / Math.max(1, nx.count - dm.prevCount) * 100) : 100;
+  const prog = makeEl('div', 'dex-ms-prog');
+  prog.appendChild(makeEl('div', 'dex-prog', `<i style="width:${nextPct}%"></i>`));
+  prog.appendChild(makeEl('div', 'dex-ms-next', nx
+    ? `다음 ${nx.count}종까지 <b>${nx.count - dm.count}종</b> 남음 — 달성 시 <b>${dexBonusText(nx)}</b>`
+    : `✨ 전체 ${dm.total}종 마스터리 달성! 최고 영구 보너스 적용 중`));
+  mcard.appendChild(prog);
+  const trow = makeEl('div', 'dex-ms-types');
+  TYPE_ORDER.forEach(tid => {
+    const ty = dm.types[tid], ti = TYPES[tid];
+    const chip = makeEl('span', 'dex-type-chip' + (ty.tier ? ' on' : ''), `${ti.emoji} ${ti.name} <b>${ty.got}/${ty.total}</b>${ty.tier ? ` <em>+${Math.round(ty.atk * 100)}%</em>` : ''}`);
+    chip.dataset.dexTypeMastery = tid;
+    chip.title = `${ti.name} 속성 ${ty.got}종 등록 — 3종 +5% · 5종 +10% (해당 속성 파티원 공·방)`;
+    trow.appendChild(chip);
+  });
+  mcard.appendChild(trow);
+  const rgrid = makeEl('div', 'dex-ms-rewards');
+  dm.rewards.forEach(r => {
+    const box = makeEl('div', 'dex-ms-reward' + (r.claimable ? ' ready' : r.claimed ? ' done' : ' locked'));
+    box.dataset.dexReward = r.count;
+    box.appendChild(makeEl('div', 'dex-ms-rinfo', `<b>${r.count}종</b> <small>${dexRewardLabel(r)}</small>`));
+    const b = makeEl('button', 'dex-claim-btn' + (r.claimable ? ' ready' : r.claimed ? ' done' : ''), r.claimed ? '✅ 받음' : (r.claimable ? '🎁 받기' : '🔒 잠김'));
+    b.type = 'button'; b.dataset.dexClaim = r.count;
+    b.disabled = !r.claimable;
+    b.setAttribute('aria-label', r.claimed ? `${r.count}종 보상 받음` : `${r.count}종 마스터리 보상 받기 (${dexRewardLabel(r)})`);
+    b.onclick = () => { if (!b.disabled) dexClaimMilestone(r.count); };
+    box.appendChild(b);
+    rgrid.appendChild(box);
+  });
+  mcard.appendChild(rgrid);
+  body.appendChild(mcard);
+
+  // ── v2.3.0: 도감 필터 & 검색 (44px+ 터치 타깃 · 실시간 · 필터 전환 시 스크롤 유지)
+  const fwrap = makeEl('div', 'dex-filter');
+  const sbox = makeEl('div', 'dex-search-wrap');
+  const search = makeEl('input', 'dex-search');
+  search.id = 'dexSearch'; search.type = 'search'; search.placeholder = '🔎 이름 검색 (한글 · 영문)';
+  search.value = searchDexQuery || ''; search.dataset.dexSearch = '1';
+  search.setAttribute('aria-label', '도감 이름 검색');
+  search.oninput = () => { searchDexQuery = search.value || ''; applyDexFilters(); };
+  search.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); search.blur(); } };
+  sbox.appendChild(search);
+  fwrap.appendChild(sbox);
+  const mkRow = (label, chips) => {
+    const row = makeEl('div', 'dex-chip-row');
+    row.appendChild(makeEl('span', 'dex-chip-label', label));
+    chips.forEach(c => {
+      const b = makeEl('button', 'dex-chip' + (c.on ? ' on' : ''), c.label);
+      b.type = 'button'; b.dataset.dexChip = c.key + ':' + c.value;
+      b.setAttribute('aria-pressed', c.on ? 'true' : 'false');
+      b.setAttribute('aria-label', c.aria || c.label);
+      b.onclick = () => setDexFilter(c.key, c.value);
+      row.appendChild(b);
+    });
+    return row;
+  };
+  fwrap.appendChild(mkRow('보유', [
+    { key: 'own', value: 'all', label: '전체', on: dexFilterOwn === 'all' },
+    { key: 'own', value: 'owned', label: '보유', on: dexFilterOwn === 'owned' },
+    { key: 'own', value: 'missing', label: '미보유', on: dexFilterOwn === 'missing' },
+  ]));
+  fwrap.appendChild(mkRow('속성', [{ key: 'type', value: 'all', label: '전체', on: dexFilterType === 'all' }].concat(
+    TYPE_ORDER.map(t => ({ key: 'type', value: t, label: `${TYPES[t].emoji} ${TYPES[t].name}`, on: dexFilterType === t })))));
+  fwrap.appendChild(mkRow('등급', [{ key: 'rarity', value: 'all', label: '전체', on: dexFilterRarity === 'all' }].concat(
+    RARITY_ORDER.map(r => ({ key: 'rarity', value: r, label: RARITY[r].name, on: dexFilterRarity === r })))));
+  body.appendChild(fwrap);
+  body.appendChild(makeEl('div', 'dex-result-line', `<span data-dex-result-count>표시 24 / 24종</span> <small>필터·검색으로 찾아보세요</small>`));
   // 속성 분포
   const tc = {}; DEX_ORDER.forEach(s => { const t = SPECIES[s].type; tc[t] = (tc[t] || 0) + 1; });
   body.appendChild(makeEl('div', 'note', '속성 분포 — ' + TYPE_ORDER.map(t => `${TYPES[t].emoji} ${TYPES[t].name} ${tc[t] || 0}`).join(' · ') + ' · 수호자 2종은 별도!'));
@@ -5825,22 +6140,34 @@ function renderDexTab(body) {
     const isSeen = !!game.dex.seen[no], isCaught = !!game.dex.caught[no];
     const ty = TYPES[sp.type], job = JOBS[sp.job], rar = RARITY[sp.rarity];
     const card = makeEl('div', 'dex-card ' + (isCaught ? 'caught' : isSeen ? 'seen' : 'locked'));
-    card.dataset.dex = no;
+    card.dataset.dex = no; card.dataset.dexId = sid;
+    card.dataset.name = sp.name; card.dataset.en = (DEX_NAME_EN[sid] || '').toLowerCase();
+    card.dataset.type = sp.type; card.dataset.rarity = sp.rarity; card.dataset.caught = isCaught ? '1' : '0';
     card.appendChild(makeThumb(sid, 44, !isSeen));
     const din = makeEl('div', 'din');
+    const hint = '힌트: ' + dexAcquireHint(sid);
     if (!isSeen) {
-      din.innerHTML = `<div class="dn">??? <span class="rar ${rar.cls}">${rar.name}</span></div><div class="dd">아직 만나지 못했어요</div>`;
+      din.innerHTML = `<div class="dn">??? <span class="rar ${rar.cls}">${rar.name}</span></div><div class="dd">아직 만나지 못했어요</div><div class="dd dex-hint">${hint}</div>`;
     } else if (!isCaught) {
-      din.innerHTML = `<div class="dn">${sp.name} <span class="rar ${rar.cls}">${rar.name}</span></div><div class="dd"><span style="color:${ty.color};font-weight:800">${ty.name}</span> · ${job.icon} ${job.name} · 포획하면 완성!</div>`;
+      din.innerHTML = `<div class="dn">${sp.name} <span class="rar ${rar.cls}">${rar.name}</span></div><div class="dd"><span style="color:${ty.color};font-weight:800">${ty.name}</span> · ${job.icon} ${job.name} · 포획하면 완성!</div><div class="dd dex-hint">${hint}</div>`;
     } else {
-      din.innerHTML = `<div class="dn">${sp.name} <span class="rar ${rar.cls}">${rar.name}</span></div><div class="dd"><span style="color:${ty.color};font-weight:800">${ty.name}</span> · ${job.icon} ${job.name}</div><div class="dd">${sp.desc}</div>${no === 1 ? `<div class="dd" style="color:#2f9d7e;font-weight:700">아기 오리너구리 → 꼬마 탐험가 오리 → 왕관 오리 수호자</div>` : ''}`;
+      const best = dexBestFor(sid);
+      const badges = [];
+      if (best.lv > 0) badges.push(`<span class="dex-best lv${best.lv >= MAX_LEVEL ? ' max' : ''}">Lv.${best.lv}</span>`);
+      if (best.star > 0) badges.push(`<span class="dex-best star">★${best.star}</span>`);
+      if (best.bond >= 2) badges.push(`<span class="dex-best bond">💖 Lv.${best.bond}</span>`);
+      din.innerHTML = `<div class="dn">${sp.name} <span class="rar ${rar.cls}">${rar.name}</span></div><div class="dd"><span style="color:${ty.color};font-weight:800">${ty.name}</span> · ${job.icon} ${job.name}</div>${badges.length ? `<div class="dex-badges">${badges.join('')}</div>` : ''}<div class="dd">${sp.desc}</div>${no === 1 ? `<div class="dd" style="color:#2f9d7e;font-weight:700">아기 오리너구리 → 꼬마 탐험가 오리 → 왕관 오리 수호자</div>` : ''}`;
     }
     card.appendChild(din);
     grid.appendChild(card);
   }
   body.appendChild(grid);
+  const empty = makeEl('div', 'dex-empty', '🔍 조건에 맞는 도감이 없어요 — 필터를 바꾸거나 검색어를 지워 보세요.');
+  empty.dataset.dexEmpty = '1'; empty.hidden = true;
+  body.appendChild(empty);
   // v1.1.0: 조합 레시피 기록
   body.appendChild(mixRecipeBook());
+  applyDexFilters();
 }
 function renderSaveTab(body) {
   const meta = zoneMeta(game.zone, game.abyssFloor);
@@ -6633,7 +6960,7 @@ function fieldPetHit(pet, c, m, mods) {
   const mult = typeMult(sp.type, m.type);
   const jid = jobIdOf(c);
   const passive = unlockedPassive(c);
-  const critCh = (jid === 'assassin' ? 0.25 : jid === 'archer' ? 0.15 : 0.08) + (passive ? 0.06 : 0) + (mods.critBonus || 0) + bondBonusOf(c).crit;   // v2.2.0: 호감도 크리 보너스
+  const critCh = (jid === 'assassin' ? 0.25 : jid === 'archer' ? 0.15 : 0.08) + (passive ? 0.06 : 0) + (mods.critBonus || 0) + bondBonusOf(c).crit + dexMasteryBonusFor(c).crit;   // v2.3.0: 도감 마스터리 크리 보너스
   const crit = Math.random() < critCh;
   const base = statsOf(c).atk * 0.46 + c.level * 0.42;
   const mixM = 1 + Math.min(2, ((c.mix && c.mix.tier) || 0)) * 0.05;
@@ -8656,6 +8983,46 @@ function makeHooks() {
       const ci = { x: cam.x, y: cam.y, w: view.w, h: view.h }, r = p.badgeRect;
       const inCanvas = !!(r && r.x >= ci.x && r.y >= ci.y && r.x + r.w <= ci.x + ci.w && r.y + r.h <= ci.y + ci.h);
       return { uid, rect: r || null, inCanvas, cam: ci };
+    },
+    // ── v2.3.0 📖 도감 마스터리 · 필터·검색 훅 ──
+    dexMastery() { syncDexBest(); return JSON.parse(JSON.stringify(dexMasteryState())); },
+    dexMasteryBonus(uid) { const c = uid !== undefined ? findCritter(uid) : game.party[0]; return Object.assign({}, dexMasteryBonusFor(c)); },
+    dexClaim(count) { return dexClaimMilestone(count); },
+    dexDamageProbe(attUid, defSpecies, defLevel, moveId, rng) {
+      // v2.3.0 테스트용: 턴제 calcDamage에 도감 마스터리 크리·스탯 보너스가 실제 반영되는지 결정적(random 고정)으로 확인
+      const att = findCritter(attUid) || game.party[0];
+      const def = createCritter(defSpecies || 'quokka', defLevel || 5);
+      const oldR = Math.random; let i = 0; const seq = rng || [0.5, 0.5, 0.5];
+      Math.random = () => (i < seq.length ? seq[i++] : 0.5);
+      try { const mv = MOVES[moveId || 'splash']; return calcDamage(att, def, mv, moveType(mv, att)); }
+      finally { Math.random = oldR; }
+    },
+    dexClaimed() { return (game.dexClaimed || []).slice(); },
+    dexBest(speciesId) { syncDexBest(); return Object.assign({}, dexBestFor(speciesId)); },
+    dexSetFilter(kind, value) { return setDexFilter(kind, value); },
+    dexSetSearch(q) { searchDexQuery = q || ''; const inp = document.getElementById('dexSearch'); if (inp) inp.value = searchDexQuery; return applyDexFilters(); },
+    dexUiState() {
+      const body = $('modalBody'); if (!body) return null;
+      const cards = Array.from(body.querySelectorAll('.dex-card'));
+      const visible = cards.filter(c => !c.hidden).map(c => Number(c.dataset.dex));
+      const chips = Array.from(body.querySelectorAll('[data-dex-chip]')).map(b => { const r = b.getBoundingClientRect(); return { key: b.dataset.dexChip, on: b.classList.contains('on'), text: b.innerText.trim(), rect: { w: Math.round(r.width), h: Math.round(r.height) } }; });
+      const btns = Array.from(body.querySelectorAll('[data-dex-claim]')).map(b => { const r = b.getBoundingClientRect(); return { count: Number(b.dataset.dexClaim), text: b.innerText.trim(), disabled: b.disabled, ready: b.classList.contains('ready'), done: b.classList.contains('done'), rect: { w: Math.round(r.width), h: Math.round(r.height) } }; });
+      const s = document.getElementById('dexSearch'); const sr = s ? s.getBoundingClientRect() : null;
+      const mcard = body.querySelector('[data-dex-mastery-card]');
+      const ec = body.querySelector('[data-dex-empty]');
+      return {
+        tab: modalTab, countText: (body.querySelector('[data-dex-mastery-count]') || {}).textContent || null,
+        bonusText: (body.querySelector('[data-dex-mastery-bonus]') || {}).textContent || null,
+        masteryCard: !!mcard, masteryCardRect: mcard ? (() => { const r = mcard.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })() : null,
+        resultText: (body.querySelector('[data-dex-result-count]') || {}).textContent || null,
+        emptyShown: !!(ec && !ec.hidden), emptyText: ec ? ec.innerText.trim() : null,
+        cards: cards.length, visible, chips, btns,
+        search: s ? { value: s.value, rect: { w: Math.round(sr.width), h: Math.round(sr.height) } } : null,
+        searchValue: searchDexQuery, own: dexFilterOwn, type: dexFilterType, rarity: dexFilterRarity,
+        typeMastery: Array.from(body.querySelectorAll('[data-dex-type-mastery]')).map(e => ({ type: e.dataset.dexTypeMastery, text: e.innerText.trim(), on: e.classList.contains('on') })),
+        scrollTop: body.scrollTop, scrollMax: body.scrollHeight - body.clientHeight,
+        badgeCount: body.querySelectorAll('.dex-best').length, hintCount: body.querySelectorAll('.dex-hint').length,
+      };
     },
   };
 }
