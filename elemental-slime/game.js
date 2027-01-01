@@ -766,6 +766,292 @@
     return GIM_ROT[idx % 3];
   }
 
+  /* ───────────────────────── v9: 몬스터·보스 도감 & 상성 가이드 ─────────────────────────
+     · 실제 게임에 등장하는 모든 일반·특수 몬스터 14종 + 보스 7종 + 보스 기믹 3종 = 24종.
+     · 조우(seen)와 처치 횟수(kills)는 단일 키 JSON(pd.enemyCodex)에 누적한다:
+         { kills: { id: count }, seen: { id: 1 }, claimed: [보상 id] }
+       값이 깨져 있어도 안전한 빈 도감으로 폴백하고, 기존 세이브 키는 건드리지 않는다.
+     · 진입: 타이틀 [📘 도감](#btnTitleCodex) · 인게임 상단 [조합·원소 도감] 모달의 [몬스터·보스 도감] 버튼.
+     · 첫 도감 5종 발견 💎+30 · 전체 24종 발견 💎+100 — 각 1회 수령(claimed 배열). */
+  const CODEX_SAVE_KEY = 'pd.enemyCodex';
+  const CODEX_TABS = [
+    { key: 'mon', label: '일반·특수 몬스터' },
+    { key: 'boss', label: '보스·기믹' }
+  ];
+  const CODEX_MON = [
+    { id: 'rock',     icon: '🪨', color: '#94A3B8', traits: ['기본형'],
+      rec: ['fire', 'lightning'], desc: '가장 흔한 기본 몬스터예요. 1웨이브부터 무리 지어 와요.',
+      hint: '1웨이브부터 무리 지어 오는 기본 몬스터' },
+    { id: 'slime',    icon: '🟣', color: '#8A94A8', traits: ['무리형'],
+      rec: ['fire', 'lightning'], desc: '작고 약하지만 숫자로 밀려와요. 광역 스플래시·연쇄 번개가 잘 통해요.',
+      hint: '작고 약한 몸으로 숫자로 밀려오는 젤리' },
+    { id: 'dust',     icon: '🌫️', color: '#E2C18B', traits: ['매우 빠름'],
+      rec: ['water', 'grass'], desc: '가장 빠르게 달려요. 물·풀의 둔화로 발을 묶어 두면 잡기 쉬워요.',
+      hint: '바람처럼 스쳐 가는 아주 빠른 먼지' },
+    { id: 'runner',   icon: '🐺', color: '#F59E0B', traits: ['빠름'],
+      rec: ['water', 'grass', 'ice'], desc: '빠른 속도로 달려와요. 둔화(물·풀·얼음)로 발을 묶어요.',
+      hint: '질풍처럼 달려오는 빠른 늑대' },
+    { id: 'splitter', icon: '🟢', color: '#22C55E', traits: ['분열 ×2'],
+      rec: ['fire', 'lightning'], desc: '잡으면 미니 젤리 2마리로 갈라져요. 스플래시·연쇄로 함께 정리해요.',
+      hint: '잡으면 둘로 갈라지는 젤리' },
+    { id: 'tanker',   icon: '🐢', color: '#64748B', traits: ['장갑 35%'],
+      rec: ['fire', 'ice'], desc: '장갑으로 받는 피해를 35% 줄여요. 불+얼음(융해)으로 장갑을 무시하세요.',
+      hint: '단단한 등껍질로 피해를 줄여 받는 거북' },
+    { id: 'regen',    icon: '💠', color: '#34D399', traits: ['재생 3.5%/초'],
+      rec: ['lightning', 'dark'], desc: '가만두면 체력을 스스로 회복해요. 높은 단일 화력으로 빨리 녹이세요.',
+      hint: '스스로 체력을 회복하는 수정' },
+    { id: 'shield',   icon: '🔷', color: '#38BDF8', traits: ['보호막 60%'],
+      rec: ['fire', 'ice'], desc: '체력보다 먼저 보호막(최대 HP의 60%)이 공격을 흡수해요. 융해(불+얼음)가 보호막에 추가 피해를 줘요.',
+      hint: '보호막을 두른 돌 골렘' },
+    { id: 'ember',    icon: '🔥', color: '#EF4444', traits: ['불 저항'],
+      rec: ['water'], desc: '불 공격은 ×0.5로 줄어들어요. 물이 약점(×1.6)!',
+      hint: '불꽃을 두르고 불을 견디는 정령' },
+    { id: 'tide',     icon: '💧', color: '#3B82F6', traits: ['물 저항'],
+      rec: ['lightning'], desc: '물 공격은 ×0.5로 줄어들어요. 번개가 약점(×1.6)!',
+      hint: '물결을 두르고 물을 견디는 정령' },
+    { id: 'frost',    icon: '❄️', color: '#93C5FD', traits: ['얼음 저항'],
+      rec: ['fire'], desc: '얼음 공격은 ×0.5로 줄어들어요. 불이 약점(×1.6)!',
+      hint: '서리로 몸을 감싼 정령' },
+    { id: 'volt',     icon: '⚡', color: '#FDE047', traits: ['번개 저항'],
+      rec: ['ice'], desc: '번개 공격은 ×0.5로 줄어들어요. 얼음이 약점(×1.6)!',
+      hint: '스파크를 튀기며 번개를 견디는 정령' },
+    { id: 'shade',    icon: '🌑', color: '#A855F7', traits: ['어둠 저항'],
+      rec: ['light'], desc: '어둠 공격은 ×0.5로 줄어들어요. 빛이 약점(×1.6)!',
+      hint: '그림자 속에 숨어드는 정령' },
+    { id: 'mini',     icon: '🔹', color: '#86EFAC', traits: ['초고속', '분열·소환'],
+      rec: ['fire', 'lightning'], desc: '분열하거나 소환된 아주 작은 젤리. 체력이 낮아 스플래시·연쇄에 잘 쓸려요.',
+      hint: '분열이나 소환으로 태어나는 아주 작은 젤리' }
+  ];
+  const CODEX_BOSS = [
+    { id: 'boss',     icon: '⛰️', color: '#FF8A5B', traits: ['보스', '기지 피해 3'],
+      rec: ['fire', 'lightning'], desc: '탄의 5·15·25·35·45W 보스 웨이브에 등장해요. 기지에 닿으면 체력 3을 잃어요.',
+      hint: '5웨이브마다 찾아오는 첫 번째 보스' },
+    { id: 'midboss1', icon: '🗿', color: '#94A3B8', traits: ['중간 보스', '장갑 30%', '보호막 25%'],
+      rec: ['fire', 'ice'], desc: '1탄 10·20·30·40W 중간 보스. 장갑과 보호막을 함께 두르고 있어 융해(불+얼음)가 잘 통해요.',
+      hint: '1탄 중간 보스 — 장갑과 보호막을 두른 골렘' },
+    { id: 'midboss2', icon: '🐉', color: '#34D399', traits: ['중간 보스', '재생 3%/초', '분열 ×2'],
+      rec: ['lightning', 'dark'], desc: '2탄 10·20·30·40W 중간 보스. 초당 체력 3%를 회복하고, 잡으면 미니 젤리로 갈라져요.',
+      hint: '2탄 중간 보스 — 스스로 회복하고 갈라지는 히드라' },
+    { id: 'midboss3', icon: '🧿', color: '#38BDF8', traits: ['중간 보스', '보호막 50%', '번개 약점'],
+      rec: ['lightning'], desc: '3탄 10·20·30·40W 중간 보스. 보호막이 두껍지만 번개가 약점(×1.6)!',
+      hint: '3탄 중간 보스 — 두꺼운 보호막을 두른 수호자' },
+    { id: 'king',     icon: '👑', color: '#FF6B6B', traits: ['최종 보스', '보호막 35%', '정령핵 2'],
+      rec: ['fire', 'ice'], desc: '1탄 50W 최종 대왕 보스. 보호막 35%, 기지 피해 5. 융해(불+얼음)로 보호막을 뚫어요.',
+      hint: '1탄 50W 최종 대왕 보스' },
+    { id: 'king2',    icon: '🐙', color: '#A855F7', traits: ['최종 보스', '재생 2.5%/초', '빛 약점'],
+      rec: ['light'], desc: '2탄 50W 최종 대왕 보스. 초당 2.5% 재생하고 빛이 약점(×1.6)!',
+      hint: '2탄 50W 최종 대왕 보스' },
+    { id: 'king3',    icon: '🌀', color: '#0EA5E9', traits: ['최종 보스', '장갑 25%', '보호막 40%'],
+      rec: ['fire', 'ice'], desc: '3탄 50W 최종 대왕 보스. 장갑 25%와 보호막 40%를 함께 두르고 있어요.',
+      hint: '3탄 50W 최종 대왕 보스' }
+  ];
+  /* 보스 기믹 3종(쉴드·소환·강인함) — 처치 수 = 그 기믹을 단 보스를 잡은 횟수 */
+  const CODEX_GIM = [
+    { id: 'gim_shield', gim: 'shield', icon: '🛡️', color: '#38BDF8', name: '에너지 쉴드', tag: '쉴드',
+      traits: ['5·20·35W 보스', '쉴드 18%'], rec: ['fire', 'ice'],
+      desc: '최대 체력의 18% 쉴드를 두르고, 부순 뒤 9초마다 다시 전개해요. 융해(불+얼음)는 보호막에 +25~50% 추가 피해!',
+      hint: '5웨이브마다 번갈아 찾아오는 보스 기믹' },
+    { id: 'gim_summon', gim: 'summon', icon: '👥', color: '#C084FC', name: '미니 소환', tag: '소환',
+      traits: ['10·25·40W 보스', '7초마다 소환'], rec: ['fire', 'lightning'],
+      desc: '4초 뒤 첫 소환, 그다음 7초마다 보스 주변에 미니 젤리 2~4마리를 불러내요. 화염 스플래시·번개 연쇄로 함께 정리하세요.',
+      hint: '보스가 미니 젤리를 불러내는 기믹' },
+    { id: 'gim_slowres', gim: 'slowres', icon: '🧊', color: '#60A5FA', name: '강인함', tag: '강인',
+      traits: ['15·30·45W 보스', '둔화 75% 경감'], rec: ['lightning', 'dark'],
+      desc: '둔화·속박의 강도와 지속 시간이 75% 줄어요. 둔화 대신 높은 단일 화력(번개·어둠)으로 잡으세요.',
+      hint: '둔화와 속박을 거의 견뎌내는 기믹' }
+  ];
+  const CODEX_ALL = CODEX_MON.concat(CODEX_BOSS, CODEX_GIM);
+  const CODEX_MAP = {};
+  CODEX_ALL.forEach(function (e) {
+    if (!e.name && KIND[e.id]) e.name = KIND[e.id].name;
+    CODEX_MAP[e.id] = e;
+  });
+  const CODEX_REWARDS = [
+    { id: 'found5', need: 5, gems: 30, icon: '🎁', short: '5종 발견', label: '첫 도감 5종 발견' },
+    { id: 'all', need: CODEX_ALL.length, gems: 100, icon: '🏆', short: '전체 발견', label: '전체 도감 완성' }
+  ];
+  const CODEX_REWARD_MAP = {};
+  CODEX_REWARDS.forEach(function (r) { CODEX_REWARD_MAP[r.id] = r; });
+  /* 원소 상성·시너지 요약 카드 (폭풍·융해·장갑·보호막·둔화·약점 한눈에) */
+  const CODEX_GUIDE = [
+    { icon: '🌩️', name: '폭풍', need: '번개+물', tip: '둔화된 적을 번개로 치면 연쇄 폭발', color: '#0284C7' },
+    { icon: '🌋', name: '융해', need: '불+얼음', tip: '장갑 무시 · 보호막에 추가 피해', color: '#F97316' },
+    { icon: '🛡️', name: '장갑', need: '피해 감소', tip: '융해(불+얼음)나 약점 원소로 공략', color: '#64748B' },
+    { icon: '🔵', name: '보호막', need: '먼저 흡수', tip: '융해(불+얼음) 공격이 +25~50%', color: '#0EA5E9' },
+    { icon: '🐌', name: '둔화', need: '물·풀·얼음', tip: '느려진 적에게 폭풍 연쇄 폭발', color: '#16A34A' },
+    { icon: '🎯', name: '약점 원소', need: '×1.6 피해', tip: '저항 원소는 ×0.5로 줄어요', color: '#D97706' }
+  ];
+
+  /* 도감 기록 상태 — 단일 키 JSON. 손상·타입 오류는 빈 도감으로 안전 폴백 */
+  let codexMem = null, codexDirty = false, codexTimer = 0;
+  function codexEmpty() { return { kills: {}, seen: {}, claimed: [] }; }
+  function codexLoad() {
+    const out = codexEmpty();
+    let raw = '';
+    try { raw = LS.get(CODEX_SAVE_KEY, ''); } catch (e) { return out; }
+    if (!raw) return out;
+    let o = null;
+    try { o = JSON.parse(raw); } catch (e) { return out; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+    if (o.kills && typeof o.kills === 'object' && !Array.isArray(o.kills)) {
+      for (const k in o.kills) {
+        if (!CODEX_MAP[k]) continue;
+        const n = Math.floor(Number(o.kills[k]));
+        if (Number.isFinite(n) && n > 0) out.kills[k] = Math.min(999999999, n);
+      }
+    }
+    if (o.seen && typeof o.seen === 'object' && !Array.isArray(o.seen)) {
+      for (const k in o.seen) if (CODEX_MAP[k] && o.seen[k]) out.seen[k] = 1;
+    }
+    if (Array.isArray(o.claimed)) {
+      for (const c of o.claimed) if (typeof c === 'string' && CODEX_REWARD_MAP[c] && out.claimed.indexOf(c) < 0) out.claimed.push(c);
+    }
+    return out;
+  }
+  function codexState() { if (!codexMem) codexMem = codexLoad(); return codexMem; }
+  function codexFlush() {
+    if (codexTimer) { clearTimeout(codexTimer); codexTimer = 0; }
+    if (!codexDirty || !codexMem) return false;
+    codexDirty = false;
+    LS.set(CODEX_SAVE_KEY, JSON.stringify({ kills: codexMem.kills, seen: codexMem.seen, claimed: codexMem.claimed }));
+    return true;
+  }
+  function codexSchedule() {
+    codexDirty = true;
+    if (codexTimer) return;
+    codexTimer = setTimeout(function () { codexTimer = 0; codexFlush(); }, 450);
+  }
+  /* 조우 기록 (처음 본 순간에만 저장 예약 — 적이 스폰될 때 호출) */
+  function codexSeen(id) {
+    if (!CODEX_MAP[id]) return false;
+    const st = codexState();
+    if (st.seen[id]) return false;
+    st.seen[id] = 1;
+    codexSchedule();
+    return true;
+  }
+  /* 처치 기록 (+1) */
+  function codexKill(id) {
+    if (!CODEX_MAP[id]) return false;
+    const st = codexState();
+    st.kills[id] = Math.min(999999999, (st.kills[id] || 0) + 1);
+    if (!st.seen[id]) st.seen[id] = 1;
+    codexSchedule();
+    return true;
+  }
+  function codexFoundCount(st) {
+    const s = st || codexState();
+    let n = 0;
+    for (const e of CODEX_ALL) if (s.seen[e.id]) n++;
+    return n;
+  }
+  function codexTotalKills(st) {
+    const s = st || codexState();
+    let n = 0;
+    for (const k in s.kills) n += s.kills[k] || 0;
+    return n;
+  }
+  function codexElBadge(elKey) {
+    const t = TYPES[elKey], tr = TRAITS[elKey];
+    if (!t) return '';
+    return '<span class="cdx-el" style="--elc:' + t.color + '"><span class="cdx-el-ic" aria-hidden="true">' + (tr ? tr.icon : '') + '</span>' + t.el + '</span>';
+  }
+  function codexCardHtml(e, st) {
+    const nm = e.name || (KIND[e.id] && KIND[e.id].name) || e.id;
+    if (!st.seen[e.id]) {
+      return '<div class="cdx-card unknown" data-eid="' + e.id + '" style="--ec:' + e.color + '" aria-label="미조우 몬스터 — ' + e.hint + '">' +
+        '<div class="cdx-top"><span class="cdx-ic sil" aria-hidden="true">' + e.icon + '</span><span class="cdx-name">???</span><span class="cdx-kill none">미조우</span></div>' +
+        '<div class="cdx-hint">힌트 · ' + e.hint + '</div></div>';
+    }
+    const kills = st.kills[e.id] || 0;
+    const traits = (e.traits || []).map(function (t) { return '<span class="cdx-trait">' + t + '</span>'; }).join('');
+    const recs = (e.rec || []).map(codexElBadge).join('');
+    return '<div class="cdx-card found" data-eid="' + e.id + '" style="--ec:' + e.color + '" aria-label="' + nm + ' — 처치 ' + kills + '회">' +
+      '<div class="cdx-top"><span class="cdx-ic" aria-hidden="true">' + e.icon + '</span><span class="cdx-name">' + nm + '</span>' +
+      '<span class="cdx-kill">처치 <b>' + fmt(kills) + '</b></span></div>' +
+      '<div class="cdx-traits">' + traits + '</div>' +
+      '<div class="cdx-rec"><span class="cdx-rec-lbl">추천</span>' + recs + '</div>' +
+      '<div class="cdx-desc">' + e.desc + '</div></div>';
+  }
+  let codexTab = 'mon';
+  function codexTabEntries(tab) {
+    return tab === 'boss' ? CODEX_GIM.concat(CODEX_BOSS) : CODEX_MON;
+  }
+  /* 보상 수령 (각 1회) — 조건 미달·중복 수령은 지급 0 */
+  function codexClaim(id) {
+    const r = CODEX_REWARD_MAP[id];
+    if (!r) return false;
+    const st = codexState();
+    if (st.claimed.indexOf(r.id) >= 0) return false;
+    if (codexFoundCount(st) < r.need) return false;
+    st.claimed.push(r.id);
+    codexDirty = true;
+    codexFlush();
+    addGems(r.gems);
+    SFX.fanfare();
+    celebrate(28, ['#FFD84D', '#7DD3FC', '#FFFFFF']);
+    toast('📘 ' + r.label + ' 보상! 💎 황금 젬 +' + r.gems, 3000);
+    syncHUD();
+    return true;
+  }
+  function openCodex(tab) {
+    if (tab === 'mon' || tab === 'boss') codexTab = tab;
+    codexFlush();
+    openModal({
+      kind: 'codex', closable: true, cls: 'codex-sheet',
+      html: function () {
+        const st = codexState();
+        const found = codexFoundCount(st);
+        const total = CODEX_ALL.length;
+        const pct = Math.round((found / total) * 100);
+        const rewards = CODEX_REWARDS.map(function (r) {
+          const got = st.claimed.indexOf(r.id) >= 0;
+          const can = found >= r.need && !got;
+          const cls = got ? 'done' : (can ? 'ready' : 'locked');
+          const lbl = got ? '받음 ✓' : (can ? '받기 💎+' + r.gems : r.need + '종 발견 시');
+          return '<button class="cdx-reward ' + cls + '" data-act="cdxclaim" data-arg="' + r.id + '" ' + (can ? '' : 'disabled') +
+            ' aria-label="' + r.label + ' 보상 — 황금 젬 ' + r.gems + '">' +
+            '<span class="cdx-rw-ic" aria-hidden="true">' + r.icon + '</span>' +
+            '<span class="cdx-rw-txt"><b>' + r.short + '</b><i>' + lbl + '</i></span></button>';
+        }).join('');
+        const tabs = '<div class="tab-seg codex-tabs" role="tablist" aria-label="도감 분류">' + CODEX_TABS.map(function (t) {
+          const on = codexTab === t.key;
+          const cnt = codexTabEntries(t.key).length;
+          return '<button class="seg-btn' + (on ? ' on' : '') + '" data-act="cdxtab" data-arg="' + t.key + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
+            t.label + ' <span class="cdx-tab-cnt">' + cnt + '</span></button>';
+        }).join('') + '</div>';
+        const guide = '<div class="cdx-guide" role="group" aria-label="원소 상성 · 시너지 요약">' +
+          '<div class="cdx-guide-head"><b>원소 상성 · 시너지 요약</b><span>카드의 추천 원소를 확인!</span></div>' +
+          '<div class="cdx-guide-grid">' + CODEX_GUIDE.map(function (g) {
+            return '<div class="cdx-guide-item" style="--gc:' + g.color + '">' +
+              '<div class="cdx-gi-top"><span aria-hidden="true">' + g.icon + '</span><b>' + g.name + '</b><i>' + g.need + '</i></div>' +
+              '<span class="cdx-gi-tip">' + g.tip + '</span></div>';
+          }).join('') + '</div></div>';
+        const list = codexTabEntries(codexTab).map(function (e) { return codexCardHtml(e, st); }).join('');
+        return '<div class="sheet-head"><h2>📘 몬스터·보스 도감</h2><button class="x-btn" data-act="close" aria-label="닫기">' + ic('close') + '</button></div>' +
+          '<div class="cdx-prog"><div class="cdx-prog-row"><span class="cdx-found">발견 <b>' + found + '</b> / ' + total + '종</span>' +
+          '<span class="cdx-totkill">누적 처치 <b>' + fmt(codexTotalKills(st)) + '</b></span></div>' +
+          '<div class="pbar' + (found >= total ? ' done' : '') + '"><i style="width:' + pct + '%"></i></div></div>' +
+          '<div class="cdx-rewards">' + rewards + '</div>' +
+          tabs + guide +
+          '<div class="cdx-list" data-tab="' + codexTab + '">' + list + '</div>' +
+          '<p class="fine">조우·처치 기록은 자동 저장돼요 · 아직 만나지 못한 몬스터는 실루엣과 힌트 1줄만 보여요.</p>';
+      },
+      onAction: function (act, arg) {
+        if (act === 'cdxtab') {
+          if (arg !== codexTab && (arg === 'mon' || arg === 'boss')) {
+            codexTab = arg;
+            refreshModal();
+            sheet.scrollTop = 0;
+          }
+        } else if (act === 'cdxclaim') {
+          if (codexClaim(arg)) refreshModal();
+          else SFX.err();
+        }
+      }
+    });
+  }
+
   /* ── v4: 웨이브 체력 곡선 — 초반 긴장감 ↑, 후반 급상승(×1.11 가속) 제거 → 매끄러운 단일 지수 곡선 ──
      hpScale(n) = HP_BASE × HP_GROWTH^(n−1) × (1 + 0.025n + 0.0004n²)   (n = 전역 웨이브: 1탄 1~50, 2탄 51~100 …)
      연속 웨이브 배율은 1.21~1.22 사이에서 완만하게 변한다 (뜬금없는 점프 없음) */
@@ -2200,6 +2486,11 @@
             '<div class="udesc"><b>' + tr.name + '</b> · ' + tr.desc + ' · 사거리 ×' + ARCH_RANGE[t].toFixed(2) + '</div></div></div>';
         });
         return '<div class="sheet-head"><h2>조합 · 원소 도감</h2><button class="x-btn" data-act="close" aria-label="닫기">' + ic('close') + '</button></div>' +
+          /* v9: 몬스터·보스 도감 진입 동선 (인게임 메뉴 → 도감) */
+          '<button class="cdx-entry-btn" data-act="opencodex" aria-label="몬스터·보스 도감 열기 — 원소 상성 가이드와 누적 처치 기록">' +
+            '<span class="cdx-entry-ic" aria-hidden="true">📘</span>' +
+            '<span class="cdx-entry-txt"><b>몬스터·보스 도감</b><i>상성 가이드 · 누적 처치 기록 · 발견 보상</i></span>' +
+            '<span class="cdx-entry-go" aria-hidden="true">보기 ›</span></button>' +
           '<p class="muted">5단계 전설 정령왕 둘 + <b>골드 ' + EX_COST + ' + 정령핵 ' + EX_SOULS + '</b>로 6단계 <b>EX</b> 융합! (정령핵은 5웨이브마다 찾아오는 보스를 잡으면 1개, 50웨이브 대왕 보스는 2개)</p>' +
           recHtml +
           '<div class="sec-label">원소별 특성 · 사거리</div>' +
@@ -2227,6 +2518,7 @@
           '<p class="fine">해금된 원소도 소환·합성·판매·스킬·시너지가 일반 슬라임과 똑같이 동작해요.</p>';
       },
       onAction: function (act, arg) {
+        if (act === 'opencodex') { SFX.click(); openCodex('mon'); return; }
         if (act === 'unlock') {
           const meta = SPECIAL[arg];
           if (!meta || isUnlocked(arg)) return;
@@ -3893,6 +4185,9 @@
     }
     if (e.dist > 0) { const p0 = posAt(e.dist); e.x = p0.x; e.y = p0.y; }
     S.enemies.push(e);
+    /* v9: 도감 — 조우 기록 (일반·특수 몬스터 · 보스 · 보스 기믹) */
+    codexSeen(kind);
+    if (e.gim) codexSeen('gim_' + e.gim);
     if (k.boss) { S.boss = e; S.bossGhost = 1; SFX.boss(); }
     return e;
   }
@@ -4013,6 +4308,7 @@
   }
 
   function waveClear() {
+    codexFlush();
     const n = S.wave;
     const local = localWave(n);
     const stage = stageOf(n);
@@ -4317,6 +4613,9 @@
     if (S.coop && S.ai) S.ai.gold += Math.max(1, Math.round(e.reward * 0.5));
     missionProgress('kill', 1);
     const k = KIND[e.kind];
+    /* v9: 도감 — 처치 횟수 누적 (보스는 그 보스가 단 기믹의 처치 수도 함께) */
+    codexKill(e.kind);
+    if (k && k.boss && e.gim) codexKill('gim_' + e.gim);
     /* v4: 분열체 — 처치 시 미니 2마리로 분열 (분열체는 처치 골드·콤보 없음) */
     if (k.split && !k.boss) {
       for (let i = 0; i < k.split; i++) {
@@ -4979,6 +5278,7 @@
   }
 
   function showTitle() {
+    codexFlush();
     clearRunState();
     S.phase = 'title';
     S.wave = 0; S.lives = maxLives(); S.maxLives = maxLives();
@@ -5003,6 +5303,7 @@
      획득한 젬·마나석·기록·일일 도전 완료 상태는 저장값 그대로이고, 타이틀에서 상점·난이도·일일 도전을 바로 이용한다. */
   function returnToTitle() {
     forceCloseModal();
+    codexFlush();
     S.daily = null; S.dailyDone = false;
     showTitle();
   }
@@ -5137,6 +5438,7 @@
 
   function gameOver() {
     if (S.phase === 'gameover') return;
+    codexFlush();
     S.phase = 'gameover';
     S.selected = null; S.drag = null; S.pointer = null;
     hideTileInfo();
@@ -5165,6 +5467,7 @@
 
   function showResult() {
     if (S.resultShown) return;
+    codexFlush();
     S.resultShown = true;
     S.phase = 'gameover';
     const waveReached = Math.max(1, S.wave);
@@ -8368,6 +8671,14 @@
     if (btnTitleShop) btnTitleShop.addEventListener('click', function () {
       ensureAudio(); SFX.click(); springTap(this); shopBanner = null; openShop();
     });
+    /* v9: 타이틀 [📘 도감] — 몬스터·보스 도감 & 상성 가이드 */
+    const btnTitleCodex = $('btnTitleCodex');
+    if (btnTitleCodex) btnTitleCodex.addEventListener('click', function () {
+      ensureAudio(); SFX.click(); springTap(this); openCodex('mon');
+    });
+    /* v9: 페이지를 떠날 때 도감 처치 기록을 저장 */
+    window.addEventListener('pagehide', function () { codexFlush(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') codexFlush(); });
     const btnMythic = $('btnMythic');
     if (btnMythic) btnMythic.addEventListener('click', function () {
       ensureAudio();
@@ -8628,6 +8939,12 @@
     RELICS: RELICS, RELIC_KEYS: RELIC_KEYS, RELIC_MAP: RELIC_MAP, RELIC_STEP: RELIC_STEP,
     hasRelic: hasRelic, rollRelicOffer: rollRelicOffer, offerRelic: offerRelic, openRelicModal: openRelicModal,
     applyRelic: applyRelic, openRelicInfo: openRelicInfo, renderRelicBar: renderRelicBar, resetRelics: resetRelics,
+    /* v9: 몬스터·보스 도감 훅 */
+    CODEX_SAVE_KEY: CODEX_SAVE_KEY, CODEX_MON: CODEX_MON, CODEX_BOSS: CODEX_BOSS, CODEX_GIM: CODEX_GIM, CODEX_ALL: CODEX_ALL, CODEX_MAP: CODEX_MAP,
+    CODEX_REWARDS: CODEX_REWARDS, CODEX_REWARD_MAP: CODEX_REWARD_MAP, CODEX_GUIDE: CODEX_GUIDE, CODEX_TABS: CODEX_TABS,
+    codexLoad: codexLoad, codexState: codexState, codexFlush: codexFlush, codexSeen: codexSeen, codexKill: codexKill,
+    codexFoundCount: codexFoundCount, codexTotalKills: codexTotalKills, codexClaim: codexClaim, openCodex: openCodex, codexCardHtml: codexCardHtml,
+    codexTabEntries: codexTabEntries, get codexTab() { return codexTab; },
     posAt: posAt
   };
 })();
